@@ -54,7 +54,7 @@ function zipEntry(name, content) {
   };
 }
 
-function buildZip(files) {
+export function buildZip(files) {
   const entries = files.map(({ name, content }) => zipEntry(name, content));
   const localParts = [];
   const centralParts = [];

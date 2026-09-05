@@ -48,6 +48,24 @@ const TYPE_TEXT = 0x0a;
 
 const DATE_SHAPE = /^\d{4}\/\d{2}\/\d{2}$/;
 
+/**
+ * سال مالی بازِ نصب مقصد.
+ *
+ * پارسیان سند خارج از سال مالی باز را وارد نمی‌کند و پیام قابل فهمی هم نمی‌دهد:
+ * فایل را می‌گیرد و هیچ سندی ساخته نمی‌شود. پس بازه باید همین‌جا کنترل شود.
+ * بازه دادهٔ خود دفتر است و حدس زده نمی‌شود؛ اگر داده نشود، کنترلی هم نیست.
+ */
+export function normalizeFiscalYear(value) {
+  const start = String((value && value.start) || '').trim();
+  const end = String((value && value.end) || '').trim();
+  if (!start && !end) return null;
+  if (!DATE_SHAPE.test(start) || !DATE_SHAPE.test(end)) {
+    throw transferError('سال مالی مقصد باید دو تاریخ کامل به شکل ۱۴۰۲/۰۱/۰۱ باشد.', 'PARSIAN_FISCAL_YEAR_INVALID');
+  }
+  if (start > end) throw transferError('شروع سال مالی مقصد بعد از پایان آن است.', 'PARSIAN_FISCAL_YEAR_INVALID');
+  return { start, end };
+}
+
 function transferError(message, code = 'PARSIAN_TRANSFER_INVALID', status = 400) {
   return Object.assign(new Error(message), { code, status });
 }
@@ -254,16 +272,21 @@ function writeIndexPage(buffer, page, tdefPage, entries) {
   buffer.writeUInt16LE(PAGE_SIZE - cursor, base + DATA_FREE_SPACE);
 }
 
-export function validateDocuments(documents) {
+export function validateDocuments(documents, { fiscalYear = null } = {}) {
   if (!Array.isArray(documents) || !documents.length) {
     throw transferError('هیچ سندی برای انتقال داده نشده است.', 'PARSIAN_TRANSFER_EMPTY');
   }
+  const range = normalizeFiscalYear(fiscalYear);
   const errors = [];
   documents.forEach((document, index) => {
     const label = `سند ${index + 1}`;
     const date = String((document && document.date) || '').trim();
     if (!DATE_SHAPE.test(date)) {
       errors.push(`${label}: تاریخ باید دقیقاً به شکل ۱۴۰۲/۰۶/۰۵ باشد. پارسیان ماه را از کاراکتر ششم می‌خواند و تاریخ بدون صفر گزارش‌های ماهانه‌اش را بی‌صدا خراب می‌کند.`);
+    } else if (range && (date < range.start || date > range.end)) {
+      // پارسیان این را نه رد می‌کند نه وارد؛ فایل را می‌گیرد و ساکت هیچ سندی
+      // نمی‌سازد. اینجا متوقف نشویم، دفتر ساعت‌ها دنبال «چرا وارد نشد» می‌گردد.
+      errors.push(`${label}: تاریخ ${date} خارج از سال مالی باز مقصد (${range.start} تا ${range.end}) است. پارسیان چنین سندی را بی‌صدا وارد نمی‌کند.`);
     }
     const lines = Array.isArray(document && document.lines) ? document.lines : [];
     if (lines.length < 2) { errors.push(`${label}: سند باید حداقل دو ردیف داشته باشد.`); return; }
@@ -331,8 +354,8 @@ export function documentRows(documents) {
  * مبلغ‌ها همان عددی نوشته می‌شوند که داده می‌شود؛ این ماژول واحد را تبدیل
  * نمی‌کند، چون پارسیان هیچ‌جا واحد را ذخیره نمی‌کند و حدس‌زدنش خطای ده‌برابری است.
  */
-export function buildParsianTransfer({ template: templateBuffer, documents } = {}) {
-  validateDocuments(documents);
+export function buildParsianTransfer({ template: templateBuffer, documents, fiscalYear = null } = {}) {
+  validateDocuments(documents, { fiscalYear });
   let buffer = Buffer.from(templateBuffer);
   const template = readParsianTemplate(buffer);
   const rows = documentRows(documents);
@@ -464,6 +487,55 @@ export function readParsianDocuments(buffer) {
     });
   }
   return { rows, documents: [...byNumber.values()] };
+}
+
+/**
+ * سندها را به گروه‌هایی می‌شکند که هرکدام در یک فایل جا شوند.
+ *
+ * سقف، ظرفیت یک صفحهٔ ایندکس است. راه دیگرِ عبور از این سقف، ساختن ایندکس
+ * چندصفحه‌ای (یک صفحهٔ گره + چند برگ) بود؛ آن را ننوشتیم، چون هیچ نمونهٔ واقعیِ
+ * پارسیان با ایندکس چندصفحه‌ای در دست نبود که ساختهٔ ما با آن سنجیده شود و
+ * فایلی که فقط «به نظر درست» باشد، خطر خرابیِ بی‌صدای دفتر مشتری است. شکستن
+ * به چند فایل دقیقاً همان شکلی را تولید می‌کند که یک بار در پارسیان واقعی
+ * آزموده و تأیید شده است.
+ *
+ * مرز شکستن، مرز سند است: یک سند هرگز بین دو فایل تقسیم نمی‌شود، وگرنه هر دو
+ * فایل سند نامتوازن به مقصد می‌برند.
+ */
+export function splitDocumentsForTransfer(documents, maxRows = INDEX_CAPACITY) {
+  const groups = [];
+  let current = [];
+  let rows = 0;
+  documents.forEach((document, index) => {
+    const size = (document.lines || []).length;
+    if (size > maxRows) {
+      throw transferError(`سند ${index + 1} به‌تنهایی ${size} ردیف دارد و از سقف ${maxRows} ردیفِ هر فایل بیشتر است؛ این سند باید در حساب‌یار شکسته شود.`, 'PARSIAN_TRANSFER_DOCUMENT_TOO_LARGE');
+    }
+    if (rows && rows + size > maxRows) { groups.push(current); current = []; rows = 0; }
+    current.push(document);
+    rows += size;
+  });
+  if (current.length) groups.push(current);
+  return groups;
+}
+
+/**
+ * بستهٔ انتقال را می‌سازد؛ اگر از سقف یک فایل بیشتر باشد، چند فایل.
+ *
+ * هر قطعه یک فایل انتقال کاملِ مستقل است و به‌ترتیب به «انتقال اسناد از فایل»
+ * داده می‌شود. شمارهٔ ردیف و شمارهٔ سندِ داخل هر فایل از یک شروع می‌شود، چون
+ * پارسیان هر فایل را جدا می‌خواند و شمارهٔ خودش را می‌دهد.
+ */
+export function buildParsianTransferSet({ template, documents, fiscalYear = null } = {}) {
+  validateDocuments(documents, { fiscalYear });
+  const groups = splitDocumentsForTransfer(documents);
+  return groups.map((group, index) => ({
+    index: index + 1,
+    total: groups.length,
+    documentCount: group.length,
+    rowCount: group.reduce((sum, document) => sum + document.lines.length, 0),
+    buffer: buildParsianTransfer({ template, documents: group, fiscalYear }),
+  }));
 }
 
 export const PARSIAN_TRANSFER_LIMITS = Object.freeze({

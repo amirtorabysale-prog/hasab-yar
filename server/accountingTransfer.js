@@ -1,6 +1,8 @@
-import { buildWorkbook } from './spreadsheet.js';
+import { buildWorkbook, buildZip } from './spreadsheet.js';
 import { DEFAULT_TRANSFER_COLUMNS, applyTransferTemplate } from './transferTemplates.js';
-import { buildParsianTransfer, readParsianTemplate } from './parsianAccessFile.js';
+import {
+  buildParsianTransferSet, normalizeFiscalYear, readParsianTemplate, PARSIAN_TRANSFER_LIMITS,
+} from './parsianAccessFile.js';
 
 const TARGET_CATALOG = Object.freeze({
   'generic-csv': Object.freeze({
@@ -49,7 +51,7 @@ function persianDateToken(value, timeZone = 'Asia/Tehran') {
   return `${part('year')}/${part('month')}/${part('day')}`;
 }
 
-export function accountingTransferReadiness({ packageData = {}, journalRows = [], settings = {}, mappings = [], chart = {}, workflow = {} } = {}) {
+export function accountingTransferReadiness({ packageData = {}, journalRows = [], settings = {}, mappings = [], chart = {}, workflow = {}, history = {} } = {}) {
   const target = accountingTransferTarget(settings.targetSystem);
   const checks = [];
   for (const item of packageData.checklist?.checks || []) checks.push({
@@ -110,6 +112,44 @@ export function accountingTransferReadiness({ packageData = {}, journalRows = []
       id: 'parsian-segments', label: 'هر حساب استفاده‌شده کد کل و معین عددی دارد', count: missingSegments.length,
       passed: missingSegments.length === 0, severity: 'blocker',
     });
+
+    // سال مالی مقصد: پارسیان سند خارج از سال مالی باز را بی‌صدا وارد نمی‌کند —
+    // نه خطا می‌دهد نه سند می‌سازد. تا وقتی دفتر بازه را نگفته، این فقط یک
+    // یادآوری است؛ چون بازه را نمی‌شود حدس زد. به‌محض ثبت، بازدارنده می‌شود.
+    let fiscalYear = null;
+    try { fiscalYear = normalizeFiscalYear({ start: settings.fiscalYearStart, end: settings.fiscalYearEnd }); }
+    catch { fiscalYear = null; }
+    const timeZone = packageData.scope?.timeZone || 'Asia/Tehran';
+    const outsideFiscalYear = fiscalYear
+      ? [...new Map(journalRows
+        .map((item) => ({ item, date: persianDateToken(item.occurredAt, timeZone) }))
+        .filter(({ date }) => !date || date < fiscalYear.start || date > fiscalYear.end)
+        .map(({ item, date }) => [item.entryId, { id: item.entryId, documentNumber: item.documentNumber ?? '', date }])).values()]
+      : [];
+    checks.push(fiscalYear
+      ? {
+        id: 'parsian-fiscal-year',
+        label: `تاریخ همهٔ سندها داخل سال مالی باز مقصد (${fiscalYear.start} تا ${fiscalYear.end}) است`,
+        count: outsideFiscalYear.length, passed: outsideFiscalYear.length === 0, severity: 'blocker',
+      }
+      : {
+        id: 'parsian-fiscal-year', label: 'سال مالی باز نصب مقصد هنوز ثبت نشده است',
+        count: 1, passed: false, severity: 'advisory',
+      });
+
+    // ورود دوباره: پارسیان تکراری را تشخیص نمی‌دهد و سند را دوباره می‌سازد.
+    // بستهٔ ماهانه کل ماه است، پس ساختن دوبارهٔ بسته پس از یک اصلاح کوچک و
+    // وارد کردنش یعنی کل ماه دو بار در دفتر مشتری می‌نشیند.
+    const importedBatches = Array.isArray(history.importedBatches) ? history.importedBatches : [];
+    checks.push({
+      id: 'parsian-reimport',
+      label: history.reimportAcknowledged
+        ? 'ورود دوبارهٔ این دوره آگاهانه پذیرفته شد'
+        : 'این دوره هنوز فایل انتقال واردشده‌ای ندارد',
+      count: importedBatches.length,
+      passed: importedBatches.length === 0 || Boolean(history.reimportAcknowledged),
+      severity: 'blocker',
+    });
   }
 
   // سند کنترل‌نشده نباید تحویل دفتر شود؛ گردش ثبت‌کننده/کنترل‌کننده وقتی معنا
@@ -125,6 +165,15 @@ export function accountingTransferReadiness({ packageData = {}, journalRows = []
     ready, target, checks, rowCount: journalRows.length, entryCount: entryIds.size, debitTotal, creditTotal,
     accountCount: accounts.length, accounts, missingMappings,
     chart: { installed: Boolean(chart.installed), unmappedUsedAccounts, unmappedUsedCount: unmappedUsedAccounts.length },
+    parsian: {
+      fiscalYear: parsianFiscalYear,
+      outsideFiscalYear: parsianOutsideFiscalYear,
+      importedBatches: parsianImportedBatches,
+      reimportAcknowledged: Boolean(history.reimportAcknowledged),
+      // تعداد فایلی که این بسته می‌شود؛ بیش از یکی یعنی فایل‌ها به‌ترتیب وارد شوند.
+      partCount: Math.max(1, Math.ceil(journalRows.length / PARSIAN_TRANSFER_LIMITS.maxRows)),
+      maxRowsPerFile: PARSIAN_TRANSFER_LIMITS.maxRows,
+    },
     compatibility: target.id === 'generic-csv' ? 'generic-ledger-csv-v1' : 'parsian-mapping-review-v1',
     directImportCertified: false,
     disclaimer: target.id === 'generic-csv'
