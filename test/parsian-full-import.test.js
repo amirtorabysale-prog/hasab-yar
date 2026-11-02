@@ -372,3 +372,40 @@ test('از راه HTTP: دکمهٔ «ورود» بانک‌ها و اشخاص ر
     assert.equal(dna.basis.source, 'parsian-import');
   } finally { child.kill(); }
 });
+
+/**
+ * نرخ ارزش افزوده از درصد کالاهای پارسیان (آزمون ۱۱ آبان: بکاپ ۱۰٪ داشت و دفتر جز
+ * «بدون مالیات» نرخی نداشت؛ فاکتور فروش کالا بی‌مالیات صادر می‌شد).
+ * خانواده: همه یک درصد ← نرخ و پیش‌فرض؛ چند درصد ← نرخ‌ها بی‌پیش‌فرض؛ همه صفر ← هیچ؛
+ * دفتری که از قبل نرخ خودش را دارد ← پیش‌فرضش دست نمی‌خورد.
+ */
+test('نرخ ارزش افزوده از درصد کالاهای پارسیان ساخته می‌شود، پیش‌فرض فقط وقتی یکی و روشن است', () => {
+  const withGoods = (goods) => ({ ...companyTables(), tbl_Goods: goods });
+  const good = (code, percent, group = 100) => ({ Code: code, GroupCode: group, CName: `کالای ${code}`, UnitName_1: 'عدد', Equal: 1, Price_1: 1_000_000, VATPercent: percent, HaveChild: false, IsActive: true });
+  const importWith = (name, tables, before) => {
+    const run = ledger(name);
+    return run(() => {
+      const active = database.activeWorkspaceDatabase();
+      if (before) before();
+      const result = commitParsianBackup(active, buildParsianBackup(tables), 'company.bak', { createdBy: owner.id, amountUnit: 'rial' });
+      const rates = active.prepare("SELECT rate_bps AS bps,is_default AS isDefault FROM tax_rates WHERE id<>'tax-none' ORDER BY rate_bps").all().map((row) => ({ bps: row.bps, isDefault: row.isDefault }));
+      const fallback = active.prepare("SELECT is_default AS isDefault FROM tax_rates WHERE id='tax-none'").get();
+      return { result, rates, systemDefault: Boolean(fallback?.isDefault) };
+    });
+  };
+
+  // بکاپ نمونه: دو کالا ۱۰٪ و یک خدمت صفر.
+  const uniform = importWith('مالیات یکسان', companyTables());
+  assert.deepEqual(uniform.rates, [{ bps: 1000, isDefault: 1 }]);
+  assert.equal(uniform.result.extras.taxRates.defaultRate, 10);
+
+  const mixed = importWith('مالیات چندگانه', withGoods([good(1, 9), good(2, 10)]));
+  assert.deepEqual(mixed.rates, [{ bps: 900, isDefault: 0 }, { bps: 1000, isDefault: 0 }]);
+  assert.equal(mixed.systemDefault, true);
+
+  const none = importWith('بی‌مالیات', withGoods([good(1, 0), good(2, 0)]));
+  assert.deepEqual(none.rates, []);
+
+  const own = importWith('نرخ خود دفتر', companyTables(), () => database.saveTaxRate({ name: 'نرخ دفتر ۹٪', rate: 9, treatment: 'taxable', isDefault: true }));
+  assert.deepEqual(own.rates, [{ bps: 900, isDefault: 1 }, { bps: 1000, isDefault: 0 }]);
+});

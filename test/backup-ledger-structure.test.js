@@ -31,6 +31,8 @@ let snapshot;
 let expected;
 
 test('دفتر مبدأ با کدینگ، تفصیلی، لیست حقوق و بیمهٔ پرداخت‌شده', () => inWorkspace(source, () => {
+  // پرداخت بیمه از صندوق، ماندهٔ صندوق را کم می‌کند؛ صندوق خالی منفی نمی‌شود.
+  database.saveAccount({ id: 'cash', name: 'صندوق نقدی', kind: 'cash', openingBalance: 100_000_000 });
   database.installChartTemplate();
   const customer = database.saveContact({ name: 'شرکت آبان', kind: 'customer' });
   const invoice = database.createInvoice({ contactId: customer.id, documentType: 'sales', items: [{ title: 'مشاوره', quantity: 1, unitPrice: 2_000_000 }] });

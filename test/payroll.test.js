@@ -45,6 +45,8 @@ let run;
 
 test('لیست حقوق از فایل دفتر وارد می‌شود و سند درست می‌سازد', () => {
   inWorkspace(() => {
+    // پرداخت حقوق و بیمه از صندوق، ماندهٔ صندوق را کم می‌کند؛ صندوق خالی منفی نمی‌شود.
+    database.saveAccount({ id: 'cash', name: 'صندوق نقدی', kind: 'cash', openingBalance: 500_000_000 });
     run = database.importPayrollFile(payrollFile(TWO_PEOPLE), 'payroll.xlsx', { period: '۱۴۰۴/۰۶' });
     assert.equal(run.employeeCount, 2);
     assert.equal(run.gross, 50_000_000);

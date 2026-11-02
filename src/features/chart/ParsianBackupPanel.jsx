@@ -214,6 +214,9 @@ function ImportFilled({ result }) {
     !phaseB.error && phaseB.accounts && ['صندوق و بانک', `${toPersianDigits(phaseB.accounts.bound + phaseB.accounts.ledgerCreated)} حساب پولی با ماندهٔ همان اسناد${phaseB.petty ? ` و ${toPersianDigits(phaseB.petty)} تنخواه` : ''}`, 'تنظیمات ← صندوق و بانک، و کارت هر حساب'],
     !phaseB.error && phaseB.contacts && ['اشخاص و طرف حساب‌ها', `${toPersianDigits(phaseB.contacts.created + phaseB.contacts.reused)} شخص، ${toPersianDigits(phaseB.contacts.enriched || 0)} با تلفن و کد اقتصادی؛ طلب و بدهی هر کدام از دفتر کل`, 'دفتر مالی ← اشخاص و کارت طرف حساب'],
     extras.products && ['کالا', `${toPersianDigits(extras.products.created)} کالا با واحد و قیمت فروش (اگر در پارسیان بود)`, 'دفتر مالی ← انبار'],
+    (extras.taxRates?.created > 0 || extras.taxRates?.defaultRate) && ['نرخ ارزش افزوده', extras.taxRates.defaultRate
+      ? `${toPersianDigits(extras.taxRates.defaultRate)} درصد، از درصد کالاهای پارسیان؛ نرخ پیش‌فرض فاکتور شد`
+      : `${toPersianDigits(extras.taxRates.created)} نرخ از درصد کالاهای پارسیان؛ پیش‌فرض را خودت انتخاب کن`, 'تنظیمات ← مالیات'],
     stock.products > 0 && ['موجودی کالا', `${toPersianDigits(stock.products)} کالا با تعداد و بهای میانگین موزون از گردش فاکتورها (${toPersianDigits(stock.movements)} گردش، بی‌سند)`, 'دفتر مالی ← انبار'],
     cheques.imported > 0 && ['چک‌ها', `${toPersianDigits(cheques.imported)} چک با وضعیت و تاریخچه، وصل به سند ثبت و تسویهٔ خودشان${cheques.review ? `؛ ${toPersianDigits(cheques.review)} چک نیازمند تعیین تکلیف` : ''}`, 'دفتر مالی ← اشخاص ← دفتر چک'],
     extras.invoices && ['فاکتورها', `${toPersianDigits(extras.invoices.byKind?.sales || 0)} فروش و ${toPersianDigits(extras.invoices.byKind?.purchase || 0)} خرید، بایگانی فقط‌خواندنی با سند پارسیانِ هر کدام`, 'دفتر مالی ← فاکتورها'],

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { applyInvoiceInventory, reverseInvoiceInventory } from '../inventory.js';
-import { assertAccountingPeriodOpen, periodForDate, postInvoiceJournal, postInvoicePaymentJournal, reverseInvoiceJournal, reverseJournalEntry } from '../accounting.js';
+import { assertAccountingPeriodOpen, fiscalStartMonth, fiscalYearForDate, periodForDate, postInvoiceJournal, postInvoicePaymentJournal, reverseInvoiceJournal, reverseJournalEntry } from '../accounting.js';
 import { activeWorkspaceDatabase, audit, cleanAmount, currentTimeZone, currentWorkspace, db, invalidInput } from './core.js';
 import { calculateInvoiceTax } from '../tax.js';
 import { contactIdForName } from './contacts.js';
@@ -261,9 +261,6 @@ export function createInvoice(values = {}) {
   const servicePeriod = explicitServicePeriod(values);
   const id = randomUUID();
   for (const item of taxedItems) item.id = randomUUID();
-  const year = new Intl.DateTimeFormat('en-u-ca-persian', { timeZone: currentTimeZone(), year: 'numeric' }).format(new Date());
-  const count = db.prepare('SELECT COUNT(*) AS count FROM invoices').get().count + 1;
-  const number = `${documentType === 'purchase' ? 'KH' : 'FR'}-${year}-${String(count).padStart(4, '0')}`;
   const contact = values.contactId
     ? db.prepare('SELECT id,name FROM contacts WHERE id=?').get(values.contactId)
     : (values.customerName ? db.prepare('SELECT id,name FROM contacts WHERE id=?').get(contactIdForName(values.customerName, values.counterpartyResolution)) : null);
@@ -272,6 +269,7 @@ export function createInvoice(values = {}) {
   let issueNow = values.issueNow === true || values.status === 'sent';
   const issuedAt = issueNow ? (values.issuedAt || new Date().toISOString()) : null;
   if (issuedAt) assertAccountingPeriodOpen(db, periodForDate(issuedAt, currentTimeZone()));
+  const number = nextInvoiceNumber(documentType, issuedAt || new Date().toISOString());
   // «همین حالا صادر کن» برای ردیف خدمتی که دوره‌اش معلوم نیست، صدور نیست:
   // فاکتور پیش‌نویس می‌ماند و سؤالش برمی‌گردد. ثبت یک‌جای هزینه یا درآمد،
   // یا رد کل فاکتور، هر دو بدتر بودند.
@@ -336,6 +334,22 @@ function storedServicePeriod(id) {
  * سؤالی است که صدور پرسیده بود؛ پیش‌نویس صوتیِ «مواد و کالا» هم پیش از صدور
  * دستهٔ درستش را می‌گیرد، نه اینکه باطل و از نو ساخته شود.
  */
+/**
+ * شمارهٔ فاکتور: نوع، سال مالیِ تاریخ صدور، و ترتیبِ همان نوع در همان سال.
+ *
+ * سال از «امروز» گرفته می‌شد و ترتیب از شمار همهٔ فاکتورها: فاکتور فروش اسفند ۱۴۰۳
+ * «FR-1405-0001» شد و اولین فاکتور خرید «KH-1405-0002». بیشینه، نه شمار، تا فاکتور
+ * حذف‌شده شمارهٔ تکراری نسازد.
+ */
+function nextInvoiceNumber(documentType, occurredAt) {
+  const prefix = `${documentType === 'purchase' ? 'KH' : 'FR'}-${fiscalYearForDate(occurredAt, currentTimeZone(), fiscalStartMonth(db))}-`;
+  const last = db.prepare('SELECT number FROM invoices WHERE number LIKE ?').all(`${prefix}%`)
+    .map((row) => Number(String(row.number).slice(prefix.length)))
+    .filter(Number.isSafeInteger)
+    .reduce((max, value) => Math.max(max, value), 0);
+  return `${prefix}${String(last + 1).padStart(4, '0')}`;
+}
+
 export function issueInvoice(id, { issuedAt, category, servicePeriodStart, servicePeriodEnd } = {}) {
   let invoice = getInvoice(id);
   if (!invoice) return null;

@@ -35,6 +35,8 @@ const invoice = (documentType, unitPrice, tax) => {
 
 test('بدون تسویه، دو حساب ارزش افزوده روی هم جمع می‌شوند', () => {
   inWorkspace(() => {
+    // پرداخت ارزش افزوده از صندوق، ماندهٔ صندوق را کم می‌کند؛ صندوق خالی منفی نمی‌شود.
+    database.saveAccount({ id: 'cash', name: 'صندوق نقدی', kind: 'cash', openingBalance: 500_000_000 });
     invoice('sales', 100_000_000, 10_000_000);
     invoice('purchase', 40_000_000, 4_000_000);
     const ledger = accounting.vatBalances(db());

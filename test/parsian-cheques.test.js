@@ -202,6 +202,9 @@ test('پاس چک پرداختی پارسیان بی‌انتخاب حساب، �
     commitParsianPhaseB(active, { contactIds: previewParsianPhaseB(active).suggestedContactIds, createdBy: owner.id });
     const bank = active.prepare("SELECT id FROM accounts WHERE name LIKE '%ملت 111%'").get();
     assert.ok(bank, 'فاز ب برای تفصیلی بانک حساب ساخت');
+    // فیکسچر برای این بانک واریزی ندارد؛ پاس چک حالا ماندهٔ بانک را کم می‌کند و بانکِ
+    // صفر را منفی می‌کرد. موضوع این آزمون انتخاب بانک است، نه نگهبان موجودی.
+    active.prepare('UPDATE accounts SET allow_negative=1 WHERE id=?').run(bank.id);
     const paid = database.clearCheque(byAmount(active).get('p100').id, { occurredAt: new Date().toISOString() });
     assert.equal(paid.bankAccountId, bank.id);
     assert.match(database.chequeHistory(paid.id).at(-1).note, /پاس به .*ملت 111/);

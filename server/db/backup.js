@@ -47,6 +47,38 @@ const BACKUP_DELETE_ORDER = [
   'petty_cash_funds', 'accounts', 'categories', 'settings',
 ];
 
+/**
+ * جدول‌هایی که کنار قابلیت‌ها و ورود بکاپ پارسیان به دفتر اضافه شده‌اند و هر کدام
+ * را ماژول خودش با تأخیر می‌سازد.
+ *
+ * تا ۱۱ آبان ۱۴۰۵ در پشتیبان نبودند: بازیابی، بایگانی فاکتور و مؤدیان پارسیان،
+ * تاریخچهٔ چک، پرسنل، تولید، بستن سال و فهرست ضدتکرار ورود و خروجی پارسیان را گم
+ * می‌کرد — یا بدتر، آن‌ها را نگه می‌داشت در حالی که سندهایی که به آن‌ها اشاره
+ * می‌کردند پاک شده بودند. ساختار هر جدول هم در پشتیبان می‌رود تا بازیابی بی‌آنکه
+ * بداند کدام ماژول آن را می‌سازد، بسازدش.
+ *
+ * `approval_requests` عمداً بیرون است: درخواست HTTP معلق را نگه می‌دارد و
+ * برگرداندنش یعنی اجرای دوبارهٔ کاری که دیگر معنا ندارد. کش‌ها و نشست‌ها هم بیرون‌اند.
+ */
+export const EXTENDED_BACKUP_TABLES = [
+  'employees', 'cheque_events', 'production_runs', 'inventory_close_entries',
+  'fiscal_year_closings', 'year_close_entries', 'year_close_lines', 'year_close_scanned',
+  'history_lessons', 'accounting_transfer_entries', 'overdraft_approvals', 'recognition_notices',
+  'topic_promotions', 'chart_mapping_repairs', 'bank_sms_config', 'bank_sms_account_hints', 'bank_sms_messages',
+  'parsian_import_log', 'parsian_imported_entries', 'parsian_money_units', 'parsian_contact_cards',
+  'parsian_guarantee_cheques', 'parsian_invoice_archive', 'parsian_moadian_records', 'parsian_production_formulas',
+];
+
+const tableSchema = (database, table) => database.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name=?").get(table)?.sql || null;
+
+/** فقط تعریف همان یک جدول؛ پشتیبان دست‌ساز نباید بتواند دستور دیگری اجرا کند. */
+function createTableFromSchema(database, table, sql) {
+  const text = String(sql || '').trim();
+  const head = new RegExp(`^CREATE TABLE\\s+(?:IF NOT EXISTS\\s+)?["\`\\[]?${table}["\`\\]]?\\s*\\(`, 'i');
+  if (!head.test(text) || text.includes(';')) throw invalidInput(`ساختار جدول ${table} در پشتیبان معتبر نیست.`);
+  database.exec(text.replace(/^CREATE TABLE\s+(?:IF NOT EXISTS\s+)?/i, 'CREATE TABLE IF NOT EXISTS '));
+}
+
 function ensureStructureSchemas(database) {
   ensureAccountingSchema(database);
   ensurePayrollSchema(database);
@@ -65,9 +97,16 @@ export function financialBackupSnapshot(workspace = currentWorkspace()) {
   ensureStructureSchemas(db);
   const tables = {};
   for (const table of FINANCIAL_BACKUP_TABLES) tables[table] = db.prepare(`SELECT * FROM ${table}`).all();
+  const schemas = {};
+  for (const table of EXTENDED_BACKUP_TABLES) {
+    const sql = tableSchema(db, table);
+    if (!sql) continue;
+    schemas[table] = sql;
+    tables[table] = db.prepare(`SELECT * FROM ${table}`).all();
+  }
   return {
     format: 'hesab-yar-financial-data', version: 1, exportedAt: new Date().toISOString(),
-    workspace: { id: workspace?.id || 'primary' }, tables,
+    workspace: { id: workspace?.id || 'primary' }, tables, schemas,
   };
 }
 
@@ -86,6 +125,9 @@ export function restoreFinancialSnapshot(snapshot) {
   try {
     // پشتیبان قدیمی که ساختار دفتر را ندارد، همان ساختار فعلی را نگه می‌دارد.
     const kept = (table) => PRESERVED_WHEN_ABSENT_TABLES.has(table) && snapshot.tables[table] === undefined;
+    // جدول‌های گسترده همیشه خالی می‌شوند، حتی اگر پشتیبانِ قدیمی آن‌ها را نداشته باشد:
+    // نگه‌داشتنشان یعنی بایگانی و بستن سالی که به سندهای پاک‌شده اشاره می‌کند.
+    for (const table of [...EXTENDED_BACKUP_TABLES].reverse()) if (tableSchema(db, table)) db.prepare(`DELETE FROM ${table}`).run();
     for (const table of BACKUP_DELETE_ORDER) if (!kept(table)) db.prepare(`DELETE FROM ${table}`).run();
     for (const table of FINANCIAL_BACKUP_TABLES) {
       if (kept(table)) continue;
@@ -100,6 +142,18 @@ export function restoreFinancialSnapshot(snapshot) {
         const placeholders = columns.map(() => '?').join(',');
         const command = table === 'audit_log' ? 'INSERT OR IGNORE' : 'INSERT';
         db.prepare(`${command} INTO ${table} (${columns.join(',')}) VALUES (${placeholders})`).run(...columns.map((column) => row[column]));
+      }
+    }
+    for (const table of EXTENDED_BACKUP_TABLES) {
+      const rows = snapshot.tables[table];
+      if (!Array.isArray(rows) || !rows.length) continue;
+      if (!tableSchema(db, table)) createTableFromSchema(db, table, snapshot.schemas?.[table]);
+      const validColumns = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((item) => item.name));
+      for (const row of rows) {
+        if (!row || typeof row !== 'object' || Array.isArray(row)) throw invalidInput(`دادهٔ جدول ${table} معتبر نیست.`);
+        const columns = Object.keys(row).filter((column) => validColumns.has(column));
+        if (!columns.length) continue;
+        db.prepare(`INSERT INTO ${table} (${columns.join(',')}) VALUES (${columns.map(() => '?').join(',')})`).run(...columns.map((column) => row[column]));
       }
     }
     ensureTaxSchema(db);

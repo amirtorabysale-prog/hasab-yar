@@ -223,6 +223,58 @@ export function withoutRateAmounts(text, spans) {
   });
 }
 
+/**
+ * نرخ یک واحد، ضرب در تعدادی که همان جمله گفته.
+ *
+ * «۵۰۰ کیلو مستربچ … کیلویی ۱۸۰ هزار تومن» ۱۸۰ هزار خوانده می‌شد (آزمون ۱۱ آبان
+ * ۱۴۰۵)؛ «۵۰۰ کیلو» به‌درستی مبلغ نیست و تنها عددِ پولی، نرخ یک کیلو بود. ضرب حدس
+ * نیست: کاربر هر دو عدد را گفته (همان قاعدهٔ shared/invoiceSpeech.js).
+ *  - تعداد با همان واحد ← مبلغ = تعداد × نرخ.
+ *  - کنار نرخ، کلِ صریح هم هست («… جمعاً ۹۰ میلیون») ← نرخ کنار می‌رود، کل می‌ماند.
+ *  - نرخ بی‌تعداد («کیلویی ۱۸۰ هزار خریدیم») ← نرخ کل نیست؛ ردیف با پرسش می‌ماند.
+ */
+const PER_UNIT_WORDS = ['کیلوگرم', 'کیلو', 'گرم', 'تن', 'متر', 'لیتر', 'عدد', 'دانه', 'دونه', 'کارتن', 'بسته', 'جعبه', 'کیسه', 'رول', 'ورق', 'دستگاه', 'شاخه', 'برگ'];
+const PER_UNIT_ALTERNATION = PER_UNIT_WORDS.join('|');
+// «کیلویی»، «متری»، «بسته‌ای»، «هر کیلو»، «هرکدام»، «تایی».
+const PER_UNIT_BEFORE = new RegExp(`(?:(?<![آ-ی])هر\\s*(${PER_UNIT_ALTERNATION}|کدام|کدوم)|(?<![آ-ی])(${PER_UNIT_ALTERNATION})(?:یی|ی|[\\s\\u200c]?ای)|(?<![آ-ی])(تا)یی)\\s*$`);
+export const UNIT_PRICE_ONLY_REASON = 'فقط نرخ یک واحد گفته شد و تعدادش نه؛ نرخ واحد مبلغ کل نیست. تعداد یا مبلغ کل را بگو.';
+
+function spokenQuantity(text, unit, excluded) {
+  const tokens = tokenize(text);
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    const matches = unit ? token.value === unit || (unit === 'کیلو' && token.value === 'کیلوگرم') || (unit === 'کیلوگرم' && token.value === 'کیلو')
+      : PER_UNIT_WORDS.includes(token.value) || token.value === 'تا';
+    if (!matches || excluded.some((span) => token.start >= span.start && token.start < span.end)) continue;
+    const collected = [];
+    let cursor = index - 1;
+    while (cursor >= 0 && (isNumericWord(tokens[cursor].value) || tokens[cursor].value === 'و')) collected.unshift(tokens[cursor--].value);
+    while (collected[0] === 'و') collected.shift();
+    const quantity = collected.length ? wordsToNumber(collected) : 0;
+    if (quantity > 0) return quantity;
+  }
+  return 0;
+}
+
+export function withUnitPriceTotals(text, spans) {
+  const perUnit = spans.map((span) => {
+    const match = PER_UNIT_BEFORE.exec(text.slice(Math.max(0, span.start - 24), span.start));
+    if (!match) return null;
+    const unit = match[1] && !['کدام', 'کدوم'].includes(match[1]) ? match[1] : match[2] || null;
+    return { unit: unit === 'دونه' ? 'دانه' : unit };
+  });
+  if (!perUnit.some(Boolean)) return spans;
+  const totals = spans.filter((_, index) => !perUnit[index]);
+  return spans.flatMap((span, index) => {
+    const rate = perUnit[index];
+    if (!rate) return [span];
+    if (totals.length) return [];
+    const quantity = spokenQuantity(text, rate.unit, spans);
+    if (!quantity) return [{ ...span, unitPriceOnly: true }];
+    return [{ ...span, amount: Math.round(quantity * span.amount), quantity, unitPrice: span.amount, unit: rate.unit || '' }];
+  });
+}
+
 export function hasCompositeAmounts(input) {
   const normalized = normalizePersian(input);
   const spans = extractAmounts(normalized).spans;
@@ -385,7 +437,7 @@ function isNumericWord(value) { return /^\d/.test(value) || NUMBER_WORDS.has(val
 // یک تراکنش یک‌تومانی. رکورد شبح در دفتر بدتر از ثبت‌نشدن است، چون هیچ‌کس
 // دنبالش نمی‌گردد و در تراز هم گم می‌شود.
 // شمارش کالا هم مبلغ نیست: «دسته چک پنجاه برگه» یک کارمزد پنجاه تومانی می‌ساخت.
-const NON_AMOUNT_UNITS = ['تا', 'عدد', 'نفر', 'کیلو', 'کیلوگرم', 'گرم', 'متر', 'درصد', 'درصدی', 'بسته', 'کارتن',
+const NON_AMOUNT_UNITS = ['تا', 'عدد', 'نفر', 'کیلو', 'کیلوگرم', 'گرم', 'تن', 'متر', 'درصد', 'درصدی', 'بسته', 'کارتن',
   'برگ', 'برگه', 'دستگاه', 'جلد', 'قلم', 'جفت', 'لیتر', 'کیسه', 'رول', 'ورق',
   'ماه', 'ماهه', 'ماهانه', 'سال', 'ساله', 'سالانه', 'هفته', 'هفتگی', 'روزه', 'روزانه', 'ساعته',
   ...PERSIAN_MONTHS.map(([name]) => name)];
@@ -1332,7 +1384,7 @@ export function parseFinancialText(rawInput, { learnings = [], averages = {}, so
   // پرداخت ۱۲ میلیونی است و «ماهیانه ۱ میلیون» فقط می‌گوید هر ماه چقدرش هزینه
   // می‌شود. بدون این، ۱۳ میلیون از حساب کم می‌شد (گزارش کاربر، ۱۸ مهر ۱۴۰۵).
   // فقط وقتی کنارش مبلغ دیگری هست؛ «حقوق ماهیانه ۱۰ میلیون دادیم» خودش پرداخت است.
-  const spans = withoutRateAmounts(text, extracted.spans);
+  const spans = withUnitPriceTotals(text, withoutRateAmounts(text, extracted.spans));
   // نام طرف حساب از همان جمله برداشته می‌شود، حتی وقتی جمله «طلب و بدهی»
   // نیست. «۹۳ میلیون تومان به شرکت آراد گستر آسیا پرداخت شد» تا امروز یک
   // هزینهٔ ساده ثبت می‌شد و نام شرکت دور ریخته می‌شد — شرکتی که کارت حساب
@@ -1508,7 +1560,7 @@ export function parseFinancialText(rawInput, { learnings = [], averages = {}, so
     if (notYet) reviewReasons.push(PAYER_UNPAID);
     const depositReceived = !refundJudgment && !notYet && classified.type === 'income' && rowMoneyIn && DEPOSIT_WORD.test(clause);
     if (depositReceived) reviewReasons.push(DEPOSIT_RECEIVED);
-    const rateChange = span.rateChange ? RATE_CHANGE_REASON : null;
+    const rateChange = span.rateChange ? RATE_CHANGE_REASON : span.unitPriceOnly ? UNIT_PRICE_ONLY_REASON : null;
     if (rateChange) reviewReasons.push(rateChange);
     const payerGaveUnclear = classified.type === 'expense' && spans.length === 1 && !refundJudgment && !notYet && thirdPartyGaveMoney(input);
     if (payerGaveUnclear) reviewReasons.push(PAYER_GAVE_UNCLEAR);

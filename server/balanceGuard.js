@@ -32,7 +32,13 @@ import { unitLabel } from '../shared/amountUnit.js';/**
 // دستی زد، یا رویدادی که مستقیم سند خورد. رویدادی که ردیف تراکنش دارد (`journal_source`)
 // منبعش «transaction» است، پس شمردن این‌ها چیزی را دو بار نمی‌شمارد. بی‌این، روی دفتر
 // آزمایشی سایت صندوق در فهرست ۳۲٫۵۵ میلیون کمتر از کارتش بود.
-export const LEDGER_ONLY_SOURCES = Object.freeze(['account_transfer', 'manual-batch', 'adjustment', 'opening_import', 'financial-event']);
+//
+// وصول و پاس چک (`cheque_clear`)، پرداخت حقوق و بیمه (`payroll_payment`) و پرداخت
+// ارزش افزوده (`vat_settlement`) هم ردیف تراکنش ندارند؛ برخلاف گمان قبلیِ همین توضیح.
+// آزمون ۱۱ آبان روی سایت: وصول چک ۲۵۰ میلیونی در دفتر کل به بانک ملت نشست ولی
+// ماندهٔ همان بانک در «دریافت و پرداخت» ۲٫۵ میلیارد ریال کمتر ماند.
+export const LEDGER_ONLY_SOURCES = Object.freeze(['account_transfer', 'manual-batch', 'adjustment', 'opening_import', 'financial-event',
+  'cheque_clear', 'payroll_payment', 'vat_settlement']);
 export const LEDGER_ONLY_SOURCES_SQL = LEDGER_ONLY_SOURCES.map((source) => `'${source}'`).join(',');
 
 const BALANCE_SQL = `SELECT accounts.id,accounts.name,COALESCE(accounts.allow_negative,0) AS allowNegative,

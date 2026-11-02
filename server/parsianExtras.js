@@ -24,6 +24,7 @@ import { randomUUID } from 'node:crypto';
 import { convertAmount, unitLabel } from '../shared/amountUnit.js';
 import { persianToISO } from '../shared/persianDate.js';
 import { moadianOverview } from './parsianSideRecords.js';
+import { ensureTaxSchema } from './tax.js';
 
 const JALALI = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/;
 const dateToISO = (date) => {
@@ -100,7 +101,8 @@ export function importParsianExtras(database, parsed, {
   ensureParsianExtrasSchema(database);
   const extras = parsed?.extras || {};
   const sha = parsed?.meta?.sha256 || '';
-  const result = { products: { created: 0, existing: 0, withoutPrice: 0 }, cards: { stored: 0, unlinked: 0 },
+  ensureTaxSchema(database);
+  const result = { products: { created: 0, existing: 0, withoutPrice: 0 }, taxRates: { created: 0, existing: 0, defaultRate: null }, cards: { stored: 0, unlinked: 0 },
     invoices: { archived: 0, existing: 0, inexact: 0, byKind: {} }, company: false, warnings: [] };
   const toLedger = (amount) => convertAmount(Math.round(Number(amount) || 0), fileUnit, ledgerUnit);
   // بهای واحد فرمول فقط نمایشی است؛ اگر به عدد صحیح درنیاید گرد می‌شود.
@@ -124,6 +126,33 @@ export function importParsianExtras(database, parsed, {
     }
     if (result.products.withoutPrice) {
       result.warnings.push(`قیمت ${result.products.withoutPrice} کالا به ${unitLabel(fileUnit)} است و در دفتر ${unitLabel(ledgerUnit)}ی به عدد صحیح درنمی‌آید؛ قیمتشان خالی ماند.`);
+    }
+
+    // --- نرخ ارزش افزوده، از درصدی که پارسیان روی هر کالا دارد ---
+    // درصد کالا واقعیتِ خود بکاپ است، نه حدس. پیش‌فرض فقط وقتی عوض می‌شود که همهٔ کالاهای
+    // غیرخدماتی یک درصد مثبت دارند و دفتر هنوز جز «بدون مالیات» نرخی ندارد؛ وگرنه نرخ‌ها
+    // ساخته می‌شوند و انتخاب با حسابدار می‌ماند.
+    const percents = [...new Set((extras.goods || []).map((item) => Number(item.vatPercent) || 0)
+      .filter((value) => value > 0 && value <= 100))].sort((first, second) => first - second);
+    const goodsPercents = new Set((extras.goods || []).filter((item) => !item.service).map((item) => Number(item.vatPercent) || 0));
+    const uniformRate = percents.length === 1 && goodsPercents.size === 1 && goodsPercents.has(percents[0]) ? percents[0] : null;
+    const onlySystemRate = !database.prepare("SELECT 1 FROM tax_rates WHERE id<>'tax-none'").get();
+    const existingRate = database.prepare("SELECT id FROM tax_rates WHERE treatment='taxable' AND rate_bps=? AND active=1");
+    for (const percent of percents) {
+      const rateBps = Math.round(percent * 100);
+      let id = existingRate.get(rateBps)?.id;
+      if (id) result.taxRates.existing += 1;
+      else {
+        id = randomUUID();
+        let name = `ارزش افزوده ${percent} درصد (پارسیان)`;
+        if (database.prepare('SELECT 1 FROM tax_rates WHERE name=?').get(name)) name = `${name} ${id.slice(0, 4)}`;
+        database.prepare("INSERT INTO tax_rates (id,name,rate_bps,treatment,active,is_default) VALUES (?,?,?,'taxable',1,0)").run(id, name, rateBps);
+        result.taxRates.created += 1;
+      }
+      if (uniformRate === percent && onlySystemRate) {
+        database.prepare('UPDATE tax_rates SET is_default=CASE WHEN id=? THEN 1 ELSE 0 END').run(id);
+        result.taxRates.defaultRate = percent;
+      }
     }
 
     // --- کارت طرف حساب، کنار تفصیلیِ همان شخص ---
