@@ -149,10 +149,34 @@ export function listCostCenters(database, { includeInactive = false } = {}) {
  * آرتیکل سند را برای ابعاد می‌سنجد. بعد فقط وقتی پذیرفته می‌شود که واقعاً وجود
  * داشته باشد و فعال باشد؛ شناسهٔ دلخواه ساکت نادیده گرفته نمی‌شود.
  */
+/**
+ * تفصیلیِ پارسیانیِ یک بانک، صندوق یا تنخواه.
+ *
+ * در بکاپ پارسیان هر بانک یک تفصیلی زیر معین «بانک ها» است و ورود، آن را به
+ * حساب عملیاتی جدا تبدیل می‌کند (`parsian_money_units`). ردیف تازه‌ای که روی
+ * همان حساب می‌نشیند باید همان تفصیلی را ببرد، وگرنه در فایل انتقال همهٔ بانک‌ها
+ * روی «بانک ها» بی‌تفصیلی جمع می‌شوند. فقط وقتی جواب یکی است؛ حسابی که چند
+ * تفصیلی را با هم گرفته، بی‌تفصیلی می‌ماند تا کنترل آمادگی جلویش را بگیرد.
+ */
+export function moneyUnitAnalyticId(database, ledgerAccountId) {
+  if (!ledgerAccountId) return null;
+  try {
+    const rows = database.prepare('SELECT analytic_id AS analyticId FROM parsian_money_units WHERE ledger_account_id=? AND analytic_id IS NOT NULL LIMIT 2').all(ledgerAccountId);
+    return rows.length === 1 ? rows[0].analyticId : null;
+  } catch (error) {
+    if (/no such table/i.test(error.message)) return null;
+    throw error;
+  }
+}
+
 export function resolveLineDimensions(database, line = {}, { allowInactive = false } = {}) {
-  const analyticId = String(line.analyticId || '').trim() || null;
-  const costCenterId = String(line.costCenterId || '').trim() || null;
   const active = allowInactive ? '' : ' AND active=1';
+  const explicit = String(line.analyticId || '').trim() || null;
+  // تفصیلیِ پیش‌فرضِ بانک خطا نمی‌سازد: اگر غیرفعال شده باشد، ردیف همان‌طور که
+  // قبلاً بود ثبت می‌شود و کنترل آمادگی خروجی آن را نشان می‌دهد.
+  const unit = explicit ? null : moneyUnitAnalyticId(database, String(line.accountId || '').trim());
+  const analyticId = explicit || (unit && database.prepare(`SELECT 1 FROM analytic_accounts WHERE id=?${active}`).get(unit) ? unit : null);
+  const costCenterId = String(line.costCenterId || '').trim() || null;
   if (analyticId && !database.prepare(`SELECT 1 FROM analytic_accounts WHERE id=?${active}`).get(analyticId)) {
     throw chartError('تفصیلی انتخاب‌شده معتبر یا فعال نیست.', 'ANALYTIC_INVALID');
   }

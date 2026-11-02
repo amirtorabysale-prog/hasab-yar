@@ -160,6 +160,21 @@ function autoMapNewAccount(database, ledgerAccount) {
   } catch { /* کدینگ هنوز آمادهٔ نگاشت نیست. */ }
 }
 
+/**
+ * حساب‌های دسته‌ای که بی‌معین مانده‌اند، یک بار دیگر با تطبیق نام امتحان می‌شوند.
+ *
+ * پیش از کامل‌شدن تطبیق نام، «اجاره» و «فروش» در دفتر واردشده از پارسیان بی‌کد
+ * ساخته می‌شدند و سندهایشان جلوی فایل انتقال را می‌گرفتند. فقط نگاشت مطمئن؛
+ * بقیه همان‌طور در کنترل آمادگی می‌مانند تا حسابدار تصمیم بگیرد.
+ */
+export function mapUnmappedCategoryAccounts(database) {
+  ensureAccountingSchema(database);
+  const rows = database.prepare(`SELECT id,type,source_kind AS sourceKind,source_key AS sourceKey,name FROM ledger_accounts
+    WHERE source_kind IN ('expense-category','income-category') AND chart_account_id IS NULL AND active=1`).all();
+  for (const row of rows) autoMapNewAccount(database, { ...row, name: row.sourceKey || row.name });
+  return rows.length;
+}
+
 /** حسابِ تنخواه، نوعِ ستون «سایر» دارد؛ جدول تنخواه است که می‌گوید تنخواه است. */
 export function isPettyCashAccount(database, accountId) {
   try { return Boolean(database.prepare('SELECT 1 FROM petty_cash_funds WHERE account_id=?').get(accountId)); }
@@ -183,15 +198,24 @@ export function categoryLedgerAccount(database, type, category) {
   const clean = String(category || (type === 'income' ? 'سایر درآمدها' : 'سایر هزینه‌ها')).trim().slice(0, 80);
   ensureAccountingSchema(database);
   const accountType = type === 'income' ? 'income' : 'expense';
-  const existing = database.prepare('SELECT id FROM ledger_accounts WHERE source_kind=? AND source_key=?').get(accountType + '-category', clean);
-  if (existing) return existing.id;
+  const existing = database.prepare('SELECT id,chart_account_id AS chartAccountId FROM ledger_accounts WHERE source_kind=? AND source_key=?').get(accountType + '-category', clean);
+  if (existing) {
+    // حسابی که پیش از کامل‌شدن تطبیق نام بی‌معین ساخته شده، اینجا دوباره امتحان
+    // می‌شود؛ وگرنه «اجاره» یک بار بی‌کد ساخته می‌شد و تا ابد بی‌کد می‌ماند.
+    if (!existing.chartAccountId) autoMapNewAccount(database, { id: existing.id, type: accountType, sourceKind: accountType + '-category', sourceKey: clean, name: clean });
+    return existing.id;
+  }
   const suggestion = suggestChartAccount({ name: clean, type: accountType, sourceKind: accountType + '-category', sourceKey: clean }, listChartAccounts(database), { confidentOnly: true });
   if (suggestion) {
     const seeded = database.prepare(`SELECT id FROM ledger_accounts WHERE chart_account_id=? AND source_kind='chart-account' AND active=1 AND type=? AND normal_side=? ORDER BY code LIMIT 1`).get(suggestion.id, accountType, accountType === 'expense' ? 'debit' : 'credit');
     if (seeded) {
-      // Bind the unused template account to its operational category, preserving
-      // its identity, chart mapping and existing journal references.
-      database.prepare('UPDATE ledger_accounts SET source_kind=?,source_key=?,name=? WHERE id=?').run(accountType + '-category', clean, clean, seeded.id);
+      // Bind the template account to its operational category, preserving its
+      // identity, chart mapping and existing journal references. A used account
+      // (e.g. «هزينه اجاره محل» from a Parsian backup) keeps its name: renaming it
+      // to «اجاره» would make the ledger disagree with the office's own software.
+      const used = database.prepare('SELECT 1 FROM journal_lines WHERE account_id=? LIMIT 1').get(seeded.id);
+      database.prepare('UPDATE ledger_accounts SET source_kind=?,source_key=?,name=CASE WHEN ? THEN name ELSE ? END WHERE id=?')
+        .run(accountType + '-category', clean, used ? 1 : 0, clean, seeded.id);
       return seeded.id;
     }
   }

@@ -6,7 +6,7 @@
 export {
   ensureAccountingSchema, fiscalYearForDate, categoryLedgerAccount, counterpartyAccountKey,
   counterpartyLedgerAccount, inventoryLedgerAccount, outputTaxLedgerAccount, inputTaxLedgerAccount,
-  periodForDate, fiscalStartMonth,
+  periodForDate, fiscalStartMonth, mapUnmappedCategoryAccounts,
 } from './accounting/ledgerAccounts.js';
 export {
   repairOperationalChartMapping, ensureTransferEntriesSchema, recordTransferBatchEntries,

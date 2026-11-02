@@ -68,12 +68,28 @@ const ROLE_BY_SOURCE_KEY = {
 const NAME_NOISE = new Set(['هزینه', 'هزینه‌های', 'هزینههای', 'حساب', 'حسابهای', 'حساب‌های', 'درآمد', 'درآمدها',
   'و', 'از', 'بابت', 'محل', 'مصرفی', 'جاری', 'سایر', 'تجاری', 'متفرقه', 'دریافتنی', 'پرداختنی', 'ها', 'های']);
 
-function nameTokens(value) {
-  return normalizePersian(String(value || ''))
+/**
+ * «ی» نسبت ته واژه: «کارمزد بانکی» همان «کارمزد بانک» است. فقط در سنجش «همان نام»
+ * به کار می‌رود، نه در امتیاز؛ وگرنه «تبلیغات و بازاریابی» روی «بازاریاب» می‌نشست.
+ */
+function stemToken(token) {
+  return token.length > 3 && token.endsWith('ی') ? token.slice(0, -1) : token;
+}
+
+function nameTokens(value, { stem = false } = {}) {
+  const tokens = normalizePersian(String(value || ''))
     .replace(/[()\[\]{}«»"'،,؛;:.\-_/]+/gu, ' ')
     .split(/\s+/)
     .map((token) => token.trim())
     .filter((token) => token.length > 1 && !NAME_NOISE.has(token));
+  return stem ? tokens.map(stemToken) : tokens;
+}
+
+/** همان واژه‌های معنادار، نه بیشتر و نه کمتر: «فروش» با «فروش»، نه با «تخفیفات فروش». */
+function sameNameTokens(first, second) {
+  const left = new Set(nameTokens(first, { stem: true }));
+  const right = new Set(nameTokens(second, { stem: true }));
+  return left.size > 0 && left.size === right.size && [...left].every((token) => right.has(token));
 }
 
 /**
@@ -103,7 +119,15 @@ function bestNameMatch(ledgerAccount, postable, threshold = 0.5) {
     .filter((entry) => entry.score >= threshold)
     .sort((first, second) => second.score - first.score);
   if (!scored.length) return null;
-  if (scored.length > 1 && scored[1].score === scored[0].score) return null;
+  if (scored.length > 1 && scored[1].score === scored[0].score) {
+    // تساوی امتیاز فقط وقتی سکه است که هیچ‌کدام دقیقاً همان نام نباشد. «فروش»
+    // هم با «فروش» امتیاز کامل می‌گیرد هم با «تخفیفات فروش»؛ اولی همان حساب است.
+    // «اجاره» و «هزینه اجاره محل» هم همین‌طور («محل» واژهٔ بی‌معنا است)، در
+    // برابر «هزینه اجاره کارخانه» که چیز دیگری می‌گوید.
+    const exact = scored.filter((entry) => entry.score === scored[0].score
+      && sameNameTokens(ledgerAccount.name || ledgerAccount.sourceKey, entry.item.name));
+    return exact.length === 1 ? exact[0].item : null;
+  }
   return scored[0].item;
 }
 

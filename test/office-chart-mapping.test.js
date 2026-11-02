@@ -45,11 +45,14 @@ test('وقتی نامی نمی‌خورد، هیچ پیشنهادی داده ن�
 });
 
 // دو معین با امتیاز برابر یعنی نام‌ها روشن نیستند؛ انتخاب یکی سکه انداختن است.
+// «کارمزد» هم به «کارمزد بانک» می‌خورد هم به «کارمزد وام» و هیچ‌کدام دقیقاً خودش نیست.
 test('دو نامزد هم‌امتیاز، پیشنهادی نمی‌سازند', () => {
-  const chart = [...OFFICE_EXPENSES,
-    { id: '50200', code: '50200', name: 'هزینه بهره بانکی', level: 'subsidiary', type: 'expense', active: 1, postable: true, role: '' },
-    { id: '50300', code: '50300', name: 'هزینه کارمزد بانک', level: 'subsidiary', type: 'expense', active: 1, postable: true, role: '' }];
-  assert.equal(suggestChartAccount(categoryAccount('کارمزد بانکی'), chart), null);
+  const row = (code, name) => ({ id: code, code, name, level: 'subsidiary', type: 'expense', active: 1, postable: true, role: '' });
+  const chart = [...OFFICE_EXPENSES, row('50200', 'هزینه بهره بانکی'), row('50300', 'هزینه کارمزد بانک'), row('50400', 'هزینه کارمزد وام')];
+  assert.equal(suggestChartAccount(categoryAccount('کارمزد'), chart), null);
+  // «کارمزد بانکی» با «بهره بانکی» و «کارمزد بانک» هم‌امتیاز است؛ ولی «ی» نسبت
+  // معنا را عوض نمی‌کند و فقط «کارمزد بانک» دقیقاً همان نام است.
+  assert.equal(suggestChartAccount(categoryAccount('کارمزد بانکی'), chart)?.code, '50300');
 });
 
 /**

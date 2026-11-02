@@ -6,7 +6,7 @@ import { convertAmount } from '../../shared/amountUnit.js';
 import { chartMappingOverview } from '../chartOfAccounts.js';
 import { monthlyAccountantPackage } from './collaboration.js';
 import { readParsianTemplate } from '../parsianAccessFile.js';
-import { ensureParsianSourceSchema, ensureTransferEntriesSchema, recordTransferBatchEntries } from '../accounting.js';
+import { ensureParsianSourceSchema, ensureTransferEntriesSchema, mapUnmappedCategoryAccounts, recordTransferBatchEntries } from '../accounting.js';
 
 export function transferFieldCatalog() {
   return { fields: TRANSFER_FIELDS, defaultColumns: DEFAULT_TRANSFER_COLUMNS, formats: Object.values(TRANSFER_FILE_FORMATS) };
@@ -125,6 +125,18 @@ function parsianSourcedEntriesInScope(range) {
 function accountingTransferJournalRows(range, target = 'generic-csv') {
   const parsianOnly = target === 'parsian-review-csv';
   if (parsianOnly) ensureParsianSourceSchema(activeWorkspaceDatabase());
+  // بانک و تنخواهِ آمده از بکاپ پارسیان تفصیلیِ خودشان را دارند. ردیفی که پیش از
+  // اصلاح ثبت‌شدن (`resolveLineDimensions`) بی‌تفصیلی مانده، در خروجی همان تفصیلی
+  // را می‌گیرد؛ و معینی که پارسیان زیرش تفصیلی دارد، تفصیلی‌اجباری شمرده می‌شود
+  // تا ردیف بی‌تفصیلی بی‌صدا روی «بانک ها» ننشیند.
+  const units = Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='parsian_money_units'").get());
+  const unitJoin = units ? `LEFT JOIN analytic_accounts AS unit_analytic ON journal_lines.analytic_id IS NULL
+      AND unit_analytic.id=(SELECT analytic_id FROM parsian_money_units u WHERE u.ledger_account_id=journal_lines.account_id
+        AND (SELECT COUNT(*) FROM parsian_money_units u2 WHERE u2.ledger_account_id=journal_lines.account_id)=1)` : '';
+  const analytic = (column) => (units ? `COALESCE(analytic_accounts.${column},unit_analytic.${column})` : `analytic_accounts.${column}`);
+  const requiresAnalytic = units
+    ? `(chart_accounts.requires_analytic=1 OR EXISTS(SELECT 1 FROM parsian_money_units u WHERE u.chart_account_id=chart_accounts.id))`
+    : 'chart_accounts.requires_analytic';
   return db.prepare(`SELECT journal_entries.id AS entryId,journal_entries.occurred_at AS occurredAt,
     journal_entries.memo,journal_entries.entry_kind AS entryKind,journal_entries.source_type AS sourceType,
     journal_entries.source_id AS sourceId,journal_entries.revision,journal_lines.account_id AS accountId,
@@ -135,18 +147,19 @@ function accountingTransferJournalRows(range, target = 'generic-csv') {
     -- پارسیان حساب را سه ستون عددی جدا می‌خواهد: کل، معین، تفصیلی.
     chart_parent.level_code AS kolCode,chart_parent.name AS kolName,
     chart_accounts.level_code AS moeenCode,chart_accounts.name AS moeenName,
-    chart_accounts.requires_analytic AS requiresAnalytic,
+    ${requiresAnalytic} AS requiresAnalytic,
     -- کد مقصد، نه کد داخلی. کد داخلی خودکار ساخته می‌شود و در پارسیان یعنی
     -- شخص دیگری؛ تا وقتی نگاشت نشده، خالی می‌رود و هشدار داده می‌شود.
-    analytic_accounts.external_code AS tafsiliCode,analytic_accounts.name AS tafsiliName,
-    analytic_accounts.id AS analyticId,analytic_accounts.source_kind AS analyticSourceKind,
-    analytic_accounts.code AS analyticCode,analytic_accounts.name AS analyticName,
+    ${analytic('external_code')} AS tafsiliCode,${analytic('name')} AS tafsiliName,
+    ${analytic('id')} AS analyticId,${analytic('source_kind')} AS analyticSourceKind,
+    ${analytic('code')} AS analyticCode,${analytic('name')} AS analyticName,
     cost_centers.code AS costCenterCode,cost_centers.name AS costCenterName
     FROM journal_entries JOIN journal_lines ON journal_lines.entry_id=journal_entries.id
     JOIN ledger_accounts ON ledger_accounts.id=journal_lines.account_id
     LEFT JOIN chart_accounts ON chart_accounts.id=ledger_accounts.chart_account_id
     LEFT JOIN chart_accounts AS chart_parent ON chart_parent.id=chart_accounts.parent_id
     LEFT JOIN analytic_accounts ON analytic_accounts.id=journal_lines.analytic_id
+    ${unitJoin}
     LEFT JOIN cost_centers ON cost_centers.id=journal_lines.cost_center_id
     WHERE journal_entries.occurred_at>=? AND journal_entries.occurred_at<? AND ${OPENING_ENTRY_FILTER}
     ${parsianOnly ? `AND ${PARSIAN_SOURCE_FILTER}` : ''}
@@ -158,6 +171,8 @@ function accountingTransferState(month = '', targetSystem = 'generic-csv', now =
   const packageData = monthlyAccountantPackage(month, now);
   const settings = accountingTransferSettings(target);
   const mappings = accountingTransferMappings(target);
+  // حساب دسته‌ایِ بی‌معینِ ساخته‌شده پیش از تطبیق نام، پیش از خواندن ردیف‌ها یک بار دیگر امتحان می‌شود.
+  mapUnmappedCategoryAccounts(activeWorkspaceDatabase());
   const journalRows = accountingTransferJournalRows(packageData.scope, target);
   const chart = chartMappingOverview(activeWorkspaceDatabase());
   const parsianSourced = target === 'parsian-review-csv' ? parsianSourcedEntriesInScope(packageData.scope) : 0;
