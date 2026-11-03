@@ -24,6 +24,7 @@ export * from './db/accountingTransfer.js';
 export * from './db/firm.js';
 export * from './db/pilot.js';
 export * from './db/problemReports.js';
+export * from './db/siteSections.js';
 export * from './db/contacts.js';
 export * from './db/counterpartyCard.js';
 export * from './db/accountCard.js';

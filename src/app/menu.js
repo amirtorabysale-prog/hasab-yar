@@ -107,6 +107,11 @@ export const SETTINGS_SECTIONS = Object.freeze([
   ['backup', 'پشتیبان'], ['privacy', 'حریم خصوصی'], ['security', 'امنیت و ورود'], ['learning', 'یادگیری‌ها'],
 ]);
 
+/** زبانه‌های تنظیمات که فقط مدیر سامانه می‌بیند؛ در منو برگی ندارند. */
+export const ADMIN_SETTINGS_SECTIONS = Object.freeze([
+  ['problem-reports', 'گزارش‌های کاربران'], ['site-sections', 'بخش‌های سایت'],
+]);
+
 /** بخش‌هایی از تنظیمات که مجوز صفحهٔ دیگری لازم دارند. */
 export const SETTINGS_REQUIRES = Object.freeze({ learning: 'learning' });
 

@@ -5,7 +5,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { BottomNav, DesktopNav, Drawer, allowedScreens } from './app/navigation.jsx';
 import { ThemeChoice, ThemeToggle } from './components/ThemeToggle.jsx';
 import { writeRoute } from './app/route.js';
-import { CARD_SECTIONS, LEDGER_SECTIONS, SETTINGS_REQUIRES, SETTINGS_SECTIONS, findMenuItem, visibleMenu } from './app/menu.js';
+import { ADMIN_SETTINGS_SECTIONS, CARD_SECTIONS, LEDGER_SECTIONS, SETTINGS_REQUIRES, SETTINGS_SECTIONS, findMenuItem, visibleMenu } from './app/menu.js';
 import { profileDefinition } from '../shared/product.js';
 import { CloseDaySheet, TodayPage } from './features/today/TodayPage.jsx';
 import { ConfirmationSheet, CorrectionSheet, DecisionDetailsSheet, DuplicateSheet, FailureSheet, LearningSuggestionSheet, PossibleDuplicateSheet } from './features/capture/CaptureSheets.jsx';
@@ -77,6 +77,7 @@ const BankSmsPage = namedLazy(() => import('./features/bankSms/BankSmsPage.jsx')
 // فقط وقتی فهم گفته در دفتر فعال است و گفته‌ای مرکب آمده بارگذاری می‌شود.
 const UnderstandingSheet = namedLazy(() => import('./features/understanding/UnderstandingSheet.jsx'), 'UnderstandingSheet');
 const WorkspacePanel = lazy(() => import('./features/settings/WorkspacePanel.jsx'));
+const SiteSectionsPanel = namedLazy(() => import('./features/support/SiteSectionsPanel.jsx'), 'SiteSectionsPanel');
 const ProblemReportsInbox = namedLazy(() => import('./features/support/ProblemReportsInbox.jsx'), 'ProblemReportsInbox');
 
 /** تا رسیدن قطعهٔ صفحه، همان چرخندهٔ آشنای برنامه — نه یک پرش به سفیدی. */
@@ -637,7 +638,7 @@ export default function App() {
             const tabs = [
               ...SETTINGS_SECTIONS.filter(([id]) => !SETTINGS_REQUIRES[id] || screens.some((item) => item.id === SETTINGS_REQUIRES[id])),
               // صندوق گزارش‌های مشکلِ همهٔ دفترها؛ سرور هم همین مرز را دارد (requireSystemAdmin).
-              ...(access.user?.isSystemAdmin ? [['problem-reports', 'گزارش‌های کاربران']] : []),
+              ...(access.user?.isSystemAdmin ? ADMIN_SETTINGS_SECTIONS : []),
             ];
             const part = tabs.some(([id]) => id === section) ? section : 'general';
             const canManageWorkspace = ['owner', 'manager'].includes(access.workspace?.role);
@@ -652,6 +653,7 @@ export default function App() {
               {part === 'security' && <><SessionsPanel notify={notify} /><PasswordPanel notify={notify} onChanged={logout} /><LogoutPanel onLogout={logout} /></>}
               {part === 'learning' && <LearningPage categories={data.categories} notify={notify} role={access.workspace?.role} />}
               {part === 'problem-reports' && <ProblemReportsInbox notify={notify} />}
+              {part === 'site-sections' && <SiteSectionsPanel notify={notify} />}
             </>;
           })()}
           </div>
@@ -689,18 +691,27 @@ export default function App() {
   );
 }
 
-/** نام صفحهٔ فعلی برای «گزارش مشکل»: همان «گروه › بخش» مسیر بالای صفحه، به متن. */
-function locationLabel(access, screen, section, profileType) {
+/**
+ * برگ منوی صفحهٔ فعلی. زبانه‌های ویژهٔ مدیر سامانه برگ منو ندارند؛ بی‌این، مسیر بالا
+ * به اولین برگ تنظیمات («عمومی») برمی‌گشت.
+ */
+function currentMenuItem(access, screen, section, profileType) {
   const groups = visibleMenu(allowedScreens(access), { ledgerTabs: profileDefinition(profileType).ledgerTabs });
   const found = findMenuItem(groups, screen, section);
+  const adminTab = screen === 'settings' && access.user?.isSystemAdmin ? ADMIN_SETTINGS_SECTIONS.find(([id]) => id === section) : null;
+  return adminTab && found ? { group: found.group, item: { ...found.item, label: adminTab[1] } } : found;
+}
+
+/** نام صفحهٔ فعلی برای «گزارش مشکل»: همان «گروه › بخش» مسیر بالای صفحه، به متن. */
+function locationLabel(access, screen, section, profileType) {
+  const found = currentMenuItem(access, screen, section, profileType);
   if (found) return `${found.group.label} › ${found.item.label}`;
   return allowedScreens(access).find((item) => item.id === screen)?.label || screen || '';
 }
 
 /** مسیر بالای صفحه: «گروه › بخش»، تا کاربر همیشه بداند کجای منوست. */
 function Breadcrumb({ access, screen, section, profileType }) {
-  const groups = visibleMenu(allowedScreens(access), { ledgerTabs: profileDefinition(profileType).ledgerTabs });
-  const found = findMenuItem(groups, screen, section);
+  const found = currentMenuItem(access, screen, section, profileType);
   const fallback = allowedScreens(access).find((item) => item.id === screen)?.label || 'حساب‌یار';
   return <p className="mt-1 flex min-w-0 flex-wrap items-center gap-1 text-sm font-extrabold">
     {found ? <><span className="font-bold text-muted">{found.group.label}</span><span aria-hidden="true" className="text-muted">›</span><span>{found.item.label}</span></> : fallback}

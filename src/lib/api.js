@@ -597,6 +597,9 @@ export const api = {
   problemReportUnseenCount: () => request('/api/problem-reports/unseen-count'),
   updateProblemReport: (id, values) => request(`/api/problem-reports/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(values) }),
   problemReportAttachmentUrl: (id, kind) => `/api/problem-reports/${encodeURIComponent(id)}/${kind === 'image' ? 'image' : 'audio'}?${new URLSearchParams({ workspace: currentWorkspaceId() })}`,
+  // بخش‌های سایت که مدیر سامانه موقتاً خاموش می‌کند (server/siteSections.js).
+  siteSections: () => request('/api/site-sections'),
+  setSiteSection: (id, enabled) => request(`/api/site-sections/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ enabled }) }),
   pilotHeartbeat: (seconds) => request('/api/office-pilot/heartbeat', { method: 'POST', body: JSON.stringify({ seconds }) }),
   pilotReport: ({ scope = 'workspace', from = '', to = '' } = {}) => request(`/api/office-pilot/report?${new URLSearchParams({ scope, ...(from ? { from } : {}), ...(to ? { to } : {}) })}`),
   pilotBaselines: () => request('/api/office-pilot/baselines'),

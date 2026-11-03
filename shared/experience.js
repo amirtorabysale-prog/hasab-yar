@@ -152,8 +152,10 @@ function rankAllows(role, minimum) {
  * `profileType` صفحه‌های مخصوص کسب‌وکار را کنار می‌گذارد؛ پروندهٔ شخصی کدینگ و
  * مالیات ندارد.
  */
+export const BUSINESS_ONLY_SCREENS = Object.freeze(['accounting', 'accounting-reports', 'chart', 'tax', 'collaboration', 'dna', 'petty-cash', 'pilot']);
+
 export function screensFor({ role = 'viewer', experience = EXPERIENCES.SIMPLE, profileType = 'business' } = {}) {
-  const businessOnly = new Set(['accounting', 'accounting-reports', 'chart', 'tax', 'collaboration', 'dna', 'petty-cash', 'pilot']);
+  const businessOnly = new Set(BUSINESS_ONLY_SCREENS);
   return SCREENS.filter((screen) => {
     // صفحهٔ پنهان از ناوبری و از دروازهٔ سرور بیرون است، ولی تعریفش می‌ماند.
     if (screen.hidden) return false;

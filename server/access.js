@@ -40,6 +40,8 @@ export function minimumRoleForRequest(method, path) {
   // گزارش مشکل: هر عضوی، با هر نقشی، باید بتواند بگوید چه چیزی کار نکرد. صندوق و
   // تغییر وضعیت در خود مسیر به مدیر سامانه محدود است، نه به نقش دفتر.
   if (normalizedPath === '/problem-reports' || normalizedPath.startsWith('/problem-reports/')) return 'viewer';
+  // بخش‌های سایت: مرز واقعی requireSystemAdmin در خود مسیر است، نه نقش دفتر فعال.
+  if (normalizedPath === '/site-sections' || normalizedPath.startsWith('/site-sections/')) return 'viewer';
   if (normalizedPath.startsWith('/pilot/')) return 'manager';
   if (normalizedPath.startsWith('/operations/')) return 'manager';
   if (normalizedPath.startsWith('/commercial/admin/')) return 'owner';

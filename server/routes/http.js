@@ -1,7 +1,8 @@
 // کمک‌های مشترکِ server/index.js و فایل‌های مسیر: کوکی نشست، دسترسی، نقش و محدودیت بارگذاری.
 
 import multer from 'multer';
-import { listUserWorkspaces, automationPolicy, scheduleShadowUnderstanding, workspaceForUser } from '../db.js';
+import { listUserWorkspaces, automationPolicy, disabledSiteSections, scheduleShadowUnderstanding, workspaceForUser } from '../db.js';
+import { applySiteSections } from '../siteSections.js';
 import { roleAllows } from '../access.js';
 import { EXPERIENCES, experienceForRole, screensFor } from '../../shared/experience.js';
 
@@ -42,7 +43,8 @@ export function accessPayload(user, requestedWorkspaceId = '') {
     experience,
     // ناوبری از همین‌جا می‌آید تا فرانت‌اند فهرست موازی نسازد؛ یک منبع تصمیم
     // برای هر دو طرف، و همان قاعده‌ای که دروازهٔ بالا با آن کار می‌کند.
-    screens: workspace ? screensFor({ role: workspace.role, experience, profileType: workspace.profileType }) : [],
+    // بخش‌هایی که مدیر سامانه موقتاً خاموش کرده بیرون می‌مانند (server/siteSections.js).
+    screens: workspace ? applySiteSections(screensFor({ role: workspace.role, experience, profileType: workspace.profileType }), disabledSiteSections(), { isSystemAdmin: isSystemAdmin(user) }) : [],
   };
 }
 
