@@ -4,6 +4,10 @@ import App from './App.jsx';
 import ErrorBoundary from './ErrorBoundary.jsx';
 import './styles.css';
 import { applyTheme, watchSystemTheme } from './lib/theme.js';
+import { installErrorCapture } from './lib/diagnostics.js';
+
+// آخرین خطاهای اسکریپت برای پیوست «گزارش مشکل» (src/lib/diagnostics.js).
+installErrorCapture();
 
 // تم پیش از اولین رنگ‌آمیزی React اعمال می‌شود تا صفحه یک لحظه روشن و بعد تاریک نشود.
 applyTheme();

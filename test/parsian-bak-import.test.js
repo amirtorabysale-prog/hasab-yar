@@ -386,7 +386,8 @@ test('از راه HTTP: واحد و نوع‌ها از فرم به پیش‌نم
   const workspace = newWorkspace('HTTP پارسیان');
   // ورود بکاپ ابزار حسابدار است و فقط در محیط حرفه‌ای باز است.
   database.setExperiencePreference(workspace.id, owner.id, 'professional');
-  const port = 4800 + Math.floor(Math.random() * 500);
+  // ۴۸۰۰ تا ۴۹۹۹: بازهٔ قبلی (تا ۵۲۹۹) درگاه‌های ۵۰۶۰ و ۵۰۶۱ را داشت که fetch با «bad port» رد می‌کند.
+  const port = 4800 + Math.floor(Math.random() * 200);
   const child = spawn(process.execPath, ['server/index.js'], {
     env: { ...process.env, PORT: String(port), NODE_ENV: 'test' }, stdio: ['ignore', 'pipe', 'pipe'],
   });

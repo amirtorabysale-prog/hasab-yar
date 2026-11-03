@@ -1,4 +1,8 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
+import { recordClientError } from './lib/diagnostics.js';
+
+// برگهٔ گزارش فقط وقتی کاربر دکمه را بزند بار می‌شود؛ صفحهٔ خطا باید بی‌وابستگی بالا بیاید.
+const ProblemReportSheet = lazy(() => import('./features/support/ProblemReportSheet.jsx'));
 
 /**
  * بدون این، یک خطای رندر کل برنامه را سفید می‌کند و کاربر هیچ راهی جز بستن
@@ -11,7 +15,7 @@ import React from 'react';
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { error: null };
+    this.state = { error: null, reporting: false };
   }
 
   static getDerivedStateFromError(error) {
@@ -21,6 +25,7 @@ export default class ErrorBoundary extends React.Component {
   componentDidCatch(error, info) {
     // در Production هم لاگ می‌ماند تا بتوان علت را از گزارش کاربر پیدا کرد.
     console.error('[hesab-yar] خطای رندر', error, info?.componentStack);
+    recordClientError({ kind: 'render', message: String(error?.message || error), path: String(info?.componentStack || '').trim().split('\n')[0] });
   }
 
   render() {
@@ -50,10 +55,25 @@ export default class ErrorBoundary extends React.Component {
               بازگشت به صفحهٔ اول
             </button>
           </div>
+          <button
+            type="button"
+            onClick={() => this.setState({ reporting: true })}
+            className="tap mt-2 w-full rounded-lg border border-line bg-surface text-sm font-bold hover:bg-paper hover:text-ink"
+          >
+            گزارش این خطا
+          </button>
           <p className="mt-4 text-xs leading-6 text-muted">
-            اگر باز هم تکرار شد، همین متن خطا را برای پشتیبانی بفرست؛ برای پیداکردن علت کافی است.
+            اگر باز هم تکرار شد، «گزارش این خطا» را بزن؛ متن خطا خودکار همراهش می‌رود.
           </p>
         </section>
+        {this.state.reporting ? <Suspense fallback={null}>
+          <ProblemReportSheet
+            close={() => this.setState({ reporting: false })}
+            where="صفحهٔ خطای نمایش"
+            trigger="render-error"
+            prefill={`صفحه بالا نیامد. خطا: ${String(this.state.error?.message || this.state.error).slice(0, 300)}`}
+          />
+        </Suspense> : null}
       </main>
     );
   }

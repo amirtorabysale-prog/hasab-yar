@@ -4,12 +4,14 @@ import { useSheetA11y } from '../../components/sheetA11y.js';
 import { RecognitionNote } from '../../components/RecognitionNote.jsx';
 import { api } from '../../lib/api.js';
 import { Check, ChevronLeft, CircleAlert, Pencil, RotateCcw, Sparkles, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { CONFIDENCE_COMPONENT_LABELS } from '../../../shared/confidenceEngine.js';
 import { REVIEW_FIELD_LABELS, assessTransactionReview, reviewBatchSummary } from '../../../shared/review.js';
 import { formatAmount, formatSignedAmount, persianDate, toPersianDigits, unitLabel } from '../../lib/format.js';
 import { pickBankAccount } from '../../../shared/banks.js';
 import { pickPettyCashAccount } from '../../../shared/pettyCashSpeech.js';
+
+const ProblemReportSheet = lazy(() => import('../support/ProblemReportSheet.jsx'));
 import { detectPartnerFundedSpend } from '../../../shared/partnerPaidSpeech.js';
 import { counterpartyChoice, settlementPreview } from '../../../shared/counterpartySettlement.js';
 
@@ -314,6 +316,9 @@ export function DecisionDetailsSheet({ item, close, access, navigate }) {
 
 export function FailureSheet({ failure, close, retry, manual }) {
   const failureSheetRef = useSheetA11y(close);
-  return <div ref={failureSheetRef} className="fixed inset-0 z-[70] flex items-end justify-center bg-scrim/35 backdrop-blur-[2px]"><section role="dialog" className="sheet-in w-full max-w-[640px] rounded-t-2xl bg-paper p-4 pb-[calc(env(safe-area-inset-bottom)+20px)]"><div className="mx-auto mb-5 h-1 w-11 rounded-full bg-line" />{failure.transcript && <blockquote className="mb-4 rounded-lg border border-line bg-surface px-3 py-3 text-sm text-muted">«{failure.transcript}»</blockquote>}<span className="rounded-full bg-expense/10 px-2 py-1 text-xs font-extrabold text-expense">نامفهوم</span><CircleAlert className="mb-3 mt-3 text-expense" size={27} /><h2 className="text-xl font-extrabold">{failure.permission ? 'اجازهٔ میکروفن فعال نیست' : 'مبلغی پیدا نکردم'}</h2><p className="mt-2 text-[15px] leading-7 text-muted">{failure.message || 'جمله را دوباره بگو یا مبلغ را دستی بنویس. هیچ تراکنشی بدون تأیید تو ثبت نمی‌شود.'}</p>{failure.permission && <ol className="mt-3 list-decimal space-y-1 pr-5 text-sm leading-7"><li>روی علامت قفل کنار آدرس سایت بزن.</li><li>دسترسی «میکروفن» را روی مجاز بگذار.</li><li>صفحه را دوباره باز کن.</li></ol>}<div className="mt-5 grid grid-cols-2 gap-2"><button onClick={retry} className="tap flex items-center justify-center gap-2 rounded-lg bg-accent font-bold text-on-fill hover:bg-accent/90 active:bg-accent/80"><RotateCcw size={18} />دوباره بگو</button><button onClick={manual} className="tap rounded-lg border border-line bg-surface font-bold hover:bg-paper hover:text-ink">دستی بنویس</button></div><button onClick={close} className="tap mt-2 w-full text-sm text-muted">بستن</button></section></div>;
+  // ضبطی که مدام نامفهوم می‌شود باید با یک دکمه گزارش شود، با همان متن و پیام.
+  const [reporting, setReporting] = useState(false);
+  return <>{reporting ? <Suspense fallback={null}><ProblemReportSheet close={() => setReporting(false)} where="ثبت با صدا" screen="today" trigger="voice-failure"
+    prefill={`ضبط صدا نتیجه نداد.${failure.transcript ? ` متن شنیده‌شده: «${failure.transcript}».` : ''} پیام برنامه: ${failure.message || (failure.permission ? 'اجازهٔ میکروفن فعال نیست' : 'مبلغی پیدا نکردم')}`} /></Suspense> : null}<div ref={failureSheetRef} className="fixed inset-0 z-[70] flex items-end justify-center bg-scrim/35 backdrop-blur-[2px]"><section role="dialog" className="sheet-in w-full max-w-[640px] rounded-t-2xl bg-paper p-4 pb-[calc(env(safe-area-inset-bottom)+20px)]"><div className="mx-auto mb-5 h-1 w-11 rounded-full bg-line" />{failure.transcript && <blockquote className="mb-4 rounded-lg border border-line bg-surface px-3 py-3 text-sm text-muted">«{failure.transcript}»</blockquote>}<span className="rounded-full bg-expense/10 px-2 py-1 text-xs font-extrabold text-expense">نامفهوم</span><CircleAlert className="mb-3 mt-3 text-expense" size={27} /><h2 className="text-xl font-extrabold">{failure.permission ? 'اجازهٔ میکروفن فعال نیست' : 'مبلغی پیدا نکردم'}</h2><p className="mt-2 text-[15px] leading-7 text-muted">{failure.message || 'جمله را دوباره بگو یا مبلغ را دستی بنویس. هیچ تراکنشی بدون تأیید تو ثبت نمی‌شود.'}</p>{failure.permission && <ol className="mt-3 list-decimal space-y-1 pr-5 text-sm leading-7"><li>روی علامت قفل کنار آدرس سایت بزن.</li><li>دسترسی «میکروفن» را روی مجاز بگذار.</li><li>صفحه را دوباره باز کن.</li></ol>}<div className="mt-5 grid grid-cols-2 gap-2"><button onClick={retry} className="tap flex items-center justify-center gap-2 rounded-lg bg-accent font-bold text-on-fill hover:bg-accent/90 active:bg-accent/80"><RotateCcw size={18} />دوباره بگو</button><button onClick={manual} className="tap rounded-lg border border-line bg-surface font-bold hover:bg-paper hover:text-ink">دستی بنویس</button></div><div className="mt-2 grid grid-cols-2 gap-2"><button onClick={close} className="tap w-full text-sm text-muted">بستن</button><button type="button" onClick={() => setReporting(true)} className="tap w-full text-sm font-bold text-accent">گزارش این مشکل</button></div></section></div></>;
 }
 

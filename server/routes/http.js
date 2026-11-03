@@ -13,6 +13,9 @@ export const chartUpload = multer({ storage: multer.memoryStorage(), limits: { f
 export const transferTemplateUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 32 * 1024 * 1024, files: 1 } });
 // بکاپ SQL Server پارسیان هم چند تا چند ده مگابایت است.
 export const parsianBackupUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 64 * 1024 * 1024, files: 1 } });
+// گزارش مشکل: یک صدا و یک تصویر؛ سقف هر نوع در server/problemReports.js دوباره سنجیده می‌شود.
+export const problemReportUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 6 * 1024 * 1024, files: 2, fields: 10, fieldSize: 32 * 1024 } })
+  .fields([{ name: 'audio', maxCount: 1 }, { name: 'image', maxCount: 1 }]);
 
 export function cookies(request) {
   return Object.fromEntries(String(request.headers.cookie || '').split(';').map((part) => part.trim().split('=')).filter(([key, value]) => key && value).map(([key, value]) => [key, decodeURIComponent(value)]));
@@ -33,7 +36,7 @@ export function accessPayload(user, requestedWorkspaceId = '') {
   const workspace = workspaceForUser(user.id, requestedWorkspaceId) || workspaces[0] || null;
   const experience = workspace ? experienceForRole(workspace.role, workspace.experiencePreference) : EXPERIENCES.SIMPLE;
   return {
-    user: { id: user.id, username: user.username, displayName: user.displayName || user.username, mustChangePassword: Boolean(user.mustChangePassword), isSystemAdmin: user.username === String(process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase() },
+    user: { id: user.id, username: user.username, displayName: user.displayName || user.username, mustChangePassword: Boolean(user.mustChangePassword), isSystemAdmin: isSystemAdmin(user) },
     workspaces: workspaces.map((item) => ({ ...item, experience: experienceForRole(item.role, item.experiencePreference) })),
     workspace: workspace ? { ...workspace, experience } : null,
     experience,
@@ -43,8 +46,13 @@ export function accessPayload(user, requestedWorkspaceId = '') {
   };
 }
 
+/** مدیر سامانه همان کاربر ADMIN_USERNAME است؛ نقش دفتر در این تصمیم نقشی ندارد. */
+export function isSystemAdmin(user) {
+  return Boolean(user?.username) && user.username === String(process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase();
+}
+
 export function requireSystemAdmin(request, response) {
-  if (request.user?.username === String(process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase()) return true;
+  if (isSystemAdmin(request.user)) return true;
   response.status(403).json({ code: 'SYSTEM_ADMIN_REQUIRED', message: 'این بخش فقط برای مدیر پایلوت حساب‌یار در دسترس است.' });
   return false;
 }
