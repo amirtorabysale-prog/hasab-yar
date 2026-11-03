@@ -10,6 +10,7 @@ import { profileDefinition } from '../shared/product.js';
 import { CloseDaySheet, TodayPage } from './features/today/TodayPage.jsx';
 import { ConfirmationSheet, CorrectionSheet, DecisionDetailsSheet, DuplicateSheet, FailureSheet, LearningSuggestionSheet, PossibleDuplicateSheet } from './features/capture/CaptureSheets.jsx';
 import CounterpartyMatchSheet from './features/counterparty/CounterpartyMatchSheet.jsx';
+import { ProblemReportButton } from './features/support/ProblemReportButton.jsx';
 import { EMPTY_SUMMARY } from './components/common.jsx';
 import { IntentSheet, SettleSheet } from './features/capture/IntentSheets.jsx';
 import { inUnderstandingScope } from '../shared/understandingScope.js';
@@ -28,6 +29,7 @@ import { detectCaptureTransfer, detectPettyCashFunding } from '../shared/bankSpe
 import { setLedgerAmountUnit, toPersianDigits, unitLabel } from './lib/format.js';
 import { useScreenNavigation } from './app/useScreenNavigation.js';
 import { useIntentDrafts } from './app/useIntentDrafts.js';
+import { useActivityHeartbeat } from './app/useActivityHeartbeat.js';
 import { useOfflineAudioSync } from './app/useOfflineAudioSync.js';
 import { useVoiceCapture } from './app/useVoiceCapture.js';
 import { aiForAllState } from './lib/aiForAll.js';
@@ -60,6 +62,7 @@ const ExportAccessCard = lazy(() => import('./features/settings/ExportAccessCard
 const FirmConsolePage = namedLazy(() => import('./features/firm/FirmConsolePage.jsx'), 'FirmConsolePage');
 const LearningPage = namedLazy(() => import('./features/learning/LearningPage.jsx'), 'LearningPage');
 const DnaPage = namedLazy(() => import('./features/dna/DnaPage.jsx'), 'DnaPage');
+const PilotPage = namedLazy(() => import('./features/pilot/PilotPage.jsx'), 'PilotPage');
 const LedgerPage = namedLazy(() => import('./features/ledger/LedgerPage.jsx'), 'LedgerPage');
 const LogoutPanel = namedLazy(() => import('./features/settings/SettingsPage.jsx'), 'LogoutPanel');
 const PasswordPanel = namedLazy(() => import('./features/settings/SettingsPage.jsx'), 'PasswordPanel');
@@ -74,6 +77,7 @@ const BankSmsPage = namedLazy(() => import('./features/bankSms/BankSmsPage.jsx')
 // فقط وقتی فهم گفته در دفتر فعال است و گفته‌ای مرکب آمده بارگذاری می‌شود.
 const UnderstandingSheet = namedLazy(() => import('./features/understanding/UnderstandingSheet.jsx'), 'UnderstandingSheet');
 const WorkspacePanel = lazy(() => import('./features/settings/WorkspacePanel.jsx'));
+const ProblemReportsInbox = namedLazy(() => import('./features/support/ProblemReportsInbox.jsx'), 'ProblemReportsInbox');
 
 /** تا رسیدن قطعهٔ صفحه، همان چرخندهٔ آشنای برنامه — نه یک پرش به سفیدی. */
 function ScreenLoading() {
@@ -222,6 +226,8 @@ export default function App() {
 
   useEffect(() => { if (authenticated && !access.user?.mustChangePassword) load(); }, [authenticated, access.user?.mustChangePassword, load]);
 
+  // زمان فعال برای گزارش پایلوت دفتر؛ فقط پروندهٔ کسب‌وکار.
+  useActivityHeartbeat({ enabled: Boolean(authenticated && online && data.settings.profileType === 'business') });
   useOfflineAudioSync({ online, authenticated, offlineScopeReady, offlineUserId, offlineWorkspaceId, parseResult, setParseResult, setPendingAudioCount, load, notify });
 
   useEffect(() => {
@@ -593,7 +599,7 @@ export default function App() {
         <a href="#main-content" className="skip-link">پرش به محتوای اصلی</a>
         <DesktopNav screen={screen} section={section} searchRef={menuSearchRef} navigate={navigate} businessName={data.settings.businessName} profileType={data.settings.profileType} access={access} switchWorkspace={switchWorkspace} />
         <div id="main-content" className="safe-bottom min-w-0 lg:col-start-2">
-          <header className="workspace-topbar"><div className="flex min-w-0 items-center gap-3"><button type="button" onClick={() => setDrawer(true)} aria-label="بازکردن منوی بخش‌ها" aria-expanded={drawer} className="tap grid place-items-center rounded-lg border border-line lg:hidden hover:bg-paper hover:text-ink"><Menu size={21} /></button><div className="min-w-0"><p className="text-xs text-muted">{access.workspace?.name || data.settings.businessName || 'دفتر فعال'}</p><Breadcrumb access={access} screen={screen} section={section} profileType={data.settings.profileType} /></div></div><div className="flex shrink-0 items-center gap-2"><span className="hidden rounded-full border border-line bg-paper px-3 py-1 text-xs text-muted sm:inline">مبالغ به {unitLabel()}</span><ThemeToggle /></div></header>
+          <header className="workspace-topbar"><div className="flex min-w-0 items-center gap-3"><button type="button" onClick={() => setDrawer(true)} aria-label="بازکردن منوی بخش‌ها" aria-expanded={drawer} className="tap grid place-items-center rounded-lg border border-line lg:hidden hover:bg-paper hover:text-ink"><Menu size={21} /></button><div className="min-w-0"><p className="text-xs text-muted">{access.workspace?.name || data.settings.businessName || 'دفتر فعال'}</p><Breadcrumb access={access} screen={screen} section={section} profileType={data.settings.profileType} /></div></div><div className="flex shrink-0 items-center gap-2"><span className="hidden rounded-full border border-line bg-paper px-3 py-1 text-xs text-muted sm:inline">مبالغ به {unitLabel()}</span><ProblemReportButton where={locationLabel(access, screen, section, data.settings.profileType)} screen={screen} section={section} experience={access.experience} isSystemAdmin={Boolean(access.user?.isSystemAdmin)} notify={notify} onOpenInbox={() => navigate('settings', 'problem-reports')} /><ThemeToggle /></div></header>
           <Suspense fallback={<ScreenLoading />}>
           {/* کلید = صفحه؛ عوض‌شدنش فقط همین پوسته را دوباره سوار می‌کند و گذر آرام یک‌بار اجرا می‌شود.
               تعویض بخش‌های درون یک صفحه (مثل برگه‌های دفتر) کلید را عوض نمی‌کند تا همان‌جا سریع بماند. */}
@@ -621,13 +627,18 @@ export default function App() {
           {screen === 'chart' && data.settings.profileType === 'business' && <ChartPage access={access} notify={notify} refreshApp={load} initialTab={section} onTabChange={(id) => { setSection(id); writeRoute('chart', id); }} />}
           {screen === 'collaboration' && data.settings.profileType === 'business' && <CollaborationPage access={access} notify={notify} navigate={navigate} initialTab={section} />}
           {screen === 'dna' && data.settings.profileType === 'business' && <DnaPage notify={notify} />}
+          {screen === 'pilot' && data.settings.profileType === 'business' && <PilotPage access={access} notify={notify} />}
           {screen === 'bank-sms' && <BankSmsPage categories={data.categories} notify={notify} refresh={load} />}
           {screen === 'petty-cash' && data.settings.profileType === 'business' && <PettyCashPage accounts={data.accounts} access={access} notify={notify} refresh={load} autoCreate={section === 'new'} />}
           {screen === 'settings' && (() => {
             // تنظیمات یک ستون بلند بود: پشتیبان و رمز ته صفحه گم می‌شدند. حالا هر
             // بخش زبانهٔ خودش را دارد و از منو مستقیم باز می‌شود.
             const screens = allowedScreens(access);
-            const tabs = SETTINGS_SECTIONS.filter(([id]) => !SETTINGS_REQUIRES[id] || screens.some((item) => item.id === SETTINGS_REQUIRES[id]));
+            const tabs = [
+              ...SETTINGS_SECTIONS.filter(([id]) => !SETTINGS_REQUIRES[id] || screens.some((item) => item.id === SETTINGS_REQUIRES[id])),
+              // صندوق گزارش‌های مشکلِ همهٔ دفترها؛ سرور هم همین مرز را دارد (requireSystemAdmin).
+              ...(access.user?.isSystemAdmin ? [['problem-reports', 'گزارش‌های کاربران']] : []),
+            ];
             const part = tabs.some(([id]) => id === section) ? section : 'general';
             const canManageWorkspace = ['owner', 'manager'].includes(access.workspace?.role);
             const refreshAccess = async () => { const result = await api.workspaces(); setAccess(accessFromPayload(result)); };
@@ -640,6 +651,7 @@ export default function App() {
               {part === 'privacy' && <DataPrivacyPanel access={access} notify={notify} />}
               {part === 'security' && <><SessionsPanel notify={notify} /><PasswordPanel notify={notify} onChanged={logout} /><LogoutPanel onLogout={logout} /></>}
               {part === 'learning' && <LearningPage categories={data.categories} notify={notify} role={access.workspace?.role} />}
+              {part === 'problem-reports' && <ProblemReportsInbox notify={notify} />}
             </>;
           })()}
           </div>
@@ -675,6 +687,14 @@ export default function App() {
       {data.settings.onboardingDone === 'false' && <Onboarding initial={data.settings} onDone={async (values) => { const result = await api.settings({ ...values, onboardingDone: 'true' }); setData((current) => ({ ...current, settings: result.settings })); }} />}
     </div>
   );
+}
+
+/** نام صفحهٔ فعلی برای «گزارش مشکل»: همان «گروه › بخش» مسیر بالای صفحه، به متن. */
+function locationLabel(access, screen, section, profileType) {
+  const groups = visibleMenu(allowedScreens(access), { ledgerTabs: profileDefinition(profileType).ledgerTabs });
+  const found = findMenuItem(groups, screen, section);
+  if (found) return `${found.group.label} › ${found.item.label}`;
+  return allowedScreens(access).find((item) => item.id === screen)?.label || screen || '';
 }
 
 /** مسیر بالای صفحه: «گروه › بخش»، تا کاربر همیشه بداند کجای منوست. */

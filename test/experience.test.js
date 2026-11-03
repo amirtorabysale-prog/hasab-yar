@@ -153,6 +153,7 @@ test('هر صفحهٔ حرفه‌ای، مسیر سروری بسته‌ای دا
     collaboration: '/collaboration/requests',
     dna: '/financial-dna',
     learning: '/learnings',
+    pilot: '/office-pilot/report',
   };
   for (const screen of professionalScreens) {
     const path = paths[screen.id];

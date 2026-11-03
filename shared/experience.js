@@ -133,6 +133,11 @@ export const SCREENS = Object.freeze([
     id: 'learning', label: 'یادگیری‌ها', icon: 'book',
     experiences: [EXPERIENCES.PROFESSIONAL], minimumRole: 'accountant',
   }),
+  // کارکرد اندازه‌گیری‌شدهٔ حساب‌یار برای ارائه و آزمون در دفتر (server/pilot.js).
+  Object.freeze({
+    id: 'pilot', label: 'گزارش پایلوت', icon: 'chart',
+    experiences: [EXPERIENCES.PROFESSIONAL], minimumRole: 'accountant',
+  }),
 ]);
 
 const RANK = Object.freeze({ viewer: 0, accountant: 1, manager: 2, owner: 3 });
@@ -148,7 +153,7 @@ function rankAllows(role, minimum) {
  * مالیات ندارد.
  */
 export function screensFor({ role = 'viewer', experience = EXPERIENCES.SIMPLE, profileType = 'business' } = {}) {
-  const businessOnly = new Set(['accounting', 'accounting-reports', 'chart', 'tax', 'collaboration', 'dna', 'petty-cash']);
+  const businessOnly = new Set(['accounting', 'accounting-reports', 'chart', 'tax', 'collaboration', 'dna', 'petty-cash', 'pilot']);
   return SCREENS.filter((screen) => {
     // صفحهٔ پنهان از ناوبری و از دروازهٔ سرور بیرون است، ولی تعریفش می‌ماند.
     if (screen.hidden) return false;
@@ -187,6 +192,8 @@ const PROFESSIONAL_PATHS = [
   /^\/tax(\/|$)/,
   /^\/learnings(\/|$)/,
   /^\/fixed-assets(\/|$)/,
+  // گزارش و زمان‌سنجی پایلوت ابزار دفتر است؛ تپش زمان فعال در هر دو تجربه باز می‌ماند.
+  /^\/office-pilot\/(report|baselines)/,
   /^\/import\//,
 ];
 

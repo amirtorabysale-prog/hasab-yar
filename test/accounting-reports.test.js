@@ -271,7 +271,7 @@ test('دسترسی: «گزارش‌های حسابداری» زیر «گزارش
   assert.ok(!ids({ role: 'owner', experience: 'simple' }).includes('accounting-reports'));
   assert.ok(!ids({ role: 'owner', experience: 'professional', profileType: 'personal' }).includes('accounting-reports'));
   const reportsGroup = visibleMenu(screensFor({ role: 'owner', experience: 'professional' })).find((group) => group.id === 'reports');
-  assert.deepEqual(reportsGroup.items.map((item) => item.screen), ['report', 'accounting-reports']);
+  assert.deepEqual(reportsGroup.items.map((item) => item.screen), ['report', 'accounting-reports', 'pilot']);
 });
 
 // ---------------------------------------------------------------------------

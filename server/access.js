@@ -32,6 +32,14 @@ export function minimumRoleForRequest(method, path) {
   if (normalizedPath.startsWith('/accountant-transfer/')) return 'accountant';
   // میز کار دفتر: خروجی به عضویت‌های خود کاربر محدود است، پس نقش دفتر فعال آن را محدود نمی‌کند.
   if (normalizedPath.startsWith('/firm/')) return 'viewer';
+  // پایلوت دفتر: تپش زمان فعال را هر عضوی که کار می‌کند می‌فرستد؛ زمان‌سنجی و گزارش
+  // کار حسابدار است؛ پاک‌کردن یک نشست زمان‌سنجی عدد ارائه را عوض می‌کند، پس مدیر.
+  if (normalizedPath === '/office-pilot/heartbeat') return 'viewer';
+  if (normalizedPath.startsWith('/office-pilot/baselines/') && String(method || '').toUpperCase() === 'DELETE') return 'manager';
+  if (normalizedPath.startsWith('/office-pilot/')) return 'accountant';
+  // گزارش مشکل: هر عضوی، با هر نقشی، باید بتواند بگوید چه چیزی کار نکرد. صندوق و
+  // تغییر وضعیت در خود مسیر به مدیر سامانه محدود است، نه به نقش دفتر.
+  if (normalizedPath === '/problem-reports' || normalizedPath.startsWith('/problem-reports/')) return 'viewer';
   if (normalizedPath.startsWith('/pilot/')) return 'manager';
   if (normalizedPath.startsWith('/operations/')) return 'manager';
   if (normalizedPath.startsWith('/commercial/admin/')) return 'owner';

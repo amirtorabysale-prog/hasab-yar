@@ -29,6 +29,8 @@ import { registerTaxAndPayrollRoutes } from './routes/taxAndPayroll.js';
 import { registerTransferRoutes } from './routes/transfer.js';
 import { registerLedgerRoutes } from './routes/ledger.js';
 import { registerSystemRoutes } from './routes/system.js';
+import { registerPilotRoutes } from './routes/pilot.js';
+import { registerProblemReportRoutes } from './routes/problemReports.js';
 
 const app = express();
 const port = Number(process.env.PORT || 4173);
@@ -142,6 +144,8 @@ registerTaxAndPayrollRoutes(app);
 registerTransferRoutes(app);
 registerLedgerRoutes(app);
 registerSystemRoutes(app);
+registerPilotRoutes(app);
+registerProblemReportRoutes(app);
 
 app.use('/api', (_request, response) => response.status(404).json({ code: 'API_NOT_FOUND', message: 'مسیر درخواستی پیدا نشد.' }));
 

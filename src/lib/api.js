@@ -1,6 +1,11 @@
 import {
   isNetworkQueueError, isPermanentQueueError, normalizeOfflineScope, offlineScopeKey, requireOfflineScope,
 } from './offlineScope.js';
+import { recordClientError } from './diagnostics.js';
+
+// تپش زمان فعال هر دقیقه می‌رود و شکستش بی‌اثر است؛ ده خانهٔ حافظهٔ خطا را پر نکند.
+const UNRECORDED_PATHS = ['/api/office-pilot/heartbeat'];
+const recordFailure = (entry) => { if (!UNRECORDED_PATHS.some((path) => String(entry.path || '').startsWith(path))) recordClientError(entry); };
 
 const QUEUE_KEY = 'hesab-yar-transaction-queue';
 const CSRF_KEY = 'hesab-yar-csrf';
@@ -84,6 +89,7 @@ async function reachServer(path, init) {
   } catch (error) {
     if (!(error instanceof TypeError)) throw error;
     const offline = typeof navigator !== 'undefined' && navigator?.onLine === false;
+    recordFailure({ kind: 'network', method: init?.method || 'GET', path, status: 0, code: offline ? 'NETWORK_OFFLINE' : 'NETWORK_UNREACHABLE' });
     throw Object.assign(
       new Error(offline
         ? 'اینترنت دستگاه قطع است؛ پس از وصل‌شدن دوباره تلاش کن.'
@@ -176,6 +182,7 @@ async function request(path, options = {}) {
     throw Object.assign(new Error('ثبت انجام نشد؛ چیزی تغییر نکرد.'), { status: 409, code: 'POSSIBLE_DUPLICATE_DECLINED', details: body.details });
   }
   if (!response.ok) {
+    recordFailure({ kind: 'api', method, path, status: response.status, code: body.code, message: body.message });
     const retryAfterHeader = Number(response.headers.get('retry-after'));
     throw Object.assign(new Error(body.message || 'خطا در ارتباط با سرور'), {
       status: response.status,
@@ -564,6 +571,45 @@ export const api = {
       const body = await response.json().catch(() => ({}));
       throw Object.assign(new Error(body.message || 'ساخت فایل اکسل گزارش انجام نشد.'), { status: response.status, code: body.code });
     }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = fileName;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return { fileName, bytes: blob.size };
+  },
+  // پایلوت دفتر: زمان فعال، زمان‌سنجی پارسیان، گزارش اندازه‌گیری‌شده و اکسلش (server/pilot.js).
+  // گزارش مشکل (server/routes/problemReports.js): متن، صدا و تصویر اختیاری، با زمینهٔ فنی.
+  sendProblemReport: ({ description = '', screen = '', section = '', context = {}, audio = null, audioSeconds = null, image = null }) => {
+    const form = new FormData();
+    form.append('description', description);
+    form.append('screen', screen);
+    form.append('section', section);
+    form.append('context', JSON.stringify(context || {}));
+    if (audio) { form.append('audio', audio, 'voice'); if (audioSeconds) form.append('audioSeconds', String(audioSeconds)); }
+    if (image) form.append('image', image, 'image');
+    return request('/api/problem-reports', { method: 'POST', body: form });
+  },
+  myProblemReports: () => request('/api/problem-reports/mine'),
+  problemReports: (status = 'open') => request(`/api/problem-reports?${new URLSearchParams({ status })}`),
+  problemReportUnseenCount: () => request('/api/problem-reports/unseen-count'),
+  updateProblemReport: (id, values) => request(`/api/problem-reports/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(values) }),
+  problemReportAttachmentUrl: (id, kind) => `/api/problem-reports/${encodeURIComponent(id)}/${kind === 'image' ? 'image' : 'audio'}?${new URLSearchParams({ workspace: currentWorkspaceId() })}`,
+  pilotHeartbeat: (seconds) => request('/api/office-pilot/heartbeat', { method: 'POST', body: JSON.stringify({ seconds }) }),
+  pilotReport: ({ scope = 'workspace', from = '', to = '' } = {}) => request(`/api/office-pilot/report?${new URLSearchParams({ scope, ...(from ? { from } : {}), ...(to ? { to } : {}) })}`),
+  pilotBaselines: () => request('/api/office-pilot/baselines'),
+  savePilotBaseline: (payload) => request('/api/office-pilot/baselines', { method: 'POST', body: JSON.stringify(payload) }),
+  deletePilotBaseline: (id) => request(`/api/office-pilot/baselines/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  downloadPilotReport: async ({ scope = 'workspace', from = '', to = '' } = {}) => {
+    const query = new URLSearchParams({ scope, ...(from ? { from } : {}), ...(to ? { to } : {}) });
+    const response = await reachServer(`/api/office-pilot/report.xlsx?${query}`, { credentials: 'same-origin', headers: protectedHeaders(false) });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw Object.assign(new Error(body.message || 'ساخت فایل اکسل گزارش پایلوت انجام نشد.'), { status: response.status, code: body.code });
+    }
+    const fileName = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') || '')?.[1] || 'hesab-yar-pilot.xlsx';
     const blob = await response.blob();
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
