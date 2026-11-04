@@ -18,6 +18,20 @@ import { topicLabelKey } from './chartOfAccounts.js';
  * حساب‌ها فقط از همین دفتر خوانده می‌شوند — `db` به دیتابیسِ دفترِ فعال اشاره
  * می‌کند، پس حساب دفتر دیگر حتی دیده نمی‌شود.
  */
+/** طرف حساب‌هایی که همهٔ واژه‌های نامِ گفته‌شده را، واژه به واژه، در نامِ کانونی‌شان دارند. */
+function namesContaining(canonical) {
+  const words = (canonical || '').split(' ').filter((word) => word.length > 1);
+  if (!words.length) return [];
+  const rows = db.prepare('SELECT id,name,canonical_name FROM contacts WHERE canonical_name LIKE ? ORDER BY created_at,rowid').all(`%${words[0]}%`);
+  return rows.filter((row) => {
+    const own = new Set(String(row.canonical_name || '').split(' '));
+    return words.every((word) => own.has(word));
+  }).map((row) => {
+    const balance = counterpartyLedgerBalance(row);
+    return { id: row.id, name: row.name, open: Math.abs(balance) > 0 };
+  }).sort((a, b) => Number(b.open) - Number(a.open)).slice(0, 6).map(({ id, name }) => ({ id, name }));
+}
+
 export function resolveUnderstanding(understanding) {
   const accounts = listAccounts().filter((account) => account.active);
   const counterparties = {};
@@ -32,13 +46,20 @@ export function resolveUnderstanding(understanding) {
     // (تکراریِ ساخته‌شده از یک ثبت) و «شرکت محترم زرليف آريا» (اصلی با طلبِ باز). انتخابِ
     // بی‌صدای اولی دریافت را درآمد کرد و طلب باز ماند (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A007).
     const sameCanonical = exact && canonical ? db.prepare('SELECT id,name FROM contacts WHERE canonical_name=? ORDER BY created_at,rowid').all(canonical) : [];
+    // نامِ کوتاه: «مجیر» برای «شرکت صنايع نساجي و الياف پوشش مجير» و «امید گستر» برای
+    // «شرکت اميد گستر جونقان». بی‌این، طرف حسابِ مانده‌دار پیدا نمی‌شد و دریافت یا پرداخت
+    // درآمد یا هزینه می‌شد (آزمون زندهٔ ۱۲ آبان ۱۴۰۵: A010، A011، A087، A093). فقط واژهٔ
+    // کامل («مجیر» با «مجيري» جور نیست) و همیشه پرسیده می‌شود؛ مانده‌دارها اول.
+    const containing = !exact && !similar && party.role !== 'bank' && !detectBank(party.name) ? namesContaining(canonical) : [];
     counterparties[party.id] = sameCanonical.length > 1
       ? { status: 'similar', contactId: null, name: party.name, candidates: sameCanonical.slice(0, 6), balance: null }
       : exact
       ? { status: 'exact', contactId: exact.id, name: exact.name, candidates: [exact], balance: counterpartyLedgerBalance(exact) }
       : similar
         ? { status: 'similar', contactId: null, name: party.name, candidates: [similar, ...candidates.filter((item) => item.id !== similar.id)].slice(0, 6), balance: null }
-        : { status: 'new', contactId: null, name: party.name, candidates, balance: null };
+        : containing.length
+          ? { status: 'similar', contactId: null, name: party.name, candidates: containing, balance: null }
+          : { status: 'new', contactId: null, name: party.name, candidates, balance: null };
   }
 
   const endpoints = {};
