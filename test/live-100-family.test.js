@@ -464,3 +464,62 @@ test('سایت A010: نامزدِ «شبیه» با ماندهٔ خالص (حت�
   assert.match(plan(5_000_000).questions.find((item) => item.id === 'counterparties.c1')?.text || '', /همان/);
   assert.ok(!plan(0).questions.some((item) => /همان «/.test(item.text || '')));
 });
+
+// A040 و A062: «پیش» بودنی که فقط از نام بانک آینده آمد. خروجی مدل عینِ سایت، نام‌ها ساختگی.
+const advanceCase = (text, kind, direction, from, to, role = 'received-now', status = 'done', subject = blank().subject, conditions = []) => siteCase(text, {
+  event: { kind, description: '', status },
+  amounts: [amount('a1', text.includes('۲۰۰') ? 200_000 : text.includes('۳۰۰') ? 300_000_000 : 5_000_000, text.includes('۲۰۰') ? '۲۰۰ تومن' : text.includes('۳۰۰') ? '۳۰۰ میلیون' : '۵ میلیون', { role, status })],
+  counterparties: [{ id: 'c1', name: from.name || to.name, role: 'other', evidence: from.name || to.name }],
+  movements: [{ id: 'm1', amountRef: 'a1', direction, from, to, evidence: text }],
+  subject, conditions,
+});
+
+test('سایت A040 و A062: «از آینده» پیش‌پرداخت نیست؛ هزینهٔ امروز است', () => {
+  const freight = advanceCase('کرایه مهرداد کاوه ۵ میلیون از آینده واریز شد', 'advance-received', 'in',
+    { kind: 'counterparty', name: 'مهرداد کاوه' }, { kind: 'us', name: null }, 'received-now', 'done',
+    { what: 'کرایه', kind: 'service', use: 'internal', delivered: 'unknown', usefulLifeMonths: null, evidence: 'کرایه' });
+  assert.equal(freight.understanding.event.kind, 'expense');
+  assert.deepEqual(freight.plan.components.map((item) => [item.kind, item.item?.type]), [['cash', 'expense']]);
+  const stationery = advanceCase('نوشت افزار نوین ۲۰۰ تومن از آینده', 'advance-received', 'in',
+    { kind: 'counterparty', name: 'نوشت افزار نوین' }, { kind: 'us', name: null }, 'received-now', 'future', blank().subject,
+    [{ kind: 'promise', text: 'از آینده', affects: ['a1'], evidence: 'از آینده' }]);
+  assert.equal(stationery.understanding.event.kind, 'expense');
+  assert.ok(!['supplier-advance', 'prepaid-asset'].includes(stationery.plan.components[0]?.item?.paymentPurpose), 'پیش‌پرداخت نه');
+});
+
+test('سایت A040 منفی: پیش‌پرداختِ واقعی با «از آینده» همان پیش‌پرداخت می‌ماند', () => {
+  for (const text of [
+    'اجاره ۶ ماه کارخونه از اول آذر ۳۰۰ میلیون به آقای حکیم از آینده دادیم',
+    'بیعانه ۳۰۰ میلیون به آقای حکیم از آینده دادیم',
+    'پیش پرداخت ۳۰۰ میلیون به آقای حکیم از آینده دادیم',
+    '۳۰۰ میلیون علی الحساب به آقای حکیم از آینده دادیم',
+  ]) {
+    const result = advanceCase(text, 'advance-paid', 'out', { kind: 'bank', name: 'آینده' }, { kind: 'counterparty', name: 'آقای حکیم' }, 'paid-now');
+    assert.equal(result.understanding.event.kind, 'advance-paid', text);
+  }
+  // دفتری که بانک آینده ندارد و جمله «بانک آینده» نگفته: «از آینده» شاید واقعاً «برای آینده» باشد.
+  const text = '۵ میلیون از آینده به آقای کاوه دادیم';
+  const { understanding } = validateUnderstanding({ ...blank(), event: { kind: 'advance-paid', description: '', status: 'done' },
+    amounts: [amount('a1', 5_000_000, '۵ میلیون', { role: 'paid-now' })],
+    movements: [{ id: 'm1', amountRef: 'a1', direction: 'out', from: { kind: 'us', name: null }, to: { kind: 'counterparty', name: 'آقای کاوه' }, evidence: text }],
+  }, { text, now: NOW, ledgerBanks: ['mellat'] });
+  assert.equal(understanding.event.kind, 'advance-paid');
+});
+
+test('سایت A040: «کرایه» راننده و وانت حمل است، مغازه و دفتر اجاره — هر طور که مدل گفته باشد', () => {
+  const categoryOf = (text, said) => validateUnderstanding({ ...blank(), amounts: [amount('a1', 5_000_000, '۵ میلیون')],
+    subject: { what: 'کرایه', kind: 'service', use: 'internal', category: said, delivered: 'unknown', usefulLifeMonths: null, evidence: 'کرایه' },
+  }, { text, now: NOW }).understanding.subject.category;
+  for (const [text, said, expected] of [
+    ['کرایه مهرداد کاوه ۵ میلیون از آینده واریز شد', 'اجاره', 'حمل‌ونقل'],
+    ['اقای کاوه راننده ۵ میلیون کرایه گرفت', 'اجاره', 'حمل‌ونقل'],
+    ['کرایه وانت ۵ میلیون دادیم', 'اجاره', 'حمل‌ونقل'],
+    ['کرایه مغازه ۵ میلیون دادیم', 'حمل‌ونقل', 'اجاره'],
+    ['کرایه دفتر این ماه ۵ میلیون دادیم', 'حمل‌ونقل', 'اجاره'],
+    // منفی: دستهٔ درستِ مدل، جملهٔ بی‌«کرایه» و دستهٔ دیگر دست نمی‌خورند.
+    ['کرایه وانت ۵ میلیون دادیم', 'حمل‌ونقل', 'حمل‌ونقل'],
+    ['اجاره انبار ۵ میلیون دادیم', 'اجاره', 'اجاره'],
+    ['حمل بار ۵ میلیون دادیم', 'اجاره', 'اجاره'],
+    ['کرایه وانت ۵ میلیون دادیم', 'تعمیر و نگهداری', 'تعمیر و نگهداری'],
+  ]) assert.equal(categoryOf(text, said), expected, `${text} / ${said}`);
+});

@@ -32,7 +32,7 @@ import { detectBank } from './banks.js';
 import { readUnpaidSignal } from './accrualSpeech.js';
 import { mentionsPersonalMoney } from './partnerPaidSpeech.js';
 import { readServicePeriod } from './periodSpeech.js';
-import { CATEGORY_DEFINITIONS } from './categoryRules.js';
+import { CATEGORY_DEFINITIONS, classifyCategory } from './categoryRules.js';
 import { purchasePurposeFromSpeech } from './purchasePurpose.js';
 
 export const UNDERSTANDING_VERSION = 'event-understanding/v1';
@@ -1198,6 +1198,16 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
     usefulLifeMonths: Number.isInteger(raw.subject?.usefulLifeMonths) && raw.subject.usefulLifeMonths > 0 ? raw.subject.usefulLifeMonths : null,
     evidence: raw.subject?.evidence ? cleanLabel(raw.subject.evidence, 300) : null,
   };
+  // «کرایه مهرداد ایرجی ۵ میلیون»: مدل «اجاره» گفت؛ کرایهٔ راننده و وانت حمل است و کرایهٔ
+  // مغازه و دفتر اجاره (A040 آزمون زندهٔ ۱۲ آبان ۱۴۰۵). همین جدایی را قاعدهٔ قطعی دسته
+  // بی‌ابهام می‌داند؛ فقط میان همین دو دسته، و فقط وقتی جمله «کرایه» دارد.
+  if (/کرایه/.test(spoken) && ['اجاره', 'حمل‌ونقل'].includes(subject.category)) {
+    const ruled = classifyCategory(spoken, 'expense');
+    if (!ruled.ambiguous && ['اجاره', 'حمل‌ونقل'].includes(ruled.category) && ruled.category !== subject.category) {
+      violations.push(`subject:category-${subject.category}-is-${ruled.category}`);
+      subject.category = ruled.category;
+    }
+  }
   // «برای فروش نیست» یا «عمر مفیدش سه سال است» فقط با شاهد پذیرفته می‌شود.
   if (subject.evidence && !foundLoosely(subject.evidence, textKey)) {
     violations.push('subject:evidence-not-found');
@@ -1265,6 +1275,22 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
       }
       amount.status = 'done';
       violations.push(`amounts.${amount.id}:ayandeh-is-bank`);
+    }
+  }
+  // «کرایه مهرداد ایرجی ۵ میلیون از آینده واریز شد»، «نوشت افزار سما ۲۰۰ تومن از آینده»:
+  // مدل «از آینده» را «برای آینده» خواند و رویداد را پیش‌دریافت گفت؛ پس از درست‌شدنِ جهت،
+  // پیش‌پرداخت و پیش‌پرداخت به تأمین‌کننده ثبت شد (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A040 و A062).
+  // «پیش» بودن وقتی که جمله هیچ شاهدی جز نامِ بانک ندارد — نه «پیش»، «بیعانه»، «علی‌الحساب»،
+  // «جلو»، ودیعه، نه دوره یا قیدِ آینده — از جهتِ پول است: هزینه یا درآمد.
+  if (ayandehBank && AYANDEH_BANK_MENTION.test(sentence) && ['advance-paid', 'advance-received'].includes(eventKind)) {
+    const masked = normalizePersian(sentence).replace(AYANDEH_BANK_MENTION_ALL, ' بانک ');
+    const advanceSaid = /پیش\s*(?:پرداخت|دریافت|قسط|خرید|فروش)|بیعانه|علی[\s‌]*الحساب|(?<![آ-ی])جلو(?![آ-ی])|ودیعه|سپرده|رهن|(?<![آ-ی])(?:ماه|ماهه|سال|ساله|سالانه|ماهانه)(?![آ-ی])/.test(masked)
+      || FUTURE_CLAUSE.test(masked) || NOT_YET.test(masked) || Boolean(readServicePeriod(masked, { occurredAt: new Date(now).toISOString() }));
+    const ways = new Set(movements.filter((item) => ['in', 'out'].includes(item.direction)).map((item) => item.direction));
+    if (!advanceSaid && ways.size === 1) {
+      const kind = ways.has('out') ? 'expense' : 'income';
+      violations.push(`event:${eventKind}-is-${kind}-ayandeh-is-bank`);
+      eventKind = kind;
     }
   }
   // جهتِ پول بر نامِ مدل مقدم است: بیعانه‌ای که به حساب ما آمد پیش‌دریافت است، نه
