@@ -426,3 +426,24 @@ test('سایت A002: «انتقال» به یک شخص پرداخت است؛ ا�
   });
   assert.equal(transfer.understanding.movements[0].direction, 'transfer');
 });
+
+test('سایت A010: دریافت از طرفِ «شبیه» با ماندهٔ جهتِ مخالف هم اول «همان است؟» می‌پرسد؛ بی‌مانده نه', () => {
+  const text = 'از نگار رز ۲۹۱ میلیون و ۴۰۰ گرفتیم آینده';
+  for (const kind of ['sale', 'other']) {
+    const { understanding } = validateUnderstanding({
+      ...blank(), event: { kind, description: '', status: 'done' },
+      amounts: [amount('a1', 291_400_000, '۲۹۱ میلیون و ۴۰۰')],
+      counterparties: [{ id: 'c1', name: 'نگار رز', role: 'customer', evidence: 'از نگار رز' }],
+      movements: [{ id: 'm1', amountRef: 'a1', direction: 'in', from: { kind: 'counterparty', name: 'نگار رز' }, to: { kind: 'bank', name: 'آینده' }, evidence: text }],
+    }, { text, now: NOW, ledgerBanks: ['ayandeh'] });
+    const plan = (documents) => buildUnderstandingPlan(understanding, { transcript: text, now: NOW, resolution: {
+      counterparties: { c1: { status: 'similar', contactId: null, name: 'نگار رز', candidates: [{ id: 'k-negar', name: 'شرکت محترم صنایع نساجی نگار رز' }] } },
+      endpoints: { 'm1.to': { status: 'resolved', accountId: 'b' } }, documents: { 'k-negar': documents },
+    } });
+    const opposite = plan([{ kind: 'ledger-balance', id: 'x', direction: 'payable', remaining: 296_969_999, reference: 'مانده' }]);
+    assert.match(opposite.questions.find((item) => item.id === 'counterparties.c1')?.text || '', /همان/, kind);
+    assert.equal(opposite.components.length, 0, kind);
+    const settled = plan([{ kind: 'ledger-balance', id: 'x', direction: 'payable', remaining: 0, reference: 'مانده' }]);
+    assert.ok(!settled.questions.some((item) => /همان «/.test(item.text || '')), `${kind}: بی‌مانده`);
+  }
+});

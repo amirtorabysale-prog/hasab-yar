@@ -3968,174 +3968,6 @@
       "norm_label": "row()"
     },
     {
-      "label": "employeeAnalytic()",
-      "file_type": "code",
-      "source_file": "server/accounting/payrollJournal.js",
-      "source_location": "L40",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_accounting_payrolljournal_employeeanalytic",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "employeeanalytic()"
-    },
-    {
-      "label": "audit()",
-      "file_type": "code",
-      "source_file": "server/db/core.js",
-      "source_location": "L492",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_core_audit",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "audit()"
-    },
-    {
-      "label": "currentWorkspace()",
-      "file_type": "code",
-      "source_file": "server/db/core.js",
-      "source_location": "L415",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_core_currentworkspace",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "currentworkspace()"
-    },
-    {
-      "label": "seeRecognitionNotice()",
-      "file_type": "code",
-      "source_file": "server/db/financialEvents.js",
-      "source_location": "L476",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_financialevents_seerecognitionnotice",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "seerecognitionnotice()"
-    },
-    {
-      "label": "submitFinancialEvent()",
-      "file_type": "code",
-      "source_file": "server/db/financialEvents.js",
-      "source_location": "L53",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_financialevents_submitfinancialevent",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "submitfinancialevent()"
-    },
-    {
-      "label": "database()",
-      "file_type": "code",
-      "source_file": "server/db/payroll.js",
-      "source_location": "L16",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_payroll_database",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "database()"
-    },
-    {
-      "label": "getPayrollRun()",
-      "file_type": "code",
-      "source_file": "server/db/payroll.js",
-      "source_location": "L54",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_payroll_getpayrollrun",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "getpayrollrun()"
-    },
-    {
-      "label": "hydrate()",
-      "file_type": "code",
-      "source_file": "server/db/payroll.js",
-      "source_location": "L33",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_payroll_hydrate",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "hydrate()"
-    },
-    {
-      "label": "importPayrollFile()",
-      "file_type": "code",
-      "source_file": "server/db/payroll.js",
-      "source_location": "L66",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_payroll_importpayrollfile",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "importpayrollfile()"
-    },
-    {
-      "label": "listPayrollRuns()",
-      "file_type": "code",
-      "source_file": "server/db/payroll.js",
-      "source_location": "L47",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_payroll_listpayrollruns",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "listpayrollruns()"
-    },
-    {
-      "label": "payPayrollLiability()",
-      "file_type": "code",
-      "source_file": "server/db/payroll.js",
-      "source_location": "L155",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_payroll_paypayrollliability",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "paypayrollliability()"
-    },
-    {
-      "label": "payPayrollSalaries()",
-      "file_type": "code",
-      "source_file": "server/db/payroll.js",
-      "source_location": "L113",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_payroll_paypayrollsalaries",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "paypayrollsalaries()"
-    },
-    {
-      "label": "reversePayrollRun()",
-      "file_type": "code",
-      "source_file": "server/db/payroll.js",
-      "source_location": "L191",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_payroll_reversepayrollrun",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "reversepayrollrun()"
-    },
-    {
-      "label": "runLines()",
-      "file_type": "code",
-      "source_file": "server/db/payroll.js",
-      "source_location": "L26",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_payroll_runlines",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "runlines()"
-    },
-    {
       "label": "endEmployment()",
       "file_type": "code",
       "source_file": "server/db/personnel.js",
@@ -4144,7 +3976,7 @@
       "_origin": "ast",
       "id": "server_db_personnel_endemployment",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "endemployment()"
     },
     {
@@ -4156,7 +3988,7 @@
       "_origin": "ast",
       "id": "server_db_personnel_ensureschema",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "ensureschema()"
     },
     {
@@ -4168,7 +4000,7 @@
       "_origin": "ast",
       "id": "server_db_personnel_getemployee",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "getemployee()"
     },
     {
@@ -4180,7 +4012,7 @@
       "_origin": "ast",
       "id": "server_db_personnel_hydrate",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "hydrate()"
     },
     {
@@ -4192,7 +4024,7 @@
       "_origin": "ast",
       "id": "server_db_personnel_listemployees",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "listemployees()"
     },
     {
@@ -4204,7 +4036,7 @@
       "_origin": "ast",
       "id": "server_db_personnel_resumeemployment",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "resumeemployment()"
     },
     {
@@ -4216,7 +4048,7 @@
       "_origin": "ast",
       "id": "server_db_personnel_saveemployee",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "saveemployee()"
     },
     {
@@ -4228,80 +4060,8 @@
       "_origin": "ast",
       "id": "server_db_personnel_validationerror",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "validationerror()"
-    },
-    {
-      "label": "closeBankReconciliation()",
-      "file_type": "code",
-      "source_file": "server/db/reconciliation.js",
-      "source_location": "L81",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_reconciliation_closebankreconciliation",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "closebankreconciliation()"
-    },
-    {
-      "label": "createTransactionFromStatementLine()",
-      "file_type": "code",
-      "source_file": "server/db/reconciliation.js",
-      "source_location": "L45",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_reconciliation_createtransactionfromstatementline",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "createtransactionfromstatementline()"
-    },
-    {
-      "label": "getReconciliationImport()",
-      "file_type": "code",
-      "source_file": "server/db/reconciliation.js",
-      "source_location": "L23",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_reconciliation_getreconciliationimport",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "getreconciliationimport()"
-    },
-    {
-      "label": "ignoreReconciliationLine()",
-      "file_type": "code",
-      "source_file": "server/db/reconciliation.js",
-      "source_location": "L69",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_reconciliation_ignorereconciliationline",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "ignorereconciliationline()"
-    },
-    {
-      "label": "importBankStatement()",
-      "file_type": "code",
-      "source_file": "server/db/reconciliation.js",
-      "source_location": "L7",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_reconciliation_importbankstatement",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "importbankstatement()"
-    },
-    {
-      "label": "matchReconciliationLine()",
-      "file_type": "code",
-      "source_file": "server/db/reconciliation.js",
-      "source_location": "L33",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_reconciliation_matchreconciliationline",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "matchreconciliationline()"
     },
     {
       "label": "askTaxAssistant()",
@@ -4312,7 +4072,7 @@
       "_origin": "ast",
       "id": "server_db_tax_asktaxassistant",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "asktaxassistant()"
     },
     {
@@ -4324,7 +4084,7 @@
       "_origin": "ast",
       "id": "server_db_tax_citabletaxversions",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "citabletaxversions()"
     },
     {
@@ -4336,7 +4096,7 @@
       "_origin": "ast",
       "id": "server_db_tax_claimvatrefund",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "claimvatrefund()"
     },
     {
@@ -4348,7 +4108,7 @@
       "_origin": "ast",
       "id": "server_db_tax_gettaxdocument",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "gettaxdocument()"
     },
     {
@@ -4360,7 +4120,7 @@
       "_origin": "ast",
       "id": "server_db_tax_gettaxdocumentversion",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "gettaxdocumentversion()"
     },
     {
@@ -4372,7 +4132,7 @@
       "_origin": "ast",
       "id": "server_db_tax_listtaxassistantquestions",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "listtaxassistantquestions()"
     },
     {
@@ -4384,7 +4144,7 @@
       "_origin": "ast",
       "id": "server_db_tax_listtaxdocuments",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "listtaxdocuments()"
     },
     {
@@ -4396,7 +4156,7 @@
       "_origin": "ast",
       "id": "server_db_tax_listtaxknowledgesources",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "listtaxknowledgesources()"
     },
     {
@@ -4408,7 +4168,7 @@
       "_origin": "ast",
       "id": "server_db_tax_listtaxrates",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "listtaxrates()"
     },
     {
@@ -4420,7 +4180,7 @@
       "_origin": "ast",
       "id": "server_db_tax_listtaxreviewqueue",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "listtaxreviewqueue()"
     },
     {
@@ -4432,7 +4192,7 @@
       "_origin": "ast",
       "id": "server_db_tax_publishtaxdocumentversion",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "publishtaxdocumentversion()"
     },
     {
@@ -4444,7 +4204,7 @@
       "_origin": "ast",
       "id": "server_db_tax_rejecttaxdocumentversion",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "rejecttaxdocumentversion()"
     },
     {
@@ -4456,7 +4216,7 @@
       "_origin": "ast",
       "id": "server_db_tax_resolvetaxassistantquestion",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "resolvetaxassistantquestion()"
     },
     {
@@ -4468,7 +4228,7 @@
       "_origin": "ast",
       "id": "server_db_tax_savetaxdocumentdraft",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "savetaxdocumentdraft()"
     },
     {
@@ -4480,7 +4240,7 @@
       "_origin": "ast",
       "id": "server_db_tax_savetaxdocumentrelation",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "savetaxdocumentrelation()"
     },
     {
@@ -4492,7 +4252,7 @@
       "_origin": "ast",
       "id": "server_db_tax_savetaxknowledgesource",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "savetaxknowledgesource()"
     },
     {
@@ -4504,7 +4264,7 @@
       "_origin": "ast",
       "id": "server_db_tax_savetaxrate",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "savetaxrate()"
     },
     {
@@ -4516,7 +4276,7 @@
       "_origin": "ast",
       "id": "server_db_tax_settlevatperiod",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "settlevatperiod()"
     },
     {
@@ -4528,80 +4288,8 @@
       "_origin": "ast",
       "id": "server_db_tax_taxreport",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "taxreport()"
-    },
-    {
-      "label": "transactionJournalPoster()",
-      "file_type": "code",
-      "source_file": "server/db/transactions/rows.js",
-      "source_location": "L40",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_transactions_rows_transactionjournalposter",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "transactionjournalposter()"
-    },
-    {
-      "label": "latin()",
-      "file_type": "code",
-      "source_file": "server/payroll.js",
-      "source_location": "L60",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_payroll_latin",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "latin()"
-    },
-    {
-      "label": "payrollAmount()",
-      "file_type": "code",
-      "source_file": "server/payroll.js",
-      "source_location": "L69",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_payroll_payrollamount",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "payrollamount()"
-    },
-    {
-      "label": "payrollError()",
-      "file_type": "code",
-      "source_file": "server/payroll.js",
-      "source_location": "L18",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_payroll_payrollerror",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "payrollerror()"
-    },
-    {
-      "label": "payrollId()",
-      "file_type": "code",
-      "source_file": "server/payroll.js",
-      "source_location": "L183",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_payroll_payrollid",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "payrollid()"
-    },
-    {
-      "label": "validatePayrollRows()",
-      "file_type": "code",
-      "source_file": "server/payroll.js",
-      "source_location": "L85",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_payroll_validatepayrollrows",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "validatepayrollrows()"
     },
     {
       "label": "registerTaxAndPayrollRoutes()",
@@ -4612,8 +4300,164 @@
       "_origin": "ast",
       "id": "server_routes_taxandpayroll_registertaxandpayrollroutes",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "registertaxandpayrollroutes()"
+    },
+    {
+      "label": "askTaxAssistant()",
+      "file_type": "code",
+      "source_file": "server/taxAssistant.js",
+      "source_location": "L122",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_taxassistant_asktaxassistant",
+      "community": 122,
+      "community_name": "db/tax.js",
+      "norm_label": "asktaxassistant()"
+    },
+    {
+      "label": "ensureTaxAssistantSchema()",
+      "file_type": "code",
+      "source_file": "server/taxAssistant.js",
+      "source_location": "L17",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_taxassistant_ensuretaxassistantschema",
+      "community": 122,
+      "community_name": "db/tax.js",
+      "norm_label": "ensuretaxassistantschema()"
+    },
+    {
+      "label": "fail()",
+      "file_type": "code",
+      "source_file": "server/taxAssistant.js",
+      "source_location": "L6",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_taxassistant_fail",
+      "community": 122,
+      "community_name": "db/tax.js",
+      "norm_label": "fail()"
+    },
+    {
+      "label": "json()",
+      "file_type": "code",
+      "source_file": "server/taxAssistant.js",
+      "source_location": "L11",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_taxassistant_json",
+      "community": 122,
+      "community_name": "db/tax.js",
+      "norm_label": "json()"
+    },
+    {
+      "label": "listTaxAssistantQuestions()",
+      "file_type": "code",
+      "source_file": "server/taxAssistant.js",
+      "source_location": "L146",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_taxassistant_listtaxassistantquestions",
+      "community": 122,
+      "community_name": "db/tax.js",
+      "norm_label": "listtaxassistantquestions()"
+    },
+    {
+      "label": "listTaxKnowledgeSources()",
+      "file_type": "code",
+      "source_file": "server/taxAssistant.js",
+      "source_location": "L108",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_taxassistant_listtaxknowledgesources",
+      "community": 122,
+      "community_name": "db/tax.js",
+      "norm_label": "listtaxknowledgesources()"
+    },
+    {
+      "label": "matchingSources()",
+      "file_type": "code",
+      "source_file": "server/taxAssistant.js",
+      "source_location": "L113",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_taxassistant_matchingsources",
+      "community": 122,
+      "community_name": "db/tax.js",
+      "norm_label": "matchingsources()"
+    },
+    {
+      "label": "questionRow()",
+      "file_type": "code",
+      "source_file": "server/taxAssistant.js",
+      "source_location": "L71",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_taxassistant_questionrow",
+      "community": 122,
+      "community_name": "db/tax.js",
+      "norm_label": "questionrow()"
+    },
+    {
+      "label": "resolveTaxAssistantQuestion()",
+      "file_type": "code",
+      "source_file": "server/taxAssistant.js",
+      "source_location": "L152",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_taxassistant_resolvetaxassistantquestion",
+      "community": 122,
+      "community_name": "db/tax.js",
+      "norm_label": "resolvetaxassistantquestion()"
+    },
+    {
+      "label": "saveTaxKnowledgeSource()",
+      "file_type": "code",
+      "source_file": "server/taxAssistant.js",
+      "source_location": "L82",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_taxassistant_savetaxknowledgesource",
+      "community": 122,
+      "community_name": "db/tax.js",
+      "norm_label": "savetaxknowledgesource()"
+    },
+    {
+      "label": "sourceRow()",
+      "file_type": "code",
+      "source_file": "server/taxAssistant.js",
+      "source_location": "L58",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_taxassistant_sourcerow",
+      "community": 122,
+      "community_name": "db/tax.js",
+      "norm_label": "sourcerow()"
+    },
+    {
+      "label": "text()",
+      "file_type": "code",
+      "source_file": "server/taxAssistant.js",
+      "source_location": "L10",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_taxassistant_text",
+      "community": 122,
+      "community_name": "db/tax.js",
+      "norm_label": "text()"
+    },
+    {
+      "label": "tokens()",
+      "file_type": "code",
+      "source_file": "server/taxAssistant.js",
+      "source_location": "L12",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_taxassistant_tokens",
+      "community": 122,
+      "community_name": "db/tax.js",
+      "norm_label": "tokens()"
     },
     {
       "label": "personnelCompleteness()",
@@ -4624,7 +4468,7 @@
       "_origin": "ast",
       "id": "shared_personnel_personnelcompleteness",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "personnelcompleteness()"
     },
     {
@@ -6176,16 +6020,40 @@
       "norm_label": "recordreviewfeedback()"
     },
     {
-      "label": "recordAccountantLesson()",
+      "label": "answerError()",
       "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L321",
+      "source_file": "server/confirmationAnswer.js",
+      "source_location": "L41",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_db_ailessons_recordaccountantlesson",
+      "id": "server_confirmationanswer_answererror",
       "community": 133,
       "community_name": "financialEvents.js",
-      "norm_label": "recordaccountantlesson()"
+      "norm_label": "answererror()"
+    },
+    {
+      "label": "checkConfirmationAnswer()",
+      "file_type": "code",
+      "source_file": "server/confirmationAnswer.js",
+      "source_location": "L52",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_confirmationanswer_checkconfirmationanswer",
+      "community": 133,
+      "community_name": "financialEvents.js",
+      "norm_label": "checkconfirmationanswer()"
+    },
+    {
+      "label": "confirmationAsk()",
+      "file_type": "code",
+      "source_file": "server/confirmationAnswer.js",
+      "source_location": "L18",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_confirmationanswer_confirmationask",
+      "community": 133,
+      "community_name": "financialEvents.js",
+      "norm_label": "confirmationask()"
     },
     {
       "label": "attachReviewedCheque()",
@@ -6198,66 +6066,6 @@
       "community": 133,
       "community_name": "financialEvents.js",
       "norm_label": "attachreviewedcheque()"
-    },
-    {
-      "label": "assertEventChangeAllowed()",
-      "file_type": "code",
-      "source_file": "server/db/documentEvents.js",
-      "source_location": "L64",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_documentevents_asserteventchangeallowed",
-      "community": 133,
-      "community_name": "financialEvents.js",
-      "norm_label": "asserteventchangeallowed()"
-    },
-    {
-      "label": "conflict()",
-      "file_type": "code",
-      "source_file": "server/db/documentEvents.js",
-      "source_location": "L25",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_documentevents_conflict",
-      "community": 133,
-      "community_name": "financialEvents.js",
-      "norm_label": "conflict()"
-    },
-    {
-      "label": "documentBehindEvent()",
-      "file_type": "code",
-      "source_file": "server/db/documentEvents.js",
-      "source_location": "L29",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_documentevents_documentbehindevent",
-      "community": 133,
-      "community_name": "financialEvents.js",
-      "norm_label": "documentbehindevent()"
-    },
-    {
-      "label": "retireDocumentBehindEvent()",
-      "file_type": "code",
-      "source_file": "server/db/documentEvents.js",
-      "source_location": "L84",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_documentevents_retiredocumentbehindevent",
-      "community": 133,
-      "community_name": "financialEvents.js",
-      "norm_label": "retiredocumentbehindevent()"
-    },
-    {
-      "label": "tableExists()",
-      "file_type": "code",
-      "source_file": "server/db/documentEvents.js",
-      "source_location": "L21",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_documentevents_tableexists",
-      "community": 133,
-      "community_name": "financialEvents.js",
-      "norm_label": "tableexists()"
     },
     {
       "label": "acceptPreparedProposal()",
@@ -6342,42 +6150,6 @@
       "community": 133,
       "community_name": "financialEvents.js",
       "norm_label": "recordreviewpriorbasis()"
-    },
-    {
-      "label": "rejectEvent()",
-      "file_type": "code",
-      "source_file": "server/db/financialEvents.js",
-      "source_location": "L384",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_financialevents_rejectevent",
-      "community": 133,
-      "community_name": "financialEvents.js",
-      "norm_label": "rejectevent()"
-    },
-    {
-      "label": "retireTransactionBehind()",
-      "file_type": "code",
-      "source_file": "server/db/financialEvents.js",
-      "source_location": "L290",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_financialevents_retiretransactionbehind",
-      "community": 133,
-      "community_name": "financialEvents.js",
-      "norm_label": "retiretransactionbehind()"
-    },
-    {
-      "label": "reverseEvent()",
-      "file_type": "code",
-      "source_file": "server/db/financialEvents.js",
-      "source_location": "L362",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_financialevents_reverseevent",
-      "community": 133,
-      "community_name": "financialEvents.js",
-      "norm_label": "reverseevent()"
     },
     {
       "label": "reviewAiFeedback()",
@@ -6558,18 +6330,6 @@
       "community": 133,
       "community_name": "financialEvents.js",
       "norm_label": "allocateinsurancesettlement()"
-    },
-    {
-      "label": "releaseInsuranceSettlement()",
-      "file_type": "code",
-      "source_file": "server/reviewInsurance.js",
-      "source_location": "L107",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_reviewinsurance_releaseinsurancesettlement",
-      "community": 133,
-      "community_name": "financialEvents.js",
-      "norm_label": "releaseinsurancesettlement()"
     },
     {
       "label": "applyReviewInventory()",
@@ -7088,42 +6848,6 @@
       "norm_label": "ensurejournalworkflowschema()"
     },
     {
-      "label": "answerError()",
-      "file_type": "code",
-      "source_file": "server/confirmationAnswer.js",
-      "source_location": "L41",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_confirmationanswer_answererror",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "answererror()"
-    },
-    {
-      "label": "checkConfirmationAnswer()",
-      "file_type": "code",
-      "source_file": "server/confirmationAnswer.js",
-      "source_location": "L52",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_confirmationanswer_checkconfirmationanswer",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "checkconfirmationanswer()"
-    },
-    {
-      "label": "confirmationAsk()",
-      "file_type": "code",
-      "source_file": "server/confirmationAnswer.js",
-      "source_location": "L18",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_confirmationanswer_confirmationask",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "confirmationask()"
-    },
-    {
       "label": "confirmationHint()",
       "file_type": "code",
       "source_file": "server/confirmationAnswer.js",
@@ -7132,92 +6856,8 @@
       "_origin": "ast",
       "id": "server_confirmationanswer_confirmationhint",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "confirmationhint()"
-    },
-    {
-      "label": "aiLessonThreshold()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L86",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_ailessonthreshold",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "ailessonthreshold()"
-    },
-    {
-      "label": "componentFromLines()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L302",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_componentfromlines",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "componentfromlines()"
-    },
-    {
-      "label": "currentAccounts()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L132",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_currentaccounts",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "currentaccounts()"
-    },
-    {
-      "label": "currentLearnings()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L131",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_currentlearnings",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "currentlearnings()"
-    },
-    {
-      "label": "decideAiLesson()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L348",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_decideailesson",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "decideailesson()"
-    },
-    {
-      "label": "ensureAiLessonSchema()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L58",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_ensureailessonschema",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "ensureailessonschema()"
-    },
-    {
-      "label": "exportAiLessons()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L379",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_exportailessons",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "exportailessons()"
     },
     {
       "label": "forgetAiLesson()",
@@ -7228,140 +6868,8 @@
       "_origin": "ast",
       "id": "server_db_ailessons_forgetailesson",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "forgetailesson()"
-    },
-    {
-      "label": "json()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L83",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_json",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "json()"
-    },
-    {
-      "label": "learn()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L258",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_learn",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "learn()"
-    },
-    {
-      "label": "ledgerRole()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L290",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_ledgerrole",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "ledgerrole()"
-    },
-    {
-      "label": "lessonError()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L84",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_lessonerror",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "lessonerror()"
-    },
-    {
-      "label": "lessonView()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L332",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_lessonview",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "lessonview()"
-    },
-    {
-      "label": "listAiLessons()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L340",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_listailessons",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "listailessons()"
-    },
-    {
-      "label": "maybeLearn()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L250",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_maybelearn",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "maybelearn()"
-    },
-    {
-      "label": "recordAiLessons()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L154",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_recordailessons",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "recordailessons()"
-    },
-    {
-      "label": "recordCategory()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L206",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_recordcategory",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "recordcategory()"
-    },
-    {
-      "label": "recordStructural()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L195",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_recordstructural",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "recordstructural()"
-    },
-    {
-      "label": "rivalOf()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L244",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_rivalof",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "rivalof()"
     },
     {
       "label": "saveAiLessonThreshold()",
@@ -7372,20 +6880,8 @@
       "_origin": "ast",
       "id": "server_db_ailessons_saveailessonthreshold",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "saveailessonthreshold()"
-    },
-    {
-      "label": "settle()",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L237",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_db_ailessons_settle",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "settle()"
     },
     {
       "label": "activeWorkspaceDatabase()",
@@ -7396,8 +6892,44 @@
       "_origin": "ast",
       "id": "server_db_core_activeworkspacedatabase",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "activeworkspacedatabase()"
+    },
+    {
+      "label": "audit()",
+      "file_type": "code",
+      "source_file": "server/db/core.js",
+      "source_location": "L492",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_core_audit",
+      "community": 14,
+      "community_name": "audit",
+      "norm_label": "audit()"
+    },
+    {
+      "label": "currentWorkspace()",
+      "file_type": "code",
+      "source_file": "server/db/core.js",
+      "source_location": "L415",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_core_currentworkspace",
+      "community": 14,
+      "community_name": "audit",
+      "norm_label": "currentworkspace()"
+    },
+    {
+      "label": "retireDocumentBehindEvent()",
+      "file_type": "code",
+      "source_file": "server/db/documentEvents.js",
+      "source_location": "L84",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_documentevents_retiredocumentbehindevent",
+      "community": 14,
+      "community_name": "audit",
+      "norm_label": "retiredocumentbehindevent()"
     },
     {
       "label": "analyzeReviewEvent()",
@@ -7408,7 +6940,7 @@
       "_origin": "ast",
       "id": "server_db_financialevents_analyzereviewevent",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "analyzereviewevent()"
     },
     {
@@ -7420,7 +6952,7 @@
       "_origin": "ast",
       "id": "server_db_financialevents_answerevent",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "answerevent()"
     },
     {
@@ -7432,7 +6964,7 @@
       "_origin": "ast",
       "id": "server_db_financialevents_answerpending",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "answerpending()"
     },
     {
@@ -7444,7 +6976,7 @@
       "_origin": "ast",
       "id": "server_db_financialevents_approveevent",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "approveevent()"
     },
     {
@@ -7456,7 +6988,7 @@
       "_origin": "ast",
       "id": "server_db_financialevents_blockedrecognition",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "blockedrecognition()"
     },
     {
@@ -7468,7 +7000,7 @@
       "_origin": "ast",
       "id": "server_db_financialevents_catchuprecognition",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "catchuprecognition()"
     },
     {
@@ -7480,7 +7012,7 @@
       "_origin": "ast",
       "id": "server_db_financialevents_confirmpending",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "confirmpending()"
     },
     {
@@ -7492,7 +7024,7 @@
       "_origin": "ast",
       "id": "server_db_financialevents_eventaudit",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "eventaudit()"
     },
     {
@@ -7504,7 +7036,7 @@
       "_origin": "ast",
       "id": "server_db_financialevents_eventdecision",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "eventdecision()"
     },
     {
@@ -7516,7 +7048,7 @@
       "_origin": "ast",
       "id": "server_db_financialevents_handoverpending",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "handoverpending()"
     },
     {
@@ -7528,8 +7060,20 @@
       "_origin": "ast",
       "id": "server_db_financialevents_pendingconfirmations",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "pendingconfirmations()"
+    },
+    {
+      "label": "rejectEvent()",
+      "file_type": "code",
+      "source_file": "server/db/financialEvents.js",
+      "source_location": "L384",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_financialevents_rejectevent",
+      "community": 14,
+      "community_name": "audit",
+      "norm_label": "rejectevent()"
     },
     {
       "label": "releaseHeldItem()",
@@ -7540,8 +7084,32 @@
       "_origin": "ast",
       "id": "server_db_financialevents_releasehelditem",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "releasehelditem()"
+    },
+    {
+      "label": "retireTransactionBehind()",
+      "file_type": "code",
+      "source_file": "server/db/financialEvents.js",
+      "source_location": "L290",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_financialevents_retiretransactionbehind",
+      "community": 14,
+      "community_name": "audit",
+      "norm_label": "retiretransactionbehind()"
+    },
+    {
+      "label": "reverseEvent()",
+      "file_type": "code",
+      "source_file": "server/db/financialEvents.js",
+      "source_location": "L362",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_financialevents_reverseevent",
+      "community": 14,
+      "community_name": "audit",
+      "norm_label": "reverseevent()"
     },
     {
       "label": "runRecognition()",
@@ -7552,7 +7120,7 @@
       "_origin": "ast",
       "id": "server_db_financialevents_runrecognition",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "runrecognition()"
     },
     {
@@ -7564,8 +7132,32 @@
       "_origin": "ast",
       "id": "server_db_financialevents_schedulebalance",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "schedulebalance()"
+    },
+    {
+      "label": "seeRecognitionNotice()",
+      "file_type": "code",
+      "source_file": "server/db/financialEvents.js",
+      "source_location": "L476",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_financialevents_seerecognitionnotice",
+      "community": 14,
+      "community_name": "audit",
+      "norm_label": "seerecognitionnotice()"
+    },
+    {
+      "label": "submitFinancialEvent()",
+      "file_type": "code",
+      "source_file": "server/db/financialEvents.js",
+      "source_location": "L53",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_financialevents_submitfinancialevent",
+      "community": 14,
+      "community_name": "audit",
+      "norm_label": "submitfinancialevent()"
     },
     {
       "label": "unscheduledBalances()",
@@ -7576,7 +7168,7 @@
       "_origin": "ast",
       "id": "server_db_financialevents_unscheduledbalances",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "unscheduledbalances()"
     },
     {
@@ -7588,7 +7180,7 @@
       "_origin": "ast",
       "id": "server_db_learnings_deletelearning",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "deletelearning()"
     },
     {
@@ -7600,7 +7192,7 @@
       "_origin": "ast",
       "id": "server_db_learnings_getlearnings",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "getlearnings()"
     },
     {
@@ -7612,7 +7204,7 @@
       "_origin": "ast",
       "id": "server_db_learnings_savelearning",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "savelearning()"
     },
     {
@@ -7624,7 +7216,7 @@
       "_origin": "ast",
       "id": "server_db_learnings_updatelearning",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "updatelearning()"
     },
     {
@@ -7636,7 +7228,7 @@
       "_origin": "ast",
       "id": "server_db_receipts_deleteautomationrule",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "deleteautomationrule()"
     },
     {
@@ -7648,7 +7240,7 @@
       "_origin": "ast",
       "id": "server_db_receipts_listautomationrules",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "listautomationrules()"
     },
     {
@@ -7660,8 +7252,80 @@
       "_origin": "ast",
       "id": "server_db_receipts_saveautomationrule",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "saveautomationrule()"
+    },
+    {
+      "label": "closeBankReconciliation()",
+      "file_type": "code",
+      "source_file": "server/db/reconciliation.js",
+      "source_location": "L81",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_reconciliation_closebankreconciliation",
+      "community": 14,
+      "community_name": "audit",
+      "norm_label": "closebankreconciliation()"
+    },
+    {
+      "label": "createTransactionFromStatementLine()",
+      "file_type": "code",
+      "source_file": "server/db/reconciliation.js",
+      "source_location": "L45",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_reconciliation_createtransactionfromstatementline",
+      "community": 14,
+      "community_name": "audit",
+      "norm_label": "createtransactionfromstatementline()"
+    },
+    {
+      "label": "getReconciliationImport()",
+      "file_type": "code",
+      "source_file": "server/db/reconciliation.js",
+      "source_location": "L23",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_reconciliation_getreconciliationimport",
+      "community": 14,
+      "community_name": "audit",
+      "norm_label": "getreconciliationimport()"
+    },
+    {
+      "label": "ignoreReconciliationLine()",
+      "file_type": "code",
+      "source_file": "server/db/reconciliation.js",
+      "source_location": "L69",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_reconciliation_ignorereconciliationline",
+      "community": 14,
+      "community_name": "audit",
+      "norm_label": "ignorereconciliationline()"
+    },
+    {
+      "label": "importBankStatement()",
+      "file_type": "code",
+      "source_file": "server/db/reconciliation.js",
+      "source_location": "L7",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_reconciliation_importbankstatement",
+      "community": 14,
+      "community_name": "audit",
+      "norm_label": "importbankstatement()"
+    },
+    {
+      "label": "matchReconciliationLine()",
+      "file_type": "code",
+      "source_file": "server/db/reconciliation.js",
+      "source_location": "L33",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_reconciliation_matchreconciliationline",
+      "community": 14,
+      "community_name": "audit",
+      "norm_label": "matchreconciliationline()"
     },
     {
       "label": "deleteRecurringRule()",
@@ -7672,7 +7336,7 @@
       "_origin": "ast",
       "id": "server_db_recurring_deleterecurringrule",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "deleterecurringrule()"
     },
     {
@@ -7684,7 +7348,7 @@
       "_origin": "ast",
       "id": "server_db_reviewintakes_describe",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "describe()"
     },
     {
@@ -7696,7 +7360,7 @@
       "_origin": "ast",
       "id": "server_db_reviewintakes_invalid",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "invalid()"
     },
     {
@@ -7708,7 +7372,7 @@
       "_origin": "ast",
       "id": "server_db_reviewintakes_listunquantifiedreviews",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "listunquantifiedreviews()"
     },
     {
@@ -7720,7 +7384,7 @@
       "_origin": "ast",
       "id": "server_db_reviewintakes_queueunderstoodintake",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "queueunderstoodintake()"
     },
     {
@@ -7732,7 +7396,7 @@
       "_origin": "ast",
       "id": "server_db_reviewintakes_queueunquantifiedreview",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "queueunquantifiedreview()"
     },
     {
@@ -7744,7 +7408,7 @@
       "_origin": "ast",
       "id": "server_db_reviewintakes_resolveunquantifiedreview",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "resolveunquantifiedreview()"
     },
     {
@@ -7756,7 +7420,7 @@
       "_origin": "ast",
       "id": "server_db_settings_saveautomationpolicy",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "saveautomationpolicy()"
     },
     {
@@ -7768,8 +7432,20 @@
       "_origin": "ast",
       "id": "server_db_settings_setunderstandingforall",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "setunderstandingforall()"
+    },
+    {
+      "label": "transactionJournalPoster()",
+      "file_type": "code",
+      "source_file": "server/db/transactions/rows.js",
+      "source_location": "L40",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_transactions_rows_transactionjournalposter",
+      "community": 14,
+      "community_name": "audit",
+      "norm_label": "transactionjournalposter()"
     },
     {
       "label": "listUnidentifiedReceipts()",
@@ -7780,7 +7456,7 @@
       "_origin": "ast",
       "id": "server_db_unidentified_listunidentifiedreceipts",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "listunidentifiedreceipts()"
     },
     {
@@ -7792,7 +7468,7 @@
       "_origin": "ast",
       "id": "server_db_unidentified_resolveunidentifiedreceipt",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "resolveunidentifiedreceipt()"
     },
     {
@@ -7804,7 +7480,7 @@
       "_origin": "ast",
       "id": "server_db_unidentified_reverseunidentifiedreceiptresolution",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "reverseunidentifiedreceiptresolution()"
     },
     {
@@ -7816,7 +7492,7 @@
       "_origin": "ast",
       "id": "server_routes_review_registerreviewroutes",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "registerreviewroutes()"
     },
     {
@@ -15116,160 +14792,184 @@
       "norm_label": ".test_official_metadata_checkout_is_strict_and_reusable()"
     },
     {
-      "label": "askTaxAssistant()",
+      "label": "employeeAnalytic()",
       "file_type": "code",
-      "source_file": "server/taxAssistant.js",
-      "source_location": "L122",
+      "source_file": "server/accounting/payrollJournal.js",
+      "source_location": "L40",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_taxassistant_asktaxassistant",
+      "id": "server_accounting_payrolljournal_employeeanalytic",
       "community": 196,
-      "community_name": "taxAssistant.js",
-      "norm_label": "asktaxassistant()"
+      "community_name": "db/payroll.js",
+      "norm_label": "employeeanalytic()"
     },
     {
-      "label": "ensureTaxAssistantSchema()",
+      "label": "database()",
       "file_type": "code",
-      "source_file": "server/taxAssistant.js",
-      "source_location": "L17",
+      "source_file": "server/db/payroll.js",
+      "source_location": "L16",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_taxassistant_ensuretaxassistantschema",
+      "id": "server_db_payroll_database",
       "community": 196,
-      "community_name": "taxAssistant.js",
-      "norm_label": "ensuretaxassistantschema()"
+      "community_name": "db/payroll.js",
+      "norm_label": "database()"
     },
     {
-      "label": "fail()",
+      "label": "getPayrollRun()",
       "file_type": "code",
-      "source_file": "server/taxAssistant.js",
-      "source_location": "L6",
+      "source_file": "server/db/payroll.js",
+      "source_location": "L54",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_taxassistant_fail",
+      "id": "server_db_payroll_getpayrollrun",
       "community": 196,
-      "community_name": "taxAssistant.js",
-      "norm_label": "fail()"
+      "community_name": "db/payroll.js",
+      "norm_label": "getpayrollrun()"
     },
     {
-      "label": "json()",
+      "label": "hydrate()",
       "file_type": "code",
-      "source_file": "server/taxAssistant.js",
-      "source_location": "L11",
+      "source_file": "server/db/payroll.js",
+      "source_location": "L33",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_taxassistant_json",
+      "id": "server_db_payroll_hydrate",
       "community": 196,
-      "community_name": "taxAssistant.js",
-      "norm_label": "json()"
+      "community_name": "db/payroll.js",
+      "norm_label": "hydrate()"
     },
     {
-      "label": "listTaxAssistantQuestions()",
+      "label": "importPayrollFile()",
       "file_type": "code",
-      "source_file": "server/taxAssistant.js",
-      "source_location": "L146",
+      "source_file": "server/db/payroll.js",
+      "source_location": "L66",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_taxassistant_listtaxassistantquestions",
+      "id": "server_db_payroll_importpayrollfile",
       "community": 196,
-      "community_name": "taxAssistant.js",
-      "norm_label": "listtaxassistantquestions()"
+      "community_name": "db/payroll.js",
+      "norm_label": "importpayrollfile()"
     },
     {
-      "label": "listTaxKnowledgeSources()",
+      "label": "listPayrollRuns()",
       "file_type": "code",
-      "source_file": "server/taxAssistant.js",
-      "source_location": "L108",
+      "source_file": "server/db/payroll.js",
+      "source_location": "L47",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_taxassistant_listtaxknowledgesources",
+      "id": "server_db_payroll_listpayrollruns",
       "community": 196,
-      "community_name": "taxAssistant.js",
-      "norm_label": "listtaxknowledgesources()"
+      "community_name": "db/payroll.js",
+      "norm_label": "listpayrollruns()"
     },
     {
-      "label": "matchingSources()",
+      "label": "payPayrollLiability()",
       "file_type": "code",
-      "source_file": "server/taxAssistant.js",
+      "source_file": "server/db/payroll.js",
+      "source_location": "L155",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_payroll_paypayrollliability",
+      "community": 196,
+      "community_name": "db/payroll.js",
+      "norm_label": "paypayrollliability()"
+    },
+    {
+      "label": "payPayrollSalaries()",
+      "file_type": "code",
+      "source_file": "server/db/payroll.js",
       "source_location": "L113",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_taxassistant_matchingsources",
+      "id": "server_db_payroll_paypayrollsalaries",
       "community": 196,
-      "community_name": "taxAssistant.js",
-      "norm_label": "matchingsources()"
+      "community_name": "db/payroll.js",
+      "norm_label": "paypayrollsalaries()"
     },
     {
-      "label": "questionRow()",
+      "label": "reversePayrollRun()",
       "file_type": "code",
-      "source_file": "server/taxAssistant.js",
-      "source_location": "L71",
+      "source_file": "server/db/payroll.js",
+      "source_location": "L191",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_taxassistant_questionrow",
+      "id": "server_db_payroll_reversepayrollrun",
       "community": 196,
-      "community_name": "taxAssistant.js",
-      "norm_label": "questionrow()"
+      "community_name": "db/payroll.js",
+      "norm_label": "reversepayrollrun()"
     },
     {
-      "label": "resolveTaxAssistantQuestion()",
+      "label": "runLines()",
       "file_type": "code",
-      "source_file": "server/taxAssistant.js",
-      "source_location": "L152",
+      "source_file": "server/db/payroll.js",
+      "source_location": "L26",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_taxassistant_resolvetaxassistantquestion",
+      "id": "server_db_payroll_runlines",
       "community": 196,
-      "community_name": "taxAssistant.js",
-      "norm_label": "resolvetaxassistantquestion()"
+      "community_name": "db/payroll.js",
+      "norm_label": "runlines()"
     },
     {
-      "label": "saveTaxKnowledgeSource()",
+      "label": "latin()",
       "file_type": "code",
-      "source_file": "server/taxAssistant.js",
-      "source_location": "L82",
+      "source_file": "server/payroll.js",
+      "source_location": "L60",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_taxassistant_savetaxknowledgesource",
+      "id": "server_payroll_latin",
       "community": 196,
-      "community_name": "taxAssistant.js",
-      "norm_label": "savetaxknowledgesource()"
+      "community_name": "db/payroll.js",
+      "norm_label": "latin()"
     },
     {
-      "label": "sourceRow()",
+      "label": "payrollAmount()",
       "file_type": "code",
-      "source_file": "server/taxAssistant.js",
-      "source_location": "L58",
+      "source_file": "server/payroll.js",
+      "source_location": "L69",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_taxassistant_sourcerow",
+      "id": "server_payroll_payrollamount",
       "community": 196,
-      "community_name": "taxAssistant.js",
-      "norm_label": "sourcerow()"
+      "community_name": "db/payroll.js",
+      "norm_label": "payrollamount()"
     },
     {
-      "label": "text()",
+      "label": "payrollError()",
       "file_type": "code",
-      "source_file": "server/taxAssistant.js",
-      "source_location": "L10",
+      "source_file": "server/payroll.js",
+      "source_location": "L18",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_taxassistant_text",
+      "id": "server_payroll_payrollerror",
       "community": 196,
-      "community_name": "taxAssistant.js",
-      "norm_label": "text()"
+      "community_name": "db/payroll.js",
+      "norm_label": "payrollerror()"
     },
     {
-      "label": "tokens()",
+      "label": "payrollId()",
       "file_type": "code",
-      "source_file": "server/taxAssistant.js",
-      "source_location": "L12",
+      "source_file": "server/payroll.js",
+      "source_location": "L183",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_taxassistant_tokens",
+      "id": "server_payroll_payrollid",
       "community": 196,
-      "community_name": "taxAssistant.js",
-      "norm_label": "tokens()"
+      "community_name": "db/payroll.js",
+      "norm_label": "payrollid()"
+    },
+    {
+      "label": "validatePayrollRows()",
+      "file_type": "code",
+      "source_file": "server/payroll.js",
+      "source_location": "L85",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_payroll_validatepayrollrows",
+      "community": 196,
+      "community_name": "db/payroll.js",
+      "norm_label": "validatepayrollrows()"
     },
     {
       "label": "affectsProfit()",
@@ -19928,6 +19628,102 @@
       "norm_label": "ensureinsurancesettlementschema()"
     },
     {
+      "label": "fa()",
+      "file_type": "code",
+      "source_file": "server/reviewInsurance.js",
+      "source_location": "L28",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_reviewinsurance_fa",
+      "community": 232,
+      "community_name": "db/backup.js",
+      "norm_label": "fa()"
+    },
+    {
+      "label": "insuranceSettlementContext()",
+      "file_type": "code",
+      "source_file": "server/reviewInsurance.js",
+      "source_location": "L45",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_reviewinsurance_insurancesettlementcontext",
+      "community": 232,
+      "community_name": "db/backup.js",
+      "norm_label": "insurancesettlementcontext()"
+    },
+    {
+      "label": "insuranceSettlementProposal()",
+      "file_type": "code",
+      "source_file": "server/reviewInsurance.js",
+      "source_location": "L66",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_reviewinsurance_insurancesettlementproposal",
+      "community": 232,
+      "community_name": "db/backup.js",
+      "norm_label": "insurancesettlementproposal()"
+    },
+    {
+      "label": "insuranceSettlementValidation()",
+      "file_type": "code",
+      "source_file": "server/reviewInsurance.js",
+      "source_location": "L84",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_reviewinsurance_insurancesettlementvalidation",
+      "community": 232,
+      "community_name": "db/backup.js",
+      "norm_label": "insurancesettlementvalidation()"
+    },
+    {
+      "label": "openRuns()",
+      "file_type": "code",
+      "source_file": "server/reviewInsurance.js",
+      "source_location": "L30",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_reviewinsurance_openruns",
+      "community": 232,
+      "community_name": "db/backup.js",
+      "norm_label": "openruns()"
+    },
+    {
+      "label": "question()",
+      "file_type": "code",
+      "source_file": "server/reviewInsurance.js",
+      "source_location": "L26",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_reviewinsurance_question",
+      "community": 232,
+      "community_name": "db/backup.js",
+      "norm_label": "question()"
+    },
+    {
+      "label": "reference()",
+      "file_type": "code",
+      "source_file": "server/reviewInsurance.js",
+      "source_location": "L27",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_reviewinsurance_reference",
+      "community": 232,
+      "community_name": "db/backup.js",
+      "norm_label": "reference()"
+    },
+    {
+      "label": "releaseInsuranceSettlement()",
+      "file_type": "code",
+      "source_file": "server/reviewInsurance.js",
+      "source_location": "L107",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_reviewinsurance_releaseinsurancesettlement",
+      "community": 232,
+      "community_name": "db/backup.js",
+      "norm_label": "releaseinsurancesettlement()"
+    },
+    {
       "label": "ensureTaxRefundSchema()",
       "file_type": "code",
       "source_file": "server/reviewTaxRefund.js",
@@ -19998,114 +19794,6 @@
       "community": 232,
       "community_name": "db/backup.js",
       "norm_label": "taxrefundvalidation()"
-    },
-    {
-      "label": "assertHoldHasNoResolutions()",
-      "file_type": "code",
-      "source_file": "server/unidentifiedReceipts.js",
-      "source_location": "L195",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_unidentifiedreceipts_assertholdhasnoresolutions",
-      "community": 232,
-      "community_name": "db/backup.js",
-      "norm_label": "assertholdhasnoresolutions()"
-    },
-    {
-      "label": "ensureUnidentifiedSchema()",
-      "file_type": "code",
-      "source_file": "server/unidentifiedReceipts.js",
-      "source_location": "L35",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_unidentifiedreceipts_ensureunidentifiedschema",
-      "community": 232,
-      "community_name": "db/backup.js",
-      "norm_label": "ensureunidentifiedschema()"
-    },
-    {
-      "label": "fa()",
-      "file_type": "code",
-      "source_file": "server/unidentifiedReceipts.js",
-      "source_location": "L33",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_unidentifiedreceipts_fa",
-      "community": 232,
-      "community_name": "db/backup.js",
-      "norm_label": "fa()"
-    },
-    {
-      "label": "fail()",
-      "file_type": "code",
-      "source_file": "server/unidentifiedReceipts.js",
-      "source_location": "L32",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_unidentifiedreceipts_fail",
-      "community": 232,
-      "community_name": "db/backup.js",
-      "norm_label": "fail()"
-    },
-    {
-      "label": "listUnidentifiedHoldings()",
-      "file_type": "code",
-      "source_file": "server/unidentifiedReceipts.js",
-      "source_location": "L56",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_unidentifiedreceipts_listunidentifiedholdings",
-      "community": 232,
-      "community_name": "db/backup.js",
-      "norm_label": "listunidentifiedholdings()"
-    },
-    {
-      "label": "matchingUnidentifiedHolding()",
-      "file_type": "code",
-      "source_file": "server/unidentifiedReceipts.js",
-      "source_location": "L85",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_unidentifiedreceipts_matchingunidentifiedholding",
-      "community": 232,
-      "community_name": "db/backup.js",
-      "norm_label": "matchingunidentifiedholding()"
-    },
-    {
-      "label": "resolveUnidentifiedHolding()",
-      "file_type": "code",
-      "source_file": "server/unidentifiedReceipts.js",
-      "source_location": "L103",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_unidentifiedreceipts_resolveunidentifiedholding",
-      "community": 232,
-      "community_name": "db/backup.js",
-      "norm_label": "resolveunidentifiedholding()"
-    },
-    {
-      "label": "reverseUnidentifiedResolution()",
-      "file_type": "code",
-      "source_file": "server/unidentifiedReceipts.js",
-      "source_location": "L180",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_unidentifiedreceipts_reverseunidentifiedresolution",
-      "community": 232,
-      "community_name": "db/backup.js",
-      "norm_label": "reverseunidentifiedresolution()"
-    },
-    {
-      "label": "unidentifiedBalance()",
-      "file_type": "code",
-      "source_file": "server/unidentifiedReceipts.js",
-      "source_location": "L92",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_unidentifiedreceipts_unidentifiedbalance",
-      "community": 232,
-      "community_name": "db/backup.js",
-      "norm_label": "unidentifiedbalance()"
     },
     {
       "label": "fixture()",
@@ -24056,6 +23744,54 @@
       "norm_label": "typed()"
     },
     {
+      "label": "fail()",
+      "file_type": "code",
+      "source_file": "server/reviewAssistant.js",
+      "source_location": "L28",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_reviewassistant_fail",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "fail()"
+    },
+    {
+      "label": "saveReviewFacts()",
+      "file_type": "code",
+      "source_file": "server/reviewAssistant.js",
+      "source_location": "L53",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_reviewassistant_savereviewfacts",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "savereviewfacts()"
+    },
+    {
+      "label": "words()",
+      "file_type": "code",
+      "source_file": "server/reviewAssistant.js",
+      "source_location": "L168",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_reviewassistant_words",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "words()"
+    },
+    {
+      "label": "capitalizationIssues()",
+      "file_type": "code",
+      "source_file": "server/reviewCapitalization.js",
+      "source_location": "L21",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_reviewcapitalization_capitalizationissues",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "capitalizationissues()"
+    },
+    {
       "label": "capitalizationPromptLine()",
       "file_type": "code",
       "source_file": "server/reviewCapitalization.js",
@@ -24068,6 +23804,18 @@
       "norm_label": "capitalizationpromptline()"
     },
     {
+      "label": "fa()",
+      "file_type": "code",
+      "source_file": "server/reviewCapitalization.js",
+      "source_location": "L19",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_reviewcapitalization_fa",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "fa()"
+    },
+    {
       "label": "reviewCapitalizationThreshold()",
       "file_type": "code",
       "source_file": "server/reviewCapitalization.js",
@@ -24078,6 +23826,18 @@
       "community": 28,
       "community_name": "accountingReviewAi.js",
       "norm_label": "reviewcapitalizationthreshold()"
+    },
+    {
+      "label": "withoutPolicyAnsweredQuestions()",
+      "file_type": "code",
+      "source_file": "server/reviewCapitalization.js",
+      "source_location": "L35",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_reviewcapitalization_withoutpolicyansweredquestions",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "withoutpolicyansweredquestions()"
     },
     {
       "label": "availableReviewedBalance()",
@@ -24248,6 +24008,42 @@
       "norm_label": "unidentifiedreceiptproposal()"
     },
     {
+      "label": "businessFact()",
+      "file_type": "code",
+      "source_file": "shared/reviewQuestions.js",
+      "source_location": "L3",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "shared_reviewquestions_businessfact",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "businessfact()"
+    },
+    {
+      "label": "contentWords()",
+      "file_type": "code",
+      "source_file": "shared/reviewQuestions.js",
+      "source_location": "L33",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "shared_reviewquestions_contentwords",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "contentwords()"
+    },
+    {
+      "label": "isHeadingChoiceQuestion()",
+      "file_type": "code",
+      "source_file": "shared/reviewQuestions.js",
+      "source_location": "L78",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "shared_reviewquestions_isheadingchoicequestion",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "isheadingchoicequestion()"
+    },
+    {
       "label": "isReviewAccountSetupQuestion()",
       "file_type": "code",
       "source_file": "shared/reviewQuestions.js",
@@ -24258,6 +24054,78 @@
       "community": 28,
       "community_name": "accountingReviewAi.js",
       "norm_label": "isreviewaccountsetupquestion()"
+    },
+    {
+      "label": "legacyId()",
+      "file_type": "code",
+      "source_file": "shared/reviewQuestions.js",
+      "source_location": "L21",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "shared_reviewquestions_legacyid",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "legacyid()"
+    },
+    {
+      "label": "normalize()",
+      "file_type": "code",
+      "source_file": "shared/reviewQuestions.js",
+      "source_location": "L2",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "shared_reviewquestions_normalize",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "normalize()"
+    },
+    {
+      "label": "restates()",
+      "file_type": "code",
+      "source_file": "shared/reviewQuestions.js",
+      "source_location": "L34",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "shared_reviewquestions_restates",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "restates()"
+    },
+    {
+      "label": "reviewQuestionFact()",
+      "file_type": "code",
+      "source_file": "shared/reviewQuestions.js",
+      "source_location": "L19",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "shared_reviewquestions_reviewquestionfact",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "reviewquestionfact()"
+    },
+    {
+      "label": "reviewQuestions()",
+      "file_type": "code",
+      "source_file": "shared/reviewQuestions.js",
+      "source_location": "L38",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "shared_reviewquestions_reviewquestions",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "reviewquestions()"
+    },
+    {
+      "label": "reviewSavedAnswers()",
+      "file_type": "code",
+      "source_file": "shared/reviewQuestions.js",
+      "source_location": "L61",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "shared_reviewquestions_reviewsavedanswers",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "reviewsavedanswers()"
     },
     {
       "label": "answerOf()",
@@ -27606,6 +27474,114 @@
       "community": 318,
       "community_name": "journal-batch-integration.test.js",
       "norm_label": "twolines()"
+    },
+    {
+      "label": "assertHoldHasNoResolutions()",
+      "file_type": "code",
+      "source_file": "server/unidentifiedReceipts.js",
+      "source_location": "L195",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_unidentifiedreceipts_assertholdhasnoresolutions",
+      "community": 319,
+      "community_name": "unidentifiedReceipts.js",
+      "norm_label": "assertholdhasnoresolutions()"
+    },
+    {
+      "label": "ensureUnidentifiedSchema()",
+      "file_type": "code",
+      "source_file": "server/unidentifiedReceipts.js",
+      "source_location": "L35",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_unidentifiedreceipts_ensureunidentifiedschema",
+      "community": 319,
+      "community_name": "unidentifiedReceipts.js",
+      "norm_label": "ensureunidentifiedschema()"
+    },
+    {
+      "label": "fa()",
+      "file_type": "code",
+      "source_file": "server/unidentifiedReceipts.js",
+      "source_location": "L33",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_unidentifiedreceipts_fa",
+      "community": 319,
+      "community_name": "unidentifiedReceipts.js",
+      "norm_label": "fa()"
+    },
+    {
+      "label": "fail()",
+      "file_type": "code",
+      "source_file": "server/unidentifiedReceipts.js",
+      "source_location": "L32",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_unidentifiedreceipts_fail",
+      "community": 319,
+      "community_name": "unidentifiedReceipts.js",
+      "norm_label": "fail()"
+    },
+    {
+      "label": "listUnidentifiedHoldings()",
+      "file_type": "code",
+      "source_file": "server/unidentifiedReceipts.js",
+      "source_location": "L56",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_unidentifiedreceipts_listunidentifiedholdings",
+      "community": 319,
+      "community_name": "unidentifiedReceipts.js",
+      "norm_label": "listunidentifiedholdings()"
+    },
+    {
+      "label": "matchingUnidentifiedHolding()",
+      "file_type": "code",
+      "source_file": "server/unidentifiedReceipts.js",
+      "source_location": "L85",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_unidentifiedreceipts_matchingunidentifiedholding",
+      "community": 319,
+      "community_name": "unidentifiedReceipts.js",
+      "norm_label": "matchingunidentifiedholding()"
+    },
+    {
+      "label": "resolveUnidentifiedHolding()",
+      "file_type": "code",
+      "source_file": "server/unidentifiedReceipts.js",
+      "source_location": "L103",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_unidentifiedreceipts_resolveunidentifiedholding",
+      "community": 319,
+      "community_name": "unidentifiedReceipts.js",
+      "norm_label": "resolveunidentifiedholding()"
+    },
+    {
+      "label": "reverseUnidentifiedResolution()",
+      "file_type": "code",
+      "source_file": "server/unidentifiedReceipts.js",
+      "source_location": "L180",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_unidentifiedreceipts_reverseunidentifiedresolution",
+      "community": 319,
+      "community_name": "unidentifiedReceipts.js",
+      "norm_label": "reverseunidentifiedresolution()"
+    },
+    {
+      "label": "unidentifiedBalance()",
+      "file_type": "code",
+      "source_file": "server/unidentifiedReceipts.js",
+      "source_location": "L92",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_unidentifiedreceipts_unidentifiedbalance",
+      "community": 319,
+      "community_name": "unidentifiedReceipts.js",
+      "norm_label": "unidentifiedbalance()"
     },
     {
       "label": "attributiveFirstWord()",
@@ -33116,6 +33092,54 @@
       "norm_label": "should_use_full_bleed()"
     },
     {
+      "label": "assertEventChangeAllowed()",
+      "file_type": "code",
+      "source_file": "server/db/documentEvents.js",
+      "source_location": "L64",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_documentevents_asserteventchangeallowed",
+      "community": 421,
+      "community_name": "documentEvents.js",
+      "norm_label": "asserteventchangeallowed()"
+    },
+    {
+      "label": "conflict()",
+      "file_type": "code",
+      "source_file": "server/db/documentEvents.js",
+      "source_location": "L25",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_documentevents_conflict",
+      "community": 421,
+      "community_name": "documentEvents.js",
+      "norm_label": "conflict()"
+    },
+    {
+      "label": "documentBehindEvent()",
+      "file_type": "code",
+      "source_file": "server/db/documentEvents.js",
+      "source_location": "L29",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_documentevents_documentbehindevent",
+      "community": 421,
+      "community_name": "documentEvents.js",
+      "norm_label": "documentbehindevent()"
+    },
+    {
+      "label": "tableExists()",
+      "file_type": "code",
+      "source_file": "server/db/documentEvents.js",
+      "source_location": "L21",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_documentevents_tableexists",
+      "community": 421,
+      "community_name": "documentEvents.js",
+      "norm_label": "tableexists()"
+    },
+    {
       "label": ".test_recommend_plugins()",
       "file_type": "code",
       "source_file": ".claude/skills/ui-styling/scripts/tests/test_tailwind_config_gen.py",
@@ -34854,6 +34878,42 @@
       "community": 455,
       "community_name": ".test_validate_config_valid",
       "norm_label": ".test_validate_config_valid()"
+    },
+    {
+      "label": "notify()",
+      "file_type": "code",
+      "source_file": "test/review-questions-render.test.js",
+      "source_location": "L20",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "test_review_questions_render_test_notify",
+      "community": 457,
+      "community_name": "review-questions-render.test.js",
+      "norm_label": "notify()"
+    },
+    {
+      "label": "onSaved()",
+      "file_type": "code",
+      "source_file": "test/review-questions-render.test.js",
+      "source_location": "L20",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "test_review_questions_render_test_onsaved",
+      "community": 457,
+      "community_name": "review-questions-render.test.js",
+      "norm_label": "onsaved()"
+    },
+    {
+      "label": "setAi()",
+      "file_type": "code",
+      "source_file": "test/review-questions-render.test.js",
+      "source_location": "L20",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "test_review_questions_render_test_setai",
+      "community": 457,
+      "community_name": "review-questions-render.test.js",
+      "norm_label": "setai()"
     },
     {
       "label": ".test_write_config()",
@@ -39839,7 +39899,7 @@
       "label": "fundingOf()",
       "file_type": "code",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1168",
+      "source_location": "L1170",
       "_callable": true,
       "_origin": "ast",
       "id": "shared_understandingplan_fundingof",
@@ -39923,7 +39983,7 @@
       "label": "planPartnerPaid()",
       "file_type": "code",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1177",
+      "source_location": "L1179",
       "_callable": true,
       "_origin": "ast",
       "id": "shared_understandingplan_planpartnerpaid",
@@ -40712,78 +40772,6 @@
       "norm_label": "periodendfrom()"
     },
     {
-      "label": "fail()",
-      "file_type": "code",
-      "source_file": "server/reviewAssistant.js",
-      "source_location": "L28",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_reviewassistant_fail",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "fail()"
-    },
-    {
-      "label": "saveReviewFacts()",
-      "file_type": "code",
-      "source_file": "server/reviewAssistant.js",
-      "source_location": "L53",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_reviewassistant_savereviewfacts",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "savereviewfacts()"
-    },
-    {
-      "label": "words()",
-      "file_type": "code",
-      "source_file": "server/reviewAssistant.js",
-      "source_location": "L168",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_reviewassistant_words",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "words()"
-    },
-    {
-      "label": "capitalizationIssues()",
-      "file_type": "code",
-      "source_file": "server/reviewCapitalization.js",
-      "source_location": "L21",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_reviewcapitalization_capitalizationissues",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "capitalizationissues()"
-    },
-    {
-      "label": "fa()",
-      "file_type": "code",
-      "source_file": "server/reviewCapitalization.js",
-      "source_location": "L19",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_reviewcapitalization_fa",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "fa()"
-    },
-    {
-      "label": "withoutPolicyAnsweredQuestions()",
-      "file_type": "code",
-      "source_file": "server/reviewCapitalization.js",
-      "source_location": "L35",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "server_reviewcapitalization_withoutpolicyansweredquestions",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "withoutpolicyansweredquestions()"
-    },
-    {
       "label": "capitalizationThreshold()",
       "file_type": "code",
       "source_file": "shared/automationPolicy.js",
@@ -40792,7 +40780,7 @@
       "_origin": "ast",
       "id": "shared_automationpolicy_capitalizationthreshold",
       "community": 77,
-      "community_name": "reviewAssistant.js",
+      "community_name": "resolveAutomationPolicy",
       "norm_label": "capitalizationthreshold()"
     },
     {
@@ -40804,7 +40792,7 @@
       "_origin": "ast",
       "id": "shared_automationpolicy_clamp01",
       "community": 77,
-      "community_name": "reviewAssistant.js",
+      "community_name": "resolveAutomationPolicy",
       "norm_label": "clamp01()"
     },
     {
@@ -40816,152 +40804,8 @@
       "_origin": "ast",
       "id": "shared_automationpolicy_resolveautomationpolicy",
       "community": 77,
-      "community_name": "reviewAssistant.js",
+      "community_name": "resolveAutomationPolicy",
       "norm_label": "resolveautomationpolicy()"
-    },
-    {
-      "label": "businessFact()",
-      "file_type": "code",
-      "source_file": "shared/reviewQuestions.js",
-      "source_location": "L3",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "shared_reviewquestions_businessfact",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "businessfact()"
-    },
-    {
-      "label": "contentWords()",
-      "file_type": "code",
-      "source_file": "shared/reviewQuestions.js",
-      "source_location": "L33",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "shared_reviewquestions_contentwords",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "contentwords()"
-    },
-    {
-      "label": "isHeadingChoiceQuestion()",
-      "file_type": "code",
-      "source_file": "shared/reviewQuestions.js",
-      "source_location": "L78",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "shared_reviewquestions_isheadingchoicequestion",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "isheadingchoicequestion()"
-    },
-    {
-      "label": "legacyId()",
-      "file_type": "code",
-      "source_file": "shared/reviewQuestions.js",
-      "source_location": "L21",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "shared_reviewquestions_legacyid",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "legacyid()"
-    },
-    {
-      "label": "normalize()",
-      "file_type": "code",
-      "source_file": "shared/reviewQuestions.js",
-      "source_location": "L2",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "shared_reviewquestions_normalize",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "normalize()"
-    },
-    {
-      "label": "restates()",
-      "file_type": "code",
-      "source_file": "shared/reviewQuestions.js",
-      "source_location": "L34",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "shared_reviewquestions_restates",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "restates()"
-    },
-    {
-      "label": "reviewQuestionFact()",
-      "file_type": "code",
-      "source_file": "shared/reviewQuestions.js",
-      "source_location": "L19",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "shared_reviewquestions_reviewquestionfact",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "reviewquestionfact()"
-    },
-    {
-      "label": "reviewQuestions()",
-      "file_type": "code",
-      "source_file": "shared/reviewQuestions.js",
-      "source_location": "L38",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "shared_reviewquestions_reviewquestions",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "reviewquestions()"
-    },
-    {
-      "label": "reviewSavedAnswers()",
-      "file_type": "code",
-      "source_file": "shared/reviewQuestions.js",
-      "source_location": "L61",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "shared_reviewquestions_reviewsavedanswers",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "reviewsavedanswers()"
-    },
-    {
-      "label": "notify()",
-      "file_type": "code",
-      "source_file": "test/review-questions-render.test.js",
-      "source_location": "L20",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "test_review_questions_render_test_notify",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "notify()"
-    },
-    {
-      "label": "onSaved()",
-      "file_type": "code",
-      "source_file": "test/review-questions-render.test.js",
-      "source_location": "L20",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "test_review_questions_render_test_onsaved",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "onsaved()"
-    },
-    {
-      "label": "setAi()",
-      "file_type": "code",
-      "source_file": "test/review-questions-render.test.js",
-      "source_location": "L20",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "test_review_questions_render_test_setai",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "setai()"
     },
     {
       "label": "authenticateUser()",
@@ -43988,88 +43832,244 @@
       "norm_label": "validatesecurityconfiguration()"
     },
     {
-      "label": "fa()",
+      "label": "aiLessonThreshold()",
       "file_type": "code",
-      "source_file": "server/reviewInsurance.js",
-      "source_location": "L28",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L86",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_reviewinsurance_fa",
+      "id": "server_db_ailessons_ailessonthreshold",
       "community": 9,
-      "community_name": "reviewInsurance.js",
-      "norm_label": "fa()"
+      "community_name": "aiLessons.js",
+      "norm_label": "ailessonthreshold()"
     },
     {
-      "label": "insuranceSettlementContext()",
+      "label": "componentFromLines()",
       "file_type": "code",
-      "source_file": "server/reviewInsurance.js",
-      "source_location": "L45",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L302",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_reviewinsurance_insurancesettlementcontext",
+      "id": "server_db_ailessons_componentfromlines",
       "community": 9,
-      "community_name": "reviewInsurance.js",
-      "norm_label": "insurancesettlementcontext()"
+      "community_name": "aiLessons.js",
+      "norm_label": "componentfromlines()"
     },
     {
-      "label": "insuranceSettlementProposal()",
+      "label": "currentAccounts()",
       "file_type": "code",
-      "source_file": "server/reviewInsurance.js",
-      "source_location": "L66",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L132",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_reviewinsurance_insurancesettlementproposal",
+      "id": "server_db_ailessons_currentaccounts",
       "community": 9,
-      "community_name": "reviewInsurance.js",
-      "norm_label": "insurancesettlementproposal()"
+      "community_name": "aiLessons.js",
+      "norm_label": "currentaccounts()"
     },
     {
-      "label": "insuranceSettlementValidation()",
+      "label": "currentLearnings()",
       "file_type": "code",
-      "source_file": "server/reviewInsurance.js",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L131",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_ailessons_currentlearnings",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "currentlearnings()"
+    },
+    {
+      "label": "decideAiLesson()",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L348",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_ailessons_decideailesson",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "decideailesson()"
+    },
+    {
+      "label": "ensureAiLessonSchema()",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L58",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_ailessons_ensureailessonschema",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "ensureailessonschema()"
+    },
+    {
+      "label": "exportAiLessons()",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L379",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_ailessons_exportailessons",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "exportailessons()"
+    },
+    {
+      "label": "json()",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L83",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_ailessons_json",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "json()"
+    },
+    {
+      "label": "learn()",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L258",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_ailessons_learn",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "learn()"
+    },
+    {
+      "label": "ledgerRole()",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L290",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_ailessons_ledgerrole",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "ledgerrole()"
+    },
+    {
+      "label": "lessonError()",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
       "source_location": "L84",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_reviewinsurance_insurancesettlementvalidation",
+      "id": "server_db_ailessons_lessonerror",
       "community": 9,
-      "community_name": "reviewInsurance.js",
-      "norm_label": "insurancesettlementvalidation()"
+      "community_name": "aiLessons.js",
+      "norm_label": "lessonerror()"
     },
     {
-      "label": "openRuns()",
+      "label": "lessonView()",
       "file_type": "code",
-      "source_file": "server/reviewInsurance.js",
-      "source_location": "L30",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L332",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_reviewinsurance_openruns",
+      "id": "server_db_ailessons_lessonview",
       "community": 9,
-      "community_name": "reviewInsurance.js",
-      "norm_label": "openruns()"
+      "community_name": "aiLessons.js",
+      "norm_label": "lessonview()"
     },
     {
-      "label": "question()",
+      "label": "listAiLessons()",
       "file_type": "code",
-      "source_file": "server/reviewInsurance.js",
-      "source_location": "L26",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L340",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_reviewinsurance_question",
+      "id": "server_db_ailessons_listailessons",
       "community": 9,
-      "community_name": "reviewInsurance.js",
-      "norm_label": "question()"
+      "community_name": "aiLessons.js",
+      "norm_label": "listailessons()"
     },
     {
-      "label": "reference()",
+      "label": "maybeLearn()",
       "file_type": "code",
-      "source_file": "server/reviewInsurance.js",
-      "source_location": "L27",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L250",
       "_callable": true,
       "_origin": "ast",
-      "id": "server_reviewinsurance_reference",
+      "id": "server_db_ailessons_maybelearn",
       "community": 9,
-      "community_name": "reviewInsurance.js",
-      "norm_label": "reference()"
+      "community_name": "aiLessons.js",
+      "norm_label": "maybelearn()"
+    },
+    {
+      "label": "recordAccountantLesson()",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L321",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_ailessons_recordaccountantlesson",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "recordaccountantlesson()"
+    },
+    {
+      "label": "recordAiLessons()",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L154",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_ailessons_recordailessons",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "recordailessons()"
+    },
+    {
+      "label": "recordCategory()",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L206",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_ailessons_recordcategory",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "recordcategory()"
+    },
+    {
+      "label": "recordStructural()",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L195",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_ailessons_recordstructural",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "recordstructural()"
+    },
+    {
+      "label": "rivalOf()",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L244",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_ailessons_rivalof",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "rivalof()"
+    },
+    {
+      "label": "settle()",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L237",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "server_db_ailessons_settle",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "settle()"
     },
     {
       "label": "nextLedgerCode()",
@@ -46704,6 +46704,17 @@
       "norm_label": "$value"
     },
     {
+      "label": "lg",
+      "file_type": "code",
+      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
+      "source_location": "L56",
+      "_origin": "ast",
+      "id": "claude_skills_design_system_templates_design_tokens_starter_fontsize_lg",
+      "community": 100,
+      "community_name": "radius",
+      "norm_label": "lg"
+    },
+    {
       "label": "sm",
       "file_type": "code",
       "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
@@ -46713,17 +46724,6 @@
       "community": 100,
       "community_name": "radius",
       "norm_label": "sm"
-    },
-    {
-      "label": "xl",
-      "file_type": "code",
-      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
-      "source_location": "L57",
-      "_origin": "ast",
-      "id": "claude_skills_design_system_templates_design_tokens_starter_fontsize_xl",
-      "community": 100,
-      "community_name": "radius",
-      "norm_label": "xl"
     },
     {
       "label": "$type",
@@ -46743,6 +46743,28 @@
       "source_location": "L69",
       "_origin": "ast",
       "id": "claude_skills_design_system_templates_design_tokens_starter_full_value",
+      "community": 100,
+      "community_name": "radius",
+      "norm_label": "$value"
+    },
+    {
+      "label": "$type",
+      "file_type": "code",
+      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
+      "source_location": "L56",
+      "_origin": "ast",
+      "id": "claude_skills_design_system_templates_design_tokens_starter_lg_type",
+      "community": 100,
+      "community_name": "radius",
+      "norm_label": "$type"
+    },
+    {
+      "label": "$value",
+      "file_type": "code",
+      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
+      "source_location": "L56",
+      "_origin": "ast",
+      "id": "claude_skills_design_system_templates_design_tokens_starter_lg_value",
       "community": 100,
       "community_name": "radius",
       "norm_label": "$value"
@@ -46836,6 +46858,17 @@
       "norm_label": "full"
     },
     {
+      "label": "lg",
+      "file_type": "code",
+      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
+      "source_location": "L67",
+      "_origin": "ast",
+      "id": "claude_skills_design_system_templates_design_tokens_starter_radius_lg",
+      "community": 100,
+      "community_name": "radius",
+      "norm_label": "lg"
+    },
+    {
       "label": "md",
       "file_type": "code",
       "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
@@ -46869,17 +46902,6 @@
       "norm_label": "sm"
     },
     {
-      "label": "xl",
-      "file_type": "code",
-      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
-      "source_location": "L68",
-      "_origin": "ast",
-      "id": "claude_skills_design_system_templates_design_tokens_starter_radius_xl",
-      "community": 100,
-      "community_name": "radius",
-      "norm_label": "xl"
-    },
-    {
       "label": "default",
       "file_type": "code",
       "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
@@ -46889,6 +46911,17 @@
       "community": 100,
       "community_name": "radius",
       "norm_label": "default"
+    },
+    {
+      "label": "lg",
+      "file_type": "code",
+      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
+      "source_location": "L76",
+      "_origin": "ast",
+      "id": "claude_skills_design_system_templates_design_tokens_starter_shadow_lg",
+      "community": 100,
+      "community_name": "radius",
+      "norm_label": "lg"
     },
     {
       "label": "md",
@@ -46941,28 +46974,6 @@
       "source_location": "L54",
       "_origin": "ast",
       "id": "claude_skills_design_system_templates_design_tokens_starter_sm_value",
-      "community": 100,
-      "community_name": "radius",
-      "norm_label": "$value"
-    },
-    {
-      "label": "$type",
-      "file_type": "code",
-      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
-      "source_location": "L57",
-      "_origin": "ast",
-      "id": "claude_skills_design_system_templates_design_tokens_starter_xl_type",
-      "community": 100,
-      "community_name": "radius",
-      "norm_label": "$type"
-    },
-    {
-      "label": "$value",
-      "file_type": "code",
-      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
-      "source_location": "L57",
-      "_origin": "ast",
-      "id": "claude_skills_design_system_templates_design_tokens_starter_xl_value",
       "community": 100,
       "community_name": "radius",
       "norm_label": "$value"
@@ -52666,28 +52677,6 @@
       "norm_label": "type confusion"
     },
     {
-      "label": "db/payroll.js",
-      "file_type": "code",
-      "source_file": "server/db/payroll.js",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "server_db_payroll",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "db/payroll.js"
-    },
-    {
-      "label": "LIABILITY_KINDS",
-      "file_type": "code",
-      "source_file": "server/db/payroll.js",
-      "source_location": "L143",
-      "_origin": "ast",
-      "id": "server_db_payroll_liability_kinds",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "liability_kinds"
-    },
-    {
       "label": "db/personnel.js",
       "file_type": "code",
       "source_file": "server/db/personnel.js",
@@ -52695,7 +52684,7 @@
       "_origin": "ast",
       "id": "server_db_personnel",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "db/personnel.js"
     },
     {
@@ -52706,41 +52695,8 @@
       "_origin": "ast",
       "id": "server_db_tax",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "db/tax.js"
-    },
-    {
-      "label": "server/payroll.js",
-      "file_type": "code",
-      "source_file": "server/payroll.js",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "server_payroll",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "server/payroll.js"
-    },
-    {
-      "label": "digitMap",
-      "file_type": "code",
-      "source_file": "server/payroll.js",
-      "source_location": "L59",
-      "_origin": "ast",
-      "id": "server_payroll_digitmap",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "digitmap"
-    },
-    {
-      "label": "PAYROLL_FIELDS",
-      "file_type": "code",
-      "source_file": "server/payroll.js",
-      "source_location": "L76",
-      "_origin": "ast",
-      "id": "server_payroll_payroll_fields",
-      "community": 122,
-      "community_name": "audit",
-      "norm_label": "payroll_fields"
     },
     {
       "label": "taxAndPayroll.js",
@@ -52750,8 +52706,30 @@
       "_origin": "ast",
       "id": "server_routes_taxandpayroll",
       "community": 122,
-      "community_name": "audit",
+      "community_name": "db/tax.js",
       "norm_label": "taxandpayroll.js"
+    },
+    {
+      "label": "taxAssistant.js",
+      "file_type": "code",
+      "source_file": "server/taxAssistant.js",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "server_taxassistant",
+      "community": 122,
+      "community_name": "db/tax.js",
+      "norm_label": "taxassistant.js"
+    },
+    {
+      "label": "STOP_WORDS",
+      "file_type": "code",
+      "source_file": "server/taxAssistant.js",
+      "source_location": "L4",
+      "_origin": "ast",
+      "id": "server_taxassistant_stop_words",
+      "community": 122,
+      "community_name": "db/tax.js",
+      "norm_label": "stop_words"
     },
     {
       "label": "PilotPage",
@@ -53997,15 +53975,26 @@
       "norm_label": "receipt-image-intake.test.js"
     },
     {
-      "label": "documentEvents.js",
+      "label": "confirmationAnswer.js",
       "file_type": "code",
-      "source_file": "server/db/documentEvents.js",
+      "source_file": "server/confirmationAnswer.js",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "server_db_documentevents",
+      "id": "server_confirmationanswer",
       "community": 133,
       "community_name": "financialEvents.js",
-      "norm_label": "documentevents.js"
+      "norm_label": "confirmationanswer.js"
+    },
+    {
+      "label": "QUESTION_TEXTS",
+      "file_type": "code",
+      "source_file": "server/confirmationAnswer.js",
+      "source_location": "L30",
+      "_origin": "ast",
+      "id": "server_confirmationanswer_question_texts",
+      "community": 133,
+      "community_name": "financialEvents.js",
+      "norm_label": "question_texts"
     },
     {
       "label": "financialEvents.js",
@@ -55042,127 +55031,6 @@
       "norm_label": "persian_months"
     },
     {
-      "label": "confirmationAnswer.js",
-      "file_type": "code",
-      "source_file": "server/confirmationAnswer.js",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "server_confirmationanswer",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "confirmationanswer.js"
-    },
-    {
-      "label": "QUESTION_TEXTS",
-      "file_type": "code",
-      "source_file": "server/confirmationAnswer.js",
-      "source_location": "L30",
-      "_origin": "ast",
-      "id": "server_confirmationanswer_question_texts",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "question_texts"
-    },
-    {
-      "label": "aiLessons.js",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "server_db_ailessons",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "ailessons.js"
-    },
-    {
-      "label": "CATEGORY_ROLES",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L285",
-      "_origin": "ast",
-      "id": "server_db_ailessons_category_roles",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "category_roles"
-    },
-    {
-      "label": "GENERIC_CATEGORIES",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L40",
-      "_origin": "ast",
-      "id": "server_db_ailessons_generic_categories",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "generic_categories"
-    },
-    {
-      "label": "GENERIC_WORDS",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L42",
-      "_origin": "ast",
-      "id": "server_db_ailessons_generic_words",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "generic_words"
-    },
-    {
-      "label": "KINDS",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L37",
-      "_origin": "ast",
-      "id": "server_db_ailessons_kinds",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "kinds"
-    },
-    {
-      "label": "OBLIGATION_ROLES",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L286",
-      "_origin": "ast",
-      "id": "server_db_ailessons_obligation_roles",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "obligation_roles"
-    },
-    {
-      "label": "PARTNER_ROLES",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L287",
-      "_origin": "ast",
-      "id": "server_db_ailessons_partner_roles",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "partner_roles"
-    },
-    {
-      "label": "STATUSES",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L38",
-      "_origin": "ast",
-      "id": "server_db_ailessons_statuses",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "statuses"
-    },
-    {
-      "label": "STRUCTURAL_FLAGS",
-      "file_type": "code",
-      "source_file": "server/db/aiLessons.js",
-      "source_location": "L47",
-      "_origin": "ast",
-      "id": "server_db_ailessons_structural_flags",
-      "community": 14,
-      "community_name": "activeWorkspaceDatabase",
-      "norm_label": "structural_flags"
-    },
-    {
       "label": "learnings.js",
       "file_type": "code",
       "source_file": "server/db/learnings.js",
@@ -55170,7 +55038,7 @@
       "_origin": "ast",
       "id": "server_db_learnings",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "learnings.js"
     },
     {
@@ -55181,7 +55049,7 @@
       "_origin": "ast",
       "id": "server_db_learnings_learned_sources",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "learned_sources"
     },
     {
@@ -55192,7 +55060,7 @@
       "_origin": "ast",
       "id": "server_db_reviewintakes",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "reviewintakes.js"
     },
     {
@@ -55203,7 +55071,7 @@
       "_origin": "ast",
       "id": "server_routes_review",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "routes/review.js"
     },
     {
@@ -55214,7 +55082,7 @@
       "_origin": "ast",
       "id": "shared_reviewintake_unquantified_review_reason",
       "community": 14,
-      "community_name": "activeWorkspaceDatabase",
+      "community_name": "audit",
       "norm_label": "unquantified_review_reason"
     },
     {
@@ -55779,6 +55647,17 @@
       "norm_label": "base"
     },
     {
+      "label": "xl",
+      "file_type": "code",
+      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
+      "source_location": "L57",
+      "_origin": "ast",
+      "id": "claude_skills_design_system_templates_design_tokens_starter_fontsize_xl",
+      "community": 143,
+      "community_name": "fontSize",
+      "norm_label": "xl"
+    },
+    {
       "label": "xs",
       "file_type": "code",
       "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
@@ -55799,6 +55678,39 @@
       "community": 143,
       "community_name": "fontSize",
       "norm_label": "fontsize"
+    },
+    {
+      "label": "xl",
+      "file_type": "code",
+      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
+      "source_location": "L68",
+      "_origin": "ast",
+      "id": "claude_skills_design_system_templates_design_tokens_starter_radius_xl",
+      "community": 143,
+      "community_name": "fontSize",
+      "norm_label": "xl"
+    },
+    {
+      "label": "$type",
+      "file_type": "code",
+      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
+      "source_location": "L57",
+      "_origin": "ast",
+      "id": "claude_skills_design_system_templates_design_tokens_starter_xl_type",
+      "community": 143,
+      "community_name": "fontSize",
+      "norm_label": "$type"
+    },
+    {
+      "label": "$value",
+      "file_type": "code",
+      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
+      "source_location": "L57",
+      "_origin": "ast",
+      "id": "claude_skills_design_system_templates_design_tokens_starter_xl_value",
+      "community": 143,
+      "community_name": "fontSize",
+      "norm_label": "$value"
     },
     {
       "label": "$type",
@@ -57949,6 +57861,28 @@
       "label": "$type",
       "file_type": "code",
       "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "claude_skills_design_system_templates_design_tokens_starter_800_type",
+      "community": 154,
+      "community_name": "gray",
+      "norm_label": "$type"
+    },
+    {
+      "label": "$value",
+      "file_type": "code",
+      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "claude_skills_design_system_templates_design_tokens_starter_800_value",
+      "community": 154,
+      "community_name": "gray",
+      "norm_label": "$value"
+    },
+    {
+      "label": "$type",
+      "file_type": "code",
+      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
       "source_location": "L15",
       "_origin": "ast",
       "id": "claude_skills_design_system_templates_design_tokens_starter_900_type",
@@ -57988,6 +57922,17 @@
       "community": 154,
       "community_name": "gray",
       "norm_label": "$value"
+    },
+    {
+      "label": "800",
+      "file_type": "code",
+      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
+      "source_location": "L23",
+      "_origin": "ast",
+      "id": "claude_skills_design_system_templates_design_tokens_starter_blue_800",
+      "community": 154,
+      "community_name": "gray",
+      "norm_label": "800"
     },
     {
       "label": "gray",
@@ -58043,6 +57988,17 @@
       "community": 154,
       "community_name": "gray",
       "norm_label": "400"
+    },
+    {
+      "label": "800",
+      "file_type": "code",
+      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "claude_skills_design_system_templates_design_tokens_starter_gray_800",
+      "community": 154,
+      "community_name": "gray",
+      "norm_label": "800"
     },
     {
       "label": "900",
@@ -62379,6 +62335,61 @@
       "norm_label": "when to apply jakub's mindset"
     },
     {
+      "label": "01 \u00b7 Lens summary",
+      "file_type": "document",
+      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
+      "source_location": "L100",
+      "_origin": "ast",
+      "id": "claude_skills_design_motion_principles_references_output_format_01_lens_summary",
+      "community": 174,
+      "community_name": "HTML mode",
+      "norm_label": "01 \u00b7 lens summary"
+    },
+    {
+      "label": "02 \u00b7 Where the timings land \u2014 duration-budget diagram",
+      "file_type": "document",
+      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
+      "source_location": "L103",
+      "_origin": "ast",
+      "id": "claude_skills_design_motion_principles_references_output_format_02_where_the_timings_land_duration_budget_diagram",
+      "community": 174,
+      "community_name": "HTML mode",
+      "norm_label": "02 \u00b7 where the timings land \u2014 duration-budget diagram"
+    },
+    {
+      "label": "03\u201305 \u00b7 Per-lens sections",
+      "file_type": "document",
+      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
+      "source_location": "L117",
+      "_origin": "ast",
+      "id": "claude_skills_design_motion_principles_references_output_format_03_05_per_lens_sections",
+      "community": 174,
+      "community_name": "HTML mode",
+      "norm_label": "03\u201305 \u00b7 per-lens sections"
+    },
+    {
+      "label": "06 \u00b7 Combined recommendations",
+      "file_type": "document",
+      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
+      "source_location": "L162",
+      "_origin": "ast",
+      "id": "claude_skills_design_motion_principles_references_output_format_06_combined_recommendations",
+      "community": 174,
+      "community_name": "HTML mode",
+      "norm_label": "06 \u00b7 combined recommendations"
+    },
+    {
+      "label": "07 \u00b7 Lens Reference Summary",
+      "file_type": "document",
+      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
+      "source_location": "L165",
+      "_origin": "ast",
+      "id": "claude_skills_design_motion_principles_references_output_format_07_lens_reference_summary",
+      "community": 174,
+      "community_name": "HTML mode",
+      "norm_label": "07 \u00b7 lens reference summary"
+    },
+    {
       "label": "Absolute bans",
       "file_type": "document",
       "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
@@ -62456,6 +62467,50 @@
       "norm_label": "file structure"
     },
     {
+      "label": "Finding rows (Critical + Important only)",
+      "file_type": "document",
+      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
+      "source_location": "L141",
+      "_origin": "ast",
+      "id": "claude_skills_design_motion_principles_references_output_format_finding_rows_critical_important_only",
+      "community": 174,
+      "community_name": "HTML mode",
+      "norm_label": "finding rows (critical + important only)"
+    },
+    {
+      "label": "Footer",
+      "file_type": "document",
+      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
+      "source_location": "L168",
+      "_origin": "ast",
+      "id": "claude_skills_design_motion_principles_references_output_format_footer",
+      "community": 174,
+      "community_name": "HTML mode",
+      "norm_label": "footer"
+    },
+    {
+      "label": "Global theme switch",
+      "file_type": "document",
+      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
+      "source_location": "L83",
+      "_origin": "ast",
+      "id": "claude_skills_design_motion_principles_references_output_format_global_theme_switch",
+      "community": 174,
+      "community_name": "HTML mode",
+      "norm_label": "global theme switch"
+    },
+    {
+      "label": "Header",
+      "file_type": "document",
+      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
+      "source_location": "L86",
+      "_origin": "ast",
+      "id": "claude_skills_design_motion_principles_references_output_format_header",
+      "community": 174,
+      "community_name": "HTML mode",
+      "norm_label": "header"
+    },
+    {
       "label": "HTML mode",
       "file_type": "document",
       "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
@@ -62478,6 +62533,17 @@
       "norm_label": "markup pattern"
     },
     {
+      "label": "Overall Assessment",
+      "file_type": "document",
+      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
+      "source_location": "L97",
+      "_origin": "ast",
+      "id": "claude_skills_design_motion_principles_references_output_format_overall_assessment",
+      "community": 174,
+      "community_name": "HTML mode",
+      "norm_label": "overall assessment"
+    },
+    {
       "label": "Per-finding motion code",
       "file_type": "document",
       "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
@@ -62498,6 +62564,17 @@
       "community": 174,
       "community_name": "HTML mode",
       "norm_label": "responsive behavior"
+    },
+    {
+      "label": "Sections (in render order)",
+      "file_type": "document",
+      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
+      "source_location": "L81",
+      "_origin": "ast",
+      "id": "claude_skills_design_motion_principles_references_output_format_sections_in_render_order",
+      "community": 174,
+      "community_name": "HTML mode",
+      "norm_label": "sections (in render order)"
     },
     {
       "label": "Stage 3-state toggle",
@@ -66339,26 +66416,59 @@
       "norm_label": "\u06a9\u062c\u0627\u0633\u062a"
     },
     {
-      "label": "taxAssistant.js",
+      "label": "db/payroll.js",
       "file_type": "code",
-      "source_file": "server/taxAssistant.js",
+      "source_file": "server/db/payroll.js",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "server_taxassistant",
+      "id": "server_db_payroll",
       "community": 196,
-      "community_name": "taxAssistant.js",
-      "norm_label": "taxassistant.js"
+      "community_name": "db/payroll.js",
+      "norm_label": "db/payroll.js"
     },
     {
-      "label": "STOP_WORDS",
+      "label": "LIABILITY_KINDS",
       "file_type": "code",
-      "source_file": "server/taxAssistant.js",
-      "source_location": "L4",
+      "source_file": "server/db/payroll.js",
+      "source_location": "L143",
       "_origin": "ast",
-      "id": "server_taxassistant_stop_words",
+      "id": "server_db_payroll_liability_kinds",
       "community": 196,
-      "community_name": "taxAssistant.js",
-      "norm_label": "stop_words"
+      "community_name": "db/payroll.js",
+      "norm_label": "liability_kinds"
+    },
+    {
+      "label": "server/payroll.js",
+      "file_type": "code",
+      "source_file": "server/payroll.js",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "server_payroll",
+      "community": 196,
+      "community_name": "db/payroll.js",
+      "norm_label": "server/payroll.js"
+    },
+    {
+      "label": "digitMap",
+      "file_type": "code",
+      "source_file": "server/payroll.js",
+      "source_location": "L59",
+      "_origin": "ast",
+      "id": "server_payroll_digitmap",
+      "community": 196,
+      "community_name": "db/payroll.js",
+      "norm_label": "digitmap"
+    },
+    {
+      "label": "PAYROLL_FIELDS",
+      "file_type": "code",
+      "source_file": "server/payroll.js",
+      "source_location": "L76",
+      "_origin": "ast",
+      "id": "server_payroll_payroll_fields",
+      "community": 196,
+      "community_name": "db/payroll.js",
+      "norm_label": "payroll_fields"
     },
     {
       "label": "node:crypto",
@@ -72631,15 +72741,37 @@
       "norm_label": "financial_backup_tables"
     },
     {
-      "label": "unidentified.js",
+      "label": "reviewInsurance.js",
       "file_type": "code",
-      "source_file": "server/db/unidentified.js",
+      "source_file": "server/reviewInsurance.js",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "server_db_unidentified",
+      "id": "server_reviewinsurance",
       "community": 232,
       "community_name": "db/backup.js",
-      "norm_label": "unidentified.js"
+      "norm_label": "reviewinsurance.js"
+    },
+    {
+      "label": "INSURANCE_ROLE",
+      "file_type": "code",
+      "source_file": "server/reviewInsurance.js",
+      "source_location": "L16",
+      "_origin": "ast",
+      "id": "server_reviewinsurance_insurance_role",
+      "community": 232,
+      "community_name": "db/backup.js",
+      "norm_label": "insurance_role"
+    },
+    {
+      "label": "MONEY_IN_KINDS",
+      "file_type": "code",
+      "source_file": "server/reviewInsurance.js",
+      "source_location": "L43",
+      "_origin": "ast",
+      "id": "server_reviewinsurance_money_in_kinds",
+      "community": 232,
+      "community_name": "db/backup.js",
+      "norm_label": "money_in_kinds"
     },
     {
       "label": "reviewTaxRefund.js",
@@ -72651,28 +72783,6 @@
       "community": 232,
       "community_name": "db/backup.js",
       "norm_label": "reviewtaxrefund.js"
-    },
-    {
-      "label": "unidentifiedReceipts.js",
-      "file_type": "code",
-      "source_file": "server/unidentifiedReceipts.js",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "server_unidentifiedreceipts",
-      "community": 232,
-      "community_name": "db/backup.js",
-      "norm_label": "unidentifiedreceipts.js"
-    },
-    {
-      "label": "RESOLUTION_TARGETS",
-      "file_type": "code",
-      "source_file": "server/unidentifiedReceipts.js",
-      "source_location": "L23",
-      "_origin": "ast",
-      "id": "server_unidentifiedreceipts_resolution_targets",
-      "community": 232,
-      "community_name": "db/backup.js",
-      "norm_label": "resolution_targets"
     },
     {
       "label": "accounting-review-ai.test.js",
@@ -78132,6 +78242,116 @@
       "norm_label": "review_account_types"
     },
     {
+      "label": "reviewAssistant.js",
+      "file_type": "code",
+      "source_file": "server/reviewAssistant.js",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "server_reviewassistant",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "reviewassistant.js"
+    },
+    {
+      "label": "cashCounterparts",
+      "file_type": "code",
+      "source_file": "server/reviewAssistant.js",
+      "source_location": "L216",
+      "_origin": "ast",
+      "id": "server_reviewassistant_cashcounterparts",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "cashcounterparts"
+    },
+    {
+      "label": "outgoingCashRoles",
+      "file_type": "code",
+      "source_file": "server/reviewAssistant.js",
+      "source_location": "L219",
+      "_origin": "ast",
+      "id": "server_reviewassistant_outgoingcashroles",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "outgoingcashroles"
+    },
+    {
+      "label": "partyRoles",
+      "file_type": "code",
+      "source_file": "server/reviewAssistant.js",
+      "source_location": "L213",
+      "_origin": "ast",
+      "id": "server_reviewassistant_partyroles",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "partyroles"
+    },
+    {
+      "label": "roleNames",
+      "file_type": "code",
+      "source_file": "server/reviewAssistant.js",
+      "source_location": "L214",
+      "_origin": "ast",
+      "id": "server_reviewassistant_rolenames",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "rolenames"
+    },
+    {
+      "label": "settleBackRoles",
+      "file_type": "code",
+      "source_file": "server/reviewAssistant.js",
+      "source_location": "L234",
+      "_origin": "ast",
+      "id": "server_reviewassistant_settlebackroles",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "settlebackroles"
+    },
+    {
+      "label": "sources",
+      "file_type": "code",
+      "source_file": "server/reviewAssistant.js",
+      "source_location": "L215",
+      "_origin": "ast",
+      "id": "server_reviewassistant_sources",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "sources"
+    },
+    {
+      "label": "systemKeys",
+      "file_type": "code",
+      "source_file": "server/reviewAssistant.js",
+      "source_location": "L235",
+      "_origin": "ast",
+      "id": "server_reviewassistant_systemkeys",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "systemkeys"
+    },
+    {
+      "label": "twoWayCashRoles",
+      "file_type": "code",
+      "source_file": "server/reviewAssistant.js",
+      "source_location": "L223",
+      "_origin": "ast",
+      "id": "server_reviewassistant_twowaycashroles",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "twowaycashroles"
+    },
+    {
+      "label": "reviewCapitalization.js",
+      "file_type": "code",
+      "source_file": "server/reviewCapitalization.js",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "server_reviewcapitalization",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "reviewcapitalization.js"
+    },
+    {
       "label": "reviewCashBasis.js",
       "file_type": "code",
       "source_file": "server/reviewCashBasis.js",
@@ -78240,6 +78460,50 @@
       "community": 28,
       "community_name": "accountingReviewAi.js",
       "norm_label": "reviewnature.js"
+    },
+    {
+      "label": "PARTNER_TREATMENTS",
+      "file_type": "code",
+      "source_file": "shared/reviewNature.js",
+      "source_location": "L116",
+      "_origin": "ast",
+      "id": "shared_reviewnature_partner_treatments",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "partner_treatments"
+    },
+    {
+      "label": "reviewQuestions.js",
+      "file_type": "code",
+      "source_file": "shared/reviewQuestions.js",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "shared_reviewquestions",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "reviewquestions.js"
+    },
+    {
+      "label": "FILLER",
+      "file_type": "code",
+      "source_file": "shared/reviewQuestions.js",
+      "source_location": "L32",
+      "_origin": "ast",
+      "id": "shared_reviewquestions_filler",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "filler"
+    },
+    {
+      "label": "stableFacts",
+      "file_type": "code",
+      "source_file": "shared/reviewQuestions.js",
+      "source_location": "L20",
+      "_origin": "ast",
+      "id": "shared_reviewquestions_stablefacts",
+      "community": 28,
+      "community_name": "accountingReviewAi.js",
+      "norm_label": "stablefacts"
     },
     {
       "label": "reviewRuleProposals.js",
@@ -83258,125 +83522,37 @@
       "norm_label": "workspace"
     },
     {
-      "label": "01 \u00b7 Lens summary",
-      "file_type": "document",
-      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
-      "source_location": "L100",
+      "label": "unidentified.js",
+      "file_type": "code",
+      "source_file": "server/db/unidentified.js",
+      "source_location": "L1",
       "_origin": "ast",
-      "id": "claude_skills_design_motion_principles_references_output_format_01_lens_summary",
+      "id": "server_db_unidentified",
       "community": 319,
-      "community_name": "Sections (in render order)",
-      "norm_label": "01 \u00b7 lens summary"
+      "community_name": "unidentifiedReceipts.js",
+      "norm_label": "unidentified.js"
     },
     {
-      "label": "02 \u00b7 Where the timings land \u2014 duration-budget diagram",
-      "file_type": "document",
-      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
-      "source_location": "L103",
+      "label": "unidentifiedReceipts.js",
+      "file_type": "code",
+      "source_file": "server/unidentifiedReceipts.js",
+      "source_location": "L1",
       "_origin": "ast",
-      "id": "claude_skills_design_motion_principles_references_output_format_02_where_the_timings_land_duration_budget_diagram",
+      "id": "server_unidentifiedreceipts",
       "community": 319,
-      "community_name": "Sections (in render order)",
-      "norm_label": "02 \u00b7 where the timings land \u2014 duration-budget diagram"
+      "community_name": "unidentifiedReceipts.js",
+      "norm_label": "unidentifiedreceipts.js"
     },
     {
-      "label": "03\u201305 \u00b7 Per-lens sections",
-      "file_type": "document",
-      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
-      "source_location": "L117",
+      "label": "RESOLUTION_TARGETS",
+      "file_type": "code",
+      "source_file": "server/unidentifiedReceipts.js",
+      "source_location": "L23",
       "_origin": "ast",
-      "id": "claude_skills_design_motion_principles_references_output_format_03_05_per_lens_sections",
+      "id": "server_unidentifiedreceipts_resolution_targets",
       "community": 319,
-      "community_name": "Sections (in render order)",
-      "norm_label": "03\u201305 \u00b7 per-lens sections"
-    },
-    {
-      "label": "06 \u00b7 Combined recommendations",
-      "file_type": "document",
-      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
-      "source_location": "L162",
-      "_origin": "ast",
-      "id": "claude_skills_design_motion_principles_references_output_format_06_combined_recommendations",
-      "community": 319,
-      "community_name": "Sections (in render order)",
-      "norm_label": "06 \u00b7 combined recommendations"
-    },
-    {
-      "label": "07 \u00b7 Lens Reference Summary",
-      "file_type": "document",
-      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
-      "source_location": "L165",
-      "_origin": "ast",
-      "id": "claude_skills_design_motion_principles_references_output_format_07_lens_reference_summary",
-      "community": 319,
-      "community_name": "Sections (in render order)",
-      "norm_label": "07 \u00b7 lens reference summary"
-    },
-    {
-      "label": "Finding rows (Critical + Important only)",
-      "file_type": "document",
-      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
-      "source_location": "L141",
-      "_origin": "ast",
-      "id": "claude_skills_design_motion_principles_references_output_format_finding_rows_critical_important_only",
-      "community": 319,
-      "community_name": "Sections (in render order)",
-      "norm_label": "finding rows (critical + important only)"
-    },
-    {
-      "label": "Footer",
-      "file_type": "document",
-      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
-      "source_location": "L168",
-      "_origin": "ast",
-      "id": "claude_skills_design_motion_principles_references_output_format_footer",
-      "community": 319,
-      "community_name": "Sections (in render order)",
-      "norm_label": "footer"
-    },
-    {
-      "label": "Global theme switch",
-      "file_type": "document",
-      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
-      "source_location": "L83",
-      "_origin": "ast",
-      "id": "claude_skills_design_motion_principles_references_output_format_global_theme_switch",
-      "community": 319,
-      "community_name": "Sections (in render order)",
-      "norm_label": "global theme switch"
-    },
-    {
-      "label": "Header",
-      "file_type": "document",
-      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
-      "source_location": "L86",
-      "_origin": "ast",
-      "id": "claude_skills_design_motion_principles_references_output_format_header",
-      "community": 319,
-      "community_name": "Sections (in render order)",
-      "norm_label": "header"
-    },
-    {
-      "label": "Overall Assessment",
-      "file_type": "document",
-      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
-      "source_location": "L97",
-      "_origin": "ast",
-      "id": "claude_skills_design_motion_principles_references_output_format_overall_assessment",
-      "community": 319,
-      "community_name": "Sections (in render order)",
-      "norm_label": "overall assessment"
-    },
-    {
-      "label": "Sections (in render order)",
-      "file_type": "document",
-      "source_file": ".claude/skills/design-motion-principles/references/output-format.md",
-      "source_location": "L81",
-      "_origin": "ast",
-      "id": "claude_skills_design_motion_principles_references_output_format_sections_in_render_order",
-      "community": 319,
-      "community_name": "Sections (in render order)",
-      "norm_label": "sections (in render order)"
+      "community_name": "unidentifiedReceipts.js",
+      "norm_label": "resolution_targets"
     },
     {
       "label": "categoryRules.js",
@@ -93180,59 +93356,15 @@
       "norm_label": "\u06a9\u0627\u0631\u0647\u0627\u06cc \u06f1\u06f4 \u0645\u0647\u0631 \u06f1\u06f4\u06f0\u06f5"
     },
     {
-      "label": "lg",
+      "label": "documentEvents.js",
       "file_type": "code",
-      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
-      "source_location": "L56",
+      "source_file": "server/db/documentEvents.js",
+      "source_location": "L1",
       "_origin": "ast",
-      "id": "claude_skills_design_system_templates_design_tokens_starter_fontsize_lg",
+      "id": "server_db_documentevents",
       "community": 421,
-      "community_name": "lg",
-      "norm_label": "lg"
-    },
-    {
-      "label": "$type",
-      "file_type": "code",
-      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
-      "source_location": "L56",
-      "_origin": "ast",
-      "id": "claude_skills_design_system_templates_design_tokens_starter_lg_type",
-      "community": 421,
-      "community_name": "lg",
-      "norm_label": "$type"
-    },
-    {
-      "label": "$value",
-      "file_type": "code",
-      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
-      "source_location": "L56",
-      "_origin": "ast",
-      "id": "claude_skills_design_system_templates_design_tokens_starter_lg_value",
-      "community": 421,
-      "community_name": "lg",
-      "norm_label": "$value"
-    },
-    {
-      "label": "lg",
-      "file_type": "code",
-      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
-      "source_location": "L67",
-      "_origin": "ast",
-      "id": "claude_skills_design_system_templates_design_tokens_starter_radius_lg",
-      "community": 421,
-      "community_name": "lg",
-      "norm_label": "lg"
-    },
-    {
-      "label": "lg",
-      "file_type": "code",
-      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
-      "source_location": "L76",
-      "_origin": "ast",
-      "id": "claude_skills_design_system_templates_design_tokens_starter_shadow_lg",
-      "community": 421,
-      "community_name": "lg",
-      "norm_label": "lg"
+      "community_name": "documentEvents.js",
+      "norm_label": "documentevents.js"
     },
     {
       "label": "Test plugin recommendations.",
@@ -94959,48 +95091,15 @@
       "norm_label": "vite"
     },
     {
-      "label": "$type",
+      "label": "review-questions-render.test.js",
       "file_type": "code",
-      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
-      "source_location": "L14",
+      "source_file": "test/review-questions-render.test.js",
+      "source_location": "L1",
       "_origin": "ast",
-      "id": "claude_skills_design_system_templates_design_tokens_starter_800_type",
+      "id": "test_review_questions_render_test",
       "community": 457,
-      "community_name": "800",
-      "norm_label": "$type"
-    },
-    {
-      "label": "$value",
-      "file_type": "code",
-      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
-      "source_location": "L14",
-      "_origin": "ast",
-      "id": "claude_skills_design_system_templates_design_tokens_starter_800_value",
-      "community": 457,
-      "community_name": "800",
-      "norm_label": "$value"
-    },
-    {
-      "label": "800",
-      "file_type": "code",
-      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
-      "source_location": "L23",
-      "_origin": "ast",
-      "id": "claude_skills_design_system_templates_design_tokens_starter_blue_800",
-      "community": 457,
-      "community_name": "800",
-      "norm_label": "800"
-    },
-    {
-      "label": "800",
-      "file_type": "code",
-      "source_file": ".claude/skills/design-system/templates/design-tokens-starter.json",
-      "source_location": "L14",
-      "_origin": "ast",
-      "id": "claude_skills_design_system_templates_design_tokens_starter_gray_800",
-      "community": 457,
-      "community_name": "800",
-      "norm_label": "800"
+      "community_name": "review-questions-render.test.js",
+      "norm_label": "review-questions-render.test.js"
     },
     {
       "label": "Test writing configuration to file.",
@@ -101254,7 +101353,7 @@
       "label": "OUR_ACCOUNT_SIDES",
       "file_type": "code",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1155",
+      "source_location": "L1157",
       "_origin": "ast",
       "id": "shared_understandingplan_our_account_sides",
       "community": 65,
@@ -105035,116 +105134,6 @@
       "norm_label": "verbose error messages"
     },
     {
-      "label": "reviewAssistant.js",
-      "file_type": "code",
-      "source_file": "server/reviewAssistant.js",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "server_reviewassistant",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "reviewassistant.js"
-    },
-    {
-      "label": "cashCounterparts",
-      "file_type": "code",
-      "source_file": "server/reviewAssistant.js",
-      "source_location": "L216",
-      "_origin": "ast",
-      "id": "server_reviewassistant_cashcounterparts",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "cashcounterparts"
-    },
-    {
-      "label": "outgoingCashRoles",
-      "file_type": "code",
-      "source_file": "server/reviewAssistant.js",
-      "source_location": "L219",
-      "_origin": "ast",
-      "id": "server_reviewassistant_outgoingcashroles",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "outgoingcashroles"
-    },
-    {
-      "label": "partyRoles",
-      "file_type": "code",
-      "source_file": "server/reviewAssistant.js",
-      "source_location": "L213",
-      "_origin": "ast",
-      "id": "server_reviewassistant_partyroles",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "partyroles"
-    },
-    {
-      "label": "roleNames",
-      "file_type": "code",
-      "source_file": "server/reviewAssistant.js",
-      "source_location": "L214",
-      "_origin": "ast",
-      "id": "server_reviewassistant_rolenames",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "rolenames"
-    },
-    {
-      "label": "settleBackRoles",
-      "file_type": "code",
-      "source_file": "server/reviewAssistant.js",
-      "source_location": "L234",
-      "_origin": "ast",
-      "id": "server_reviewassistant_settlebackroles",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "settlebackroles"
-    },
-    {
-      "label": "sources",
-      "file_type": "code",
-      "source_file": "server/reviewAssistant.js",
-      "source_location": "L215",
-      "_origin": "ast",
-      "id": "server_reviewassistant_sources",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "sources"
-    },
-    {
-      "label": "systemKeys",
-      "file_type": "code",
-      "source_file": "server/reviewAssistant.js",
-      "source_location": "L235",
-      "_origin": "ast",
-      "id": "server_reviewassistant_systemkeys",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "systemkeys"
-    },
-    {
-      "label": "twoWayCashRoles",
-      "file_type": "code",
-      "source_file": "server/reviewAssistant.js",
-      "source_location": "L223",
-      "_origin": "ast",
-      "id": "server_reviewassistant_twowaycashroles",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "twowaycashroles"
-    },
-    {
-      "label": "reviewCapitalization.js",
-      "file_type": "code",
-      "source_file": "server/reviewCapitalization.js",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "server_reviewcapitalization",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "reviewcapitalization.js"
-    },
-    {
       "label": "automationPolicy.js",
       "file_type": "code",
       "source_file": "shared/automationPolicy.js",
@@ -105152,7 +105141,7 @@
       "_origin": "ast",
       "id": "shared_automationpolicy",
       "community": 77,
-      "community_name": "reviewAssistant.js",
+      "community_name": "resolveAutomationPolicy",
       "norm_label": "automationpolicy.js"
     },
     {
@@ -105163,7 +105152,7 @@
       "_origin": "ast",
       "id": "shared_automationpolicy_default_automation_policy",
       "community": 77,
-      "community_name": "reviewAssistant.js",
+      "community_name": "resolveAutomationPolicy",
       "norm_label": "default_automation_policy"
     },
     {
@@ -105174,7 +105163,7 @@
       "_origin": "ast",
       "id": "shared_automationpolicy_understanding_modes",
       "community": 77,
-      "community_name": "reviewAssistant.js",
+      "community_name": "resolveAutomationPolicy",
       "norm_label": "understanding_modes"
     },
     {
@@ -105185,63 +105174,8 @@
       "_origin": "ast",
       "id": "shared_automationpolicy_understanding_scopes",
       "community": 77,
-      "community_name": "reviewAssistant.js",
+      "community_name": "resolveAutomationPolicy",
       "norm_label": "understanding_scopes"
-    },
-    {
-      "label": "PARTNER_TREATMENTS",
-      "file_type": "code",
-      "source_file": "shared/reviewNature.js",
-      "source_location": "L116",
-      "_origin": "ast",
-      "id": "shared_reviewnature_partner_treatments",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "partner_treatments"
-    },
-    {
-      "label": "reviewQuestions.js",
-      "file_type": "code",
-      "source_file": "shared/reviewQuestions.js",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "shared_reviewquestions",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "reviewquestions.js"
-    },
-    {
-      "label": "FILLER",
-      "file_type": "code",
-      "source_file": "shared/reviewQuestions.js",
-      "source_location": "L32",
-      "_origin": "ast",
-      "id": "shared_reviewquestions_filler",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "filler"
-    },
-    {
-      "label": "stableFacts",
-      "file_type": "code",
-      "source_file": "shared/reviewQuestions.js",
-      "source_location": "L20",
-      "_origin": "ast",
-      "id": "shared_reviewquestions_stablefacts",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "stablefacts"
-    },
-    {
-      "label": "review-questions-render.test.js",
-      "file_type": "code",
-      "source_file": "test/review-questions-render.test.js",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "test_review_questions_render_test",
-      "community": 77,
-      "community_name": "reviewAssistant.js",
-      "norm_label": "review-questions-render.test.js"
     },
     {
       "label": "auth.js",
@@ -108797,37 +108731,103 @@
       "norm_label": "without mfa"
     },
     {
-      "label": "reviewInsurance.js",
+      "label": "aiLessons.js",
       "file_type": "code",
-      "source_file": "server/reviewInsurance.js",
+      "source_file": "server/db/aiLessons.js",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "server_reviewinsurance",
+      "id": "server_db_ailessons",
       "community": 9,
-      "community_name": "reviewInsurance.js",
-      "norm_label": "reviewinsurance.js"
+      "community_name": "aiLessons.js",
+      "norm_label": "ailessons.js"
     },
     {
-      "label": "INSURANCE_ROLE",
+      "label": "CATEGORY_ROLES",
       "file_type": "code",
-      "source_file": "server/reviewInsurance.js",
-      "source_location": "L16",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L285",
       "_origin": "ast",
-      "id": "server_reviewinsurance_insurance_role",
+      "id": "server_db_ailessons_category_roles",
       "community": 9,
-      "community_name": "reviewInsurance.js",
-      "norm_label": "insurance_role"
+      "community_name": "aiLessons.js",
+      "norm_label": "category_roles"
     },
     {
-      "label": "MONEY_IN_KINDS",
+      "label": "GENERIC_CATEGORIES",
       "file_type": "code",
-      "source_file": "server/reviewInsurance.js",
-      "source_location": "L43",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L40",
       "_origin": "ast",
-      "id": "server_reviewinsurance_money_in_kinds",
+      "id": "server_db_ailessons_generic_categories",
       "community": 9,
-      "community_name": "reviewInsurance.js",
-      "norm_label": "money_in_kinds"
+      "community_name": "aiLessons.js",
+      "norm_label": "generic_categories"
+    },
+    {
+      "label": "GENERIC_WORDS",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L42",
+      "_origin": "ast",
+      "id": "server_db_ailessons_generic_words",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "generic_words"
+    },
+    {
+      "label": "KINDS",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L37",
+      "_origin": "ast",
+      "id": "server_db_ailessons_kinds",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "kinds"
+    },
+    {
+      "label": "OBLIGATION_ROLES",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L286",
+      "_origin": "ast",
+      "id": "server_db_ailessons_obligation_roles",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "obligation_roles"
+    },
+    {
+      "label": "PARTNER_ROLES",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L287",
+      "_origin": "ast",
+      "id": "server_db_ailessons_partner_roles",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "partner_roles"
+    },
+    {
+      "label": "STATUSES",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L38",
+      "_origin": "ast",
+      "id": "server_db_ailessons_statuses",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "statuses"
+    },
+    {
+      "label": "STRUCTURAL_FLAGS",
+      "file_type": "code",
+      "source_file": "server/db/aiLessons.js",
+      "source_location": "L47",
+      "_origin": "ast",
+      "id": "server_db_ailessons_structural_flags",
+      "community": 9,
+      "community_name": "aiLessons.js",
+      "norm_label": "structural_flags"
     },
     {
       "label": "ssrf.md",
@@ -176126,7 +176126,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1020",
+      "source_location": "L1022",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_buildunderstandingplan",
@@ -176137,7 +176137,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1036",
+      "source_location": "L1038",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_buildunderstandingplan",
@@ -176149,7 +176149,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1042",
+      "source_location": "L1044",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_buildunderstandingplan",
@@ -176162,7 +176162,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1057",
+      "source_location": "L1059",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_buildunderstandingplan",
@@ -176173,7 +176173,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1057",
+      "source_location": "L1059",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_buildunderstandingplan",
@@ -176185,7 +176185,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1079",
+      "source_location": "L1081",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_buildunderstandingplan",
@@ -176365,7 +176365,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L891",
+      "source_location": "L893",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_buildunderstandingplan",
@@ -176378,7 +176378,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L892",
+      "source_location": "L894",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_buildunderstandingplan",
@@ -176389,7 +176389,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L892",
+      "source_location": "L894",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_buildunderstandingplan",
@@ -176402,7 +176402,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L901",
+      "source_location": "L903",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_buildunderstandingplan",
@@ -176414,7 +176414,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L921",
+      "source_location": "L923",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_buildunderstandingplan",
@@ -176426,7 +176426,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L940",
+      "source_location": "L942",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_buildunderstandingplan",
@@ -176437,7 +176437,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L995",
+      "source_location": "L997",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_buildunderstandingplan",
@@ -176509,7 +176509,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1170",
+      "source_location": "L1172",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_fundingof",
@@ -176521,7 +176521,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1173",
+      "source_location": "L1175",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_fundingof",
@@ -176653,7 +176653,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1178",
+      "source_location": "L1180",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_planpartnerpaid",
@@ -176665,7 +176665,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1179",
+      "source_location": "L1181",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_planpartnerpaid",
@@ -176677,7 +176677,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1181",
+      "source_location": "L1183",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_planpartnerpaid",
@@ -176689,7 +176689,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1245",
+      "source_location": "L1247",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_planpartnerpaid",
@@ -176701,7 +176701,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1245",
+      "source_location": "L1247",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan_planpartnerpaid",
@@ -341585,7 +341585,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1155",
+      "source_location": "L1157",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan",
@@ -341596,7 +341596,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1168",
+      "source_location": "L1170",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan",
@@ -341607,7 +341607,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "shared/understandingPlan.js",
-      "source_location": "L1177",
+      "source_location": "L1179",
       "weight": 1.0,
       "_origin": "ast",
       "source": "shared_understandingplan",
@@ -375153,5 +375153,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "0368e84afe393c5ac25804e313b9193f1dd4ed4b"
+  "built_at_commit": "82f5e6180cdf70fc04b51e08e975d0a3cb77c7ac"
 }

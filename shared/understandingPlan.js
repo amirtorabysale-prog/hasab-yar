@@ -769,11 +769,13 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
       : [];
     const settleChoice = answers[`settlements.${amount.id}`]?.valueId;
     const explicitSettlement = facts.event.kind === 'settlement' || (priorBalance && ['paid-now', 'received-now', 'part'].includes(amount.role));
-    // نامزدِ شبیهی که در همین جهت بدهی یا طلبِ باز دارد: پیش از هر پرسشِ دیگری («این خرید
+    // نامزدِ شبیهی که بدهی یا طلبِ باز دارد (در هر جهت): پیش از هر پرسشِ دیگری («این خرید
     // برای چیست؟») باید معلوم شود همان طرف حساب است، وگرنه تسویه هرگز پیشنهاد نمی‌شود.
     const similarCandidate = !contactId && !pickedContact && resolved?.status === 'similar' ? resolved.candidates?.[0] : null;
     const similarOpen = similarCandidate && flowSide
-      ? (resolution.documents?.[similarCandidate.id] || []).filter((document) => document.direction === flowSide && document.remaining > 0) : [];
+      ? (resolution.documents?.[similarCandidate.id] || []).filter((document) => document.remaining > 0) : [];
+    // هر جهت: «از نگین رز سپاهان ۲۹۱ میلیون گرفتیم» با مانده‌ای بستانکار، بی‌پرسش درآمدِ بی‌طرف‌حساب
+    // می‌شد (A010). اینکه دریافت درآمد است یا پیش‌دریافت، حدس زده نمی‌شود؛ فقط طرف حساب پرسیده می‌شود.
     if (similarOpen.length && !funder && !settleChoice) {
       question({
         id: `counterparties.${counterparty.id}`, kind: 'information', picker: 'contact',
