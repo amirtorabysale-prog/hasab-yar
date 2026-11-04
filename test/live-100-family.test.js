@@ -337,3 +337,92 @@ test('ریشهٔ ۶: «۳۰۰ تومن» با رقم — خوانش ۳۰۰ هز�
   assert.equal(read(3_000_000).accepted, false);
   assert.equal(validateUnderstanding({ ...blank(), amounts: [amount('a1', 300_000, '۳۰۰ هزار تومن')] }, { text: 'کرایه ۳۰۰ هزار تومن دادیم', now: NOW }).understanding.amounts[0].scaleAmbiguous, false);
 });
+
+// دور دوم روی سایت (۱۴ آبان ۱۴۰۵): خروجی ذخیره‌شدهٔ مدل، عیناً، با نام‌های ساختگی.
+const siteCase = (text, raw) => {
+  const { understanding, violations } = validateUnderstanding({ ...blank(), ...raw }, { text, now: NOW, ledgerBanks: ['ayandeh', 'mellat', 'saderat'] });
+  const counterparties = Object.fromEntries(understanding.counterparties.map((item, index) => [item.id, { status: 'exact', contactId: `k${index}`, name: item.name }]));
+  const endpoints = Object.fromEntries(understanding.movements.flatMap((item) => [[`${item.id}.from`, { status: 'resolved', accountId: `acc-${item.from.name || item.from.kind}` }], [`${item.id}.to`, { status: 'resolved', accountId: `acc-${item.to.name || item.to.kind}` }]]));
+  return { understanding, violations, plan: buildUnderstandingPlan(understanding, { transcript: text, now: NOW, resolution: { counterparties, endpoints } }) };
+};
+
+test('سایت A051: «از آینده ۵ میلیون رفت ملت» انتقال میان دو حساب ماست، نه پرداخت از ملت', () => {
+  const text = 'از آینده ۵ میلیون رفت ملت بابت مدیریت نقدینگی';
+  const { understanding, plan } = siteCase(text, {
+    event: { kind: 'other', description: '', status: 'future' },
+    amounts: [amount('a1', 5_000_000, '۵ میلیون', { role: 'fee', status: 'future' })],
+    counterparties: [{ id: 'c1', name: 'ملت', role: 'bank', evidence: 'ملت' }],
+    movements: [{ id: 'm1', amountRef: 'a1', direction: 'out', from: { kind: 'us', name: null }, to: { kind: 'counterparty', name: 'ملت' }, evidence: 'از آینده ۵ میلیون رفت ملت' }],
+    subject: { what: 'مدیریت نقدینگی', kind: 'service', use: 'internal', delivered: 'unknown', usefulLifeMonths: null, evidence: 'مدیریت نقدینگی' },
+  });
+  assert.deepEqual(understanding.movements.map((item) => [item.direction, item.from.name, item.to.name]), [['transfer', 'آینده', 'ملت']]);
+  assert.deepEqual(plan.components.map((item) => [item.kind, item.fromAccountId, item.toAccountId]), [['transfer', 'acc-آینده', 'acc-ملت']]);
+});
+
+test('سایت A080: «تعمیر شد از آینده» پرداخت از آینده است، نه بدهی', () => {
+  const text = 'کولینگ تاور از نادر سلیمانی ۲ میلیون تعمیر شد از آینده';
+  const { understanding, plan } = siteCase(text, {
+    event: { kind: 'other', description: '', status: 'conditional' },
+    amounts: [amount('a1', 2_000_000, '۲ میلیون', { role: 'other', status: 'future' })],
+    counterparties: [{ id: 'c1', name: 'نادر سلیمانی', role: 'other', evidence: 'نادر سلیمانی' }],
+    movements: [{ id: 'm1', amountRef: 'a1', direction: 'none', from: { kind: 'unknown', name: null }, to: { kind: 'unknown', name: null }, evidence: text }],
+    subject: { what: 'کولینگ تاور', kind: 'asset', use: 'internal', delivered: 'unknown', usefulLifeMonths: null, evidence: 'کولینگ تاور' },
+    conditions: [{ kind: 'condition', text: 'از آینده', affects: ['a1'], evidence: 'از آینده' }],
+  });
+  assert.deepEqual(understanding.movements.map((item) => [item.direction, item.from.kind, item.from.name, item.to.name]), [['out', 'bank', 'آینده', 'نادر سلیمانی']]);
+  assert.deepEqual(plan.components.map((item) => item.kind), ['cash']);
+});
+
+test('سایت A080 منفی: «هنوز ندادیم»، «ماه بعد» و «به <بانک>» حرکتِ بی‌جابه‌جایی را پرداخت نمی‌کنند', () => {
+  for (const text of ['تعمیر دستگاه ۲ میلیون شد از آینده، هنوز ندادیم', 'تعمیر دستگاه ۲ میلیون از آینده ماه بعد میدیم', 'تعمیر دستگاه ۲ میلیون از آینده به ملت']) {
+    const { understanding } = siteCase(text, {
+      event: { kind: 'other', description: '', status: 'future' },
+      amounts: [amount('a1', 2_000_000, '۲ میلیون', { role: 'other', status: 'future' })],
+      movements: [{ id: 'm1', amountRef: 'a1', direction: 'none', from: { kind: 'unknown', name: null }, to: { kind: 'unknown', name: null }, evidence: text }],
+    });
+    assert.notEqual(understanding.movements[0].direction, 'out', text);
+  }
+});
+
+test('سایت A093 و A087: «پرداختِ آینده»ای که فقط از نام بانک آمده، پرداختِ امروز است', () => {
+  const single = 'واس امید نوین صد میلیون از آینده زدیم';
+  const a093 = siteCase(single, {
+    event: { kind: 'other', description: '', status: 'future' },
+    amounts: [amount('a1', 100_000_000, 'صد میلیون', { role: 'future-payment', status: 'future' })],
+    counterparties: [{ id: 'c1', name: 'امید نوین', role: 'other', evidence: 'امید نوین' }],
+    movements: [{ id: 'm1', amountRef: 'a1', direction: 'out', from: { kind: 'us', name: null }, to: { kind: 'counterparty', name: 'امید نوین' }, evidence: single }],
+  });
+  assert.deepEqual(a093.understanding.amounts.map((item) => [item.role, item.status]), [['paid-now', 'done']]);
+  assert.deepEqual(a093.plan.components.map((item) => [item.kind, item.amount]), [['cash', 100_000_000]]);
+  const multi = 'امروز از آینده:\nکرایه کاوه ۵ میلیون\nپست ۲۰۰ هزار تومن\n۱۰۰ میلیون به امید نوین';
+  const lines = [['a1', 5_000_000, 'کرایه کاوه ۵ میلیون', 'کاوه'], ['a2', 200_000, 'پست ۲۰۰ هزار تومن', 'پست'], ['a3', 100_000_000, '۱۰۰ میلیون به امید نوین', 'امید نوین']];
+  const a087 = siteCase(multi, {
+    event: { kind: 'other', description: '', status: 'mixed' },
+    amounts: lines.map(([id, value, evidence]) => amount(id, value, evidence, { role: 'future-payment', status: 'future' })),
+    counterparties: lines.map(([id, , , name]) => ({ id: `c-${id}`, name, role: 'other', evidence: name })),
+    movements: lines.map(([id, , evidence, name]) => ({ id: `m-${id}`, amountRef: id, direction: 'out', from: { kind: 'us', name: null }, to: { kind: 'counterparty', name }, evidence })),
+  });
+  assert.deepEqual(a087.understanding.amounts.map((item) => item.status), ['done', 'done', 'done']);
+  // منفی: «پرداختِ آینده» واقعی.
+  const later = 'صد میلیون از آینده ماه بعد به امید نوین میدیم';
+  const kept = siteCase(later, { amounts: [amount('a1', 100_000_000, 'صد میلیون', { role: 'future-payment', status: 'future' })] }).understanding.amounts[0];
+  assert.deepEqual([kept.role, kept.status], ['future-payment', 'future']);
+});
+
+test('سایت A002: «انتقال» به یک شخص پرداخت است؛ انتقال میان دو حساب ما انتقال می‌ماند', () => {
+  const text = '۱۰۰ میلیون به امید نوین از آینده واریز شد';
+  const { understanding, plan } = siteCase(text, {
+    event: { kind: 'transfer', description: '', status: 'done' },
+    amounts: [amount('a1', 100_000_000, '۱۰۰ میلیون')],
+    counterparties: [{ id: 'c1', name: 'امید نوین', role: 'other', evidence: 'امید نوین' }],
+    movements: [{ id: 'm1', amountRef: 'a1', direction: 'transfer', from: { kind: 'us', name: 'از آینده' }, to: { kind: 'counterparty', name: 'امید نوین' }, evidence: 'به امید نوین از آینده واریز شد' }],
+  });
+  assert.deepEqual(understanding.movements.map((item) => [item.direction, item.from.kind, item.from.name, item.to.name]), [['out', 'bank', 'آینده', 'امید نوین']]);
+  assert.deepEqual(plan.components.map((item) => item.kind), ['cash']);
+  const both = '۱۲۰ میلیون از آینده به صادرات منتقل شد';
+  const transfer = siteCase(both, {
+    event: { kind: 'transfer', description: '', status: 'done' }, amounts: [amount('a1', 120_000_000, '۱۲۰ میلیون')],
+    movements: [{ id: 'm1', amountRef: 'a1', direction: 'transfer', from: { kind: 'bank', name: 'آینده' }, to: { kind: 'bank', name: 'صادرات' }, evidence: both }],
+  });
+  assert.equal(transfer.understanding.movements[0].direction, 'transfer');
+});

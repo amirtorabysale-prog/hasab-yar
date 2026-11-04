@@ -28,7 +28,13 @@ export function resolveUnderstanding(understanding) {
     const candidates = canonical
       ? db.prepare(`SELECT id,name FROM contacts WHERE canonical_name=? OR canonical_name LIKE ? ORDER BY name LIMIT 6`).all(canonical, `%${canonical.split(' ').at(-1)}%`)
       : [];
-    counterparties[party.id] = exact
+    // هم‌نامِ دقیق وقتی طرف حسابِ دیگری همان نامِ کانونی را دارد، یکتا نیست: «زرلیف آریا»
+    // (تکراریِ ساخته‌شده از یک ثبت) و «شرکت محترم زرليف آريا» (اصلی با طلبِ باز). انتخابِ
+    // بی‌صدای اولی دریافت را درآمد کرد و طلب باز ماند (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A007).
+    const sameCanonical = exact && canonical ? db.prepare('SELECT id,name FROM contacts WHERE canonical_name=? ORDER BY created_at,rowid').all(canonical) : [];
+    counterparties[party.id] = sameCanonical.length > 1
+      ? { status: 'similar', contactId: null, name: party.name, candidates: sameCanonical.slice(0, 6), balance: null }
+      : exact
       ? { status: 'exact', contactId: exact.id, name: exact.name, candidates: [exact], balance: counterpartyLedgerBalance(exact) }
       : similar
         ? { status: 'similar', contactId: null, name: party.name, candidates: [similar, ...candidates.filter((item) => item.id !== similar.id)].slice(0, 6), balance: null }

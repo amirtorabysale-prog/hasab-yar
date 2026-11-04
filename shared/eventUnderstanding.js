@@ -1041,6 +1041,17 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
   if (!loanEvent) {
     const bankAfter = (clause, prepositions) => [...clause.matchAll(new RegExp(`(?<![آ-ی])(?:${prepositions})\\s+(?:حساب\\s+|بانک\\s+|کارت\\s+)?([آ-ی]+)(?![آ-ی])`, 'g'))]
       .some((match) => isBank(match[1]));
+    // «کولینگ تاور از طلعت سلیمی ۲ میلیون تعمیر شد از آینده»: مدل جابه‌جایی نگفت و بدهی
+    // ساخته شد (A080). «از <بانک ما>» بی‌نفی و بی‌قیدِ آینده یعنی پولش از همان بانک رفت.
+    for (const movement of movements.filter((item) => item.direction === 'none')) {
+      const clause = normalizePersian(movement.evidence || byId.get(movement.amountRef)?.evidence || '');
+      const masked = clause.replace(AYANDEH_BANK_MENTION_ALL, ' بانک ');
+      if (!clause || !bankAfter(clause, 'از') || bankAfter(clause, 'به|تو|توی') || PAYMENT_NEGATION.test(clause) || NOT_YET.test(masked) || FUTURE_CLAUSE.test(masked) || CONDITION_CLAUSE.test(masked)) continue;
+      const bankWord = [...clause.matchAll(/(?<![آ-ی])از\s+(?:حساب\s+|بانک\s+|کارت\s+)?([آ-ی]+)(?![آ-ی])/g)].map((match) => match[1]).find((word) => isBank(word));
+      const partyName = counterparties.filter((item) => !isBank(item.name)).length === 1 ? counterparties.find((item) => !isBank(item.name)).name : null;
+      Object.assign(movement, { direction: 'out', from: { kind: 'bank', name: bankWord }, to: partyName ? { kind: 'counterparty', name: partyName } : { kind: 'unknown', name: null } });
+      violations.push(`movements.${movement.id}:paid-from-our-bank`);
+    }
     for (const movement of movements.filter((item) => ['in', 'out'].includes(item.direction))) {
       const clause = normalizePersian(clauseOf(byId.get(movement.amountRef)?.evidence) || clauseOf(movement.evidence) || '');
       if (!clause || /(?<![آ-ی])(?:به\s+(?:حساب\s+)?ما|برامون|برای\s+ما)(?![آ-ی])/.test(clause)) continue;
@@ -1100,6 +1111,22 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
       Object.assign(movement, { direction: 'in', from: { kind: 'counterparty', name: movement.from.name } });
       violations.push(`movements.${movement.id}:loan-is-not-a-transfer`);
     }
+    // «۱۰۰ میلیون به امید گستر جونقان از آینده واریز شد»: مدل «انتقال» نوشت و گیرنده
+    // شخص بود (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A002). انتقال فقط میان حساب‌های خودمان است؛
+    // وقتی یک سمت شخص است و سمتِ دیگر حسابِ ما، پرداخت یا دریافت است.
+    if (movement.direction === 'transfer' && !loanEvent) {
+      const bare = (side) => (side?.name || '').replace(/^(?:از|به)\s+/, '');
+      const ourSideOf = (side) => ACCOUNT_SIDES.has(side?.kind) || side?.kind === 'us' || isBank(bare(side));
+      const party = (side) => side?.kind === 'counterparty' && isParty(side);
+      const bankOf = (side) => (isBank(bare(side)) ? { kind: 'bank', name: bare(side) } : ACCOUNT_SIDES.has(side?.kind) ? side : { kind: 'unknown', name: null });
+      if (party(movement.to) && ourSideOf(movement.from) && !party(movement.from)) {
+        Object.assign(movement, { direction: 'out', from: bankOf(movement.from) });
+        violations.push(`movements.${movement.id}:transfer-to-a-party`);
+      } else if (party(movement.from) && ourSideOf(movement.to) && !party(movement.to)) {
+        Object.assign(movement, { direction: 'in', to: bankOf(movement.to) });
+        violations.push(`movements.${movement.id}:transfer-from-a-party`);
+      }
+    }
     if (!['in', 'out'].includes(movement.direction)) continue;
     const cashKey = movement.direction === 'out' ? 'from' : 'to';
     const otherKey = cashKey === 'from' ? 'to' : 'from';
@@ -1117,6 +1144,22 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
     if (!ACCOUNT_SIDES.has(movement[cashKey].kind) && !loanEvent && !isBank(movement[otherKey].name) && namedBanks.length === 1) {
       movement[cashKey] = { kind: 'bank', name: namedBanks[0].name };
       violations.push(`movements.${movement.id}:bank-from-names`);
+    }
+    // «از آینده ۵ میلیون رفت ملت»: مدل ملت را گیرنده نوشت و حسابِ ما را خالی. ملت
+    // حسابِ پرداخت نیست؛ جمله مبدأ را گفته («از آینده»)، پس انتقال میان دو حسابِ ماست
+    // (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A051). بی‌این، پول از ملت می‌رفت و آینده دست نمی‌خورد.
+    if (!ACCOUNT_SIDES.has(movement[cashKey].kind) && !loanEvent && isBank(movement[otherKey].name)) {
+      const said = normalizePersian(clauseOf(movement.evidence) || clauseOf(byId.get(movement.amountRef)?.evidence) || spoken);
+      const other = detectBank(`بانک ${movement[otherKey].name}`)?.bankId;
+      const preposition = movement.direction === 'out' ? 'از' : '(?:به|تو|توی)';
+      const source = [...said.matchAll(new RegExp(`(?<![آ-ی])${preposition}\\s+(?:حساب\\s+|بانک\\s+)?([آ-ی]+)(?![آ-ی])`, 'g'))]
+        .map((match) => match[1]).find((word) => isBank(word) && detectBank(`بانک ${word}`)?.bankId !== other);
+      if (source) {
+        const ours = { kind: 'bank', name: source }, theirs = { kind: 'bank', name: movement[otherKey].name };
+        Object.assign(movement, { direction: 'transfer', ...(movement.direction === 'out' ? { from: ours, to: theirs } : { from: theirs, to: ours }) });
+        violations.push(`movements.${movement.id}:transfer-between-our-banks`);
+        continue;
+      }
     }
     if (!ACCOUNT_SIDES.has(movement[cashKey].kind) && !loanEvent && isBank(movement[otherKey].name)) {
       movement[cashKey] = { kind: 'bank', name: movement[otherKey].name };
@@ -1208,9 +1251,18 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
         Object.assign(amount, { accepted: false, issue: 'bank-name' });
         continue;
       }
-      if (amount.status !== 'future' || STATUS_BY_ROLE[amount.role]) continue;
+      if (amount.status !== 'future') continue;
+      // «واس امید گستر صد میلیون از آینده زدیم»، «امروز از آینده: … ۱۰۰ میلیون به جونقان»:
+      // مدل نقش را «پرداختِ آینده» گذاشت (A093، A087). فقط وقتی هیچ‌جای جمله، با «آینده»ی
+      // بانک پوشیده، آینده نمی‌گوید؛ وگرنه نقشِ اجباری همان می‌ماند.
+      if (STATUS_BY_ROLE[amount.role] && (amount.role !== 'future-payment' || stillFuture(unmask(sentence)))) continue;
       const clause = unmask(clauseOf(amount.evidence) || sentence);
       if (stillFuture(clause)) continue;
+      if (amount.role === 'future-payment') {
+        const flow = movements.find((item) => item.amountRef === amount.id)?.direction;
+        amount.role = flow === 'in' ? 'received-now' : 'paid-now';
+        amount.partOf = null;
+      }
       amount.status = 'done';
       violations.push(`amounts.${amount.id}:ayandeh-is-bank`);
     }
