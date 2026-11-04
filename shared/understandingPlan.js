@@ -32,7 +32,7 @@ import { readServicePeriod } from './periodSpeech.js';
 import { mentionsPropertyDeposit, paymentPurposeFromSpeech, receiptPurposeFromSpeech, saysRefundable } from './moneyPurpose.js';
 import { evidenceKey } from './eventUnderstanding.js';
 import { unitLabel } from './amountUnit.js';
-import { unpaidVatTotal } from './unpaidVatTotal.js';
+import { statedVatTotal, unpaidVatTotal } from './unpaidVatTotal.js';
 
 const SUBJECT_USE_TO_INTENT = Object.freeze({
   resale: 'resale', production: 'production', 'long-term': 'long-term-use', internal: 'current-consumption',
@@ -1133,7 +1133,10 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
     const verb = movement.direction === 'none' ? (type === 'income' ? 'طلب' : 'بدهی') : type === 'income' ? 'دریافت' : 'پرداخت';
     // بدهی و طلبِ باز با «به‌علاوهٔ ۱۰ درصد»: همان جمعی که سازندهٔ رویداد می‌سازد. مبلغِ
     // ردیف خالص می‌ماند و جمع فقط یک‌جا — `transactionEventDecision` — ساخته می‌شود.
-    const vatOnTop = movement.direction === 'none' ? unpaidVatTotal(item.rawText, amount.value) : null;
+    // تفکیکی که جمله با عدد گفته («… با ارزش افزوده میشه ۶۴۲ میلیون») ممکن است در بندِ دیگر باشد؛
+    // فقط وقتی همین مبلغ تنها پولِ جمله است، از کلِ جمله خوانده می‌شود (A013).
+    const onlyMoney = facts.amounts.filter((item) => item.accepted && item.status !== 'context').length === 1;
+    const vatOnTop = movement.direction === 'none' ? (unpaidVatTotal(item.rawText, amount.value) || (onlyMoney ? statedVatTotal(transcript, amount.value) : null)) : null;
     components.push({
       id: amount.id, amountRef: amount.id, kind: movement.direction === 'none' ? 'obligation' : 'cash',
       amount: vatOnTop ? vatOnTop.gross : amount.value, item, text: scope.alone ? null : scope.own,

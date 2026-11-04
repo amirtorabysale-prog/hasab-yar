@@ -47,6 +47,13 @@ const EXCLUSIVE = new RegExp(String.raw`(?:(?:^|\s)(?:به\s*علاوه|بعلا
 // بدون مالیات است. در آزمون استرس همین جمله، فروش ۴۰۰ میلیونی را «مالیات و
 // عوارض» و هزینه کرده بود.
 const EXCLUSIVE_AFTER = new RegExp(String.raw`${VAT_TERM}\s*(?:ش|اش|هم|رو|را)?\s*(?:هم\s*)?(?:جدا|جداگانه|روش|رویش|اضافه\s*(?:شد|شده|کردیم|کردم|میشه|می\s*شه))`);
+// «۱۵۰ میلیون با ۱۰ درصد ارزش افزوده»: «با» و نرخِ گفته‌شده یعنی مبلغ پایه است (تصمیم
+// کاربر پس از آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A014 و A017؛ «با ارزش افزوده»ی بی‌نرخ همچنان
+// شامل است). «با احتساب» و «شامل» با نرخ هم شامل می‌مانند.
+const WITH_STATED_RATE = new RegExp(String.raw`(?:^|\s)با\s*(?:ی\s*)?(?:\d{1,2}(?:\.\d+)?|${Object.keys(RATE_WORDS).join('|')})\s*(?:درصد|%)\s*${VAT_TERM}`);
+// عددِ مالیات یا جمع پس از واژهٔ ارزش افزوده: «ارزش افزوده ۲۸ میلیون و ۷۰۰ جدا»، «با ارزش
+// افزوده ۱۲ و ۱۰۰»، «با ارزش افزوده میشه ۶۴۲ میلیون» (A013، A016، A021). مبلغ گفته‌شده پایه است.
+export const STATED_TAX_OR_GROSS = new RegExp(String.raw`${VAT_TERM}\s*(?:ش|اش|هم|رو|را)?\s*(?:(?:میشه|می\s*شه|میشود|می\s*شود|شد|جمعا|جمعاً|جمعش|کلا|کلاً)\s*)?(?=\d)`);
 const INCLUSIVE = new RegExp(String.raw`(?:^|\s)(?:با\s*احتساب|احتساب|شامل|همراه\s*با|به\s*همراه|با)\s*(?:ی\s*)?${RATE}${VAT_TERM}`);
 // «مالیات ارزش افزوده نگرفته» هم یعنی مالیاتی در کار نیست: فروشنده نگرفته،
 // پس اعتباری هم برای ما نیست و کل مبلغ بهای خرید است.
@@ -97,7 +104,8 @@ export function readVatMention(input) {
 
   // ترتیب مهم است: «بدون احتساب مالیات» با «بدون مالیات» شروع می‌شود ولی
   // معنایش برعکس است — مالیات هست، فقط در مبلغ نیست.
-  if (vatMeant && (EXCLUSIVE.test(text) || EXCLUSIVE_AFTER.test(text))) return { ...base, form: VAT_FORMS.EXCLUSIVE, ratePercent: statedRate(text) };
+  // «ارزش افزوده ۲۰ میلیون دادم» پرداخت به سازمان است؛ دو الگوی تازه فقط در داد و ستد.
+  if (vatMeant && (EXCLUSIVE.test(text) || EXCLUSIVE_AFTER.test(text) || (base.trade && (WITH_STATED_RATE.test(text) || STATED_TAX_OR_GROSS.test(text))))) return { ...base, form: VAT_FORMS.EXCLUSIVE, ratePercent: statedRate(text) };
   if (EXEMPT.test(text)) return { ...base, form: VAT_FORMS.EXEMPT };
   if (vatMeant && INCLUSIVE.test(text)) return { ...base, form: VAT_FORMS.INCLUSIVE, ratePercent: statedRate(text) };
   if (base.explicitVat) return { ...base, form: VAT_FORMS.BARE, ratePercent: statedRate(text) };
@@ -165,4 +173,36 @@ export function splitInclusive(gross, rateBps) {
   const tax = amount - net;
   if (net <= 0 || tax <= 0) return null;
   return { net, tax };
+}
+
+const GROSS_CUE = /^\s*(?:ش|اش|هم|رو|را)?\s*(?:میشه|می\s*شه|میشود|می\s*شود|شد|جمعا|جمعاً|جمعش|کلا|کلاً)/;
+const VAT_WORD = new RegExp(VAT_TERM);
+
+/**
+ * تفکیکی که جمله با عدد گفته — روی متن و عددهای خوانده‌شده (`extractAmounts`)، بی‌پارسر.
+ *
+ * مالیات («۲۸۷ میلیون، ارزش افزوده ۲۸ میلیون و ۷۰۰ جدا»، «۱۲۱ میلیون با ارزش افزوده ۱۲ و
+ * ۱۰۰») یا جمع («۵۸۴ میلیون با ارزش افزوده میشه ۶۴۲ میلیون و ۴۰۰»)؛ خالص همان مبلغِ پیش از
+ * واژهٔ ارزش افزوده است. پارسر عددِ مالیات یا جمع را با همین تابع ردیفِ دوم نمی‌کند و سازندهٔ
+ * رویداد جمع را با آن می‌سازد (آزمون زندهٔ ۱۲ آبان ۱۴۰۵: A013، A016، A021).
+ *
+ * برمی‌گرداند { net, tax, gross, rateBps, statedStart } به واحدِ عددهای جمله، یا null.
+ */
+export function statedVatSplit(read, spans) {
+  const said = String(read || '');
+  if (readVatMention(said).form !== VAT_FORMS.EXCLUSIVE || !STATED_TAX_OR_GROSS.test(said)) return null;
+  const money = (spans || []).filter((span) => !span.bareScale && span.amount > 0);
+  const vat = VAT_WORD.exec(said);
+  if (!vat) return null;
+  const before = money.filter((span) => span.end <= vat.index);
+  const next = money.find((span) => span.start >= vat.index + vat[0].length);
+  if (!before.length || !next) return null;
+  const net = before.at(-1).amount;
+  const gap = said.slice(vat.index + vat[0].length, next.start);
+  // فقط عددی که بی‌فاصلهٔ معنادار پس از واژهٔ ارزش افزوده آمده.
+  if (gap.replace(GROSS_CUE, '').trim().length > 0) return null;
+  const isGross = GROSS_CUE.test(gap) && /میشه|می\s*شه|میشود|می\s*شود|شد|جمع|کل/.test(gap) && next.amount > net;
+  const tax = isGross ? next.amount - net : next.amount;
+  if (!(tax > 0) || tax >= net) return null;
+  return { net, tax, gross: net + tax, rateBps: Math.round(tax * 10_000 / net), statedStart: next.start };
 }

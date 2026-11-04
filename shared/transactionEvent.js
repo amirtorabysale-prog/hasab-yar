@@ -7,7 +7,7 @@ import { factsFromEvent } from './eventFacts.js';
 import { FACT_LABELS } from './factRequirements.js';
 import { purchasePurposeFromSpeech } from './purchasePurpose.js';
 import { judgmentReason, lenderFromSpeech, paymentPurposeFromSpeech, receiptPurposeFromSpeech, saysRefundable } from './moneyPurpose.js';
-import { unpaidVatTotal } from './unpaidVatTotal.js';
+import { statedVatTotal, unpaidVatTotal } from './unpaidVatTotal.js';
 
 /**
  * پل میان ردیف تراکنش و لایهٔ رویداد مالی.
@@ -125,7 +125,9 @@ export function transactionEventDecision(item = {}, { transcript = '', sentence 
   // فاکتور است و همین‌جا — تنها سازندهٔ رویداد برای پیش‌نمایش، فهم و مسیر بی‌AI —
   // ساخته می‌شود. نگهبان ارزش افزوده همین جمع را به خالص و مالیات جدا می‌کند.
   // پولی که جابه‌جا شده جمع نمی‌شود: آنجا مبلغ واقعی را فقط ثبت‌کننده می‌داند.
-  const vatOnTop = kind === UNPAID_KIND[item.type] ? unpaidVatTotal(said, item.amount) : null;
+  // عددِ مالیات یا جمعی که جمله خودش گفته («۲۸۷ میلیون، ارزش افزوده ۲۸ میلیون و ۷۰۰ جدا») برای
+  // پولِ جابه‌جاشده هم جمع است: آن عدد را ثبت‌کننده گفته، حدس نیست (آزمون زندهٔ ۱۲ آبان ۱۴۰۵).
+  const vatOnTop = kind === UNPAID_KIND[item.type] ? unpaidVatTotal(said, item.amount) : statedVatTotal(said, item.amount);
   const event = normalizeFinancialEvent({
     kind,
     ...(settlementDirection ? { settlementDirection, reference: item.contactName || '' } : {}),

@@ -34,6 +34,8 @@ import { mentionsPersonalMoney } from './partnerPaidSpeech.js';
 import { readServicePeriod } from './periodSpeech.js';
 import { CATEGORY_DEFINITIONS, classifyCategory } from './categoryRules.js';
 import { purchasePurposeFromSpeech } from './purchasePurpose.js';
+import { VAT_FORMS, readVatMention } from './vatSpeech.js';
+import { statedVatTotal } from './unpaidVatTotal.js';
 
 export const UNDERSTANDING_VERSION = 'event-understanding/v1';
 
@@ -709,6 +711,23 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
       const verified = segments(amount.evidence).map((part) => verifyExplicitAmount(amount.raw, part, unitHintFor(part, amount.raw))).find(Boolean) || null;
       if (!verified) { amount.issue = amount.raw.value == null ? 'value-missing' : 'not-in-evidence'; continue; }
       Object.assign(amount, { value: verified.value, scaleAmbiguous: verified.scaleAmbiguous, accepted: true, provenance: 'explicit' });
+    }
+  }
+  // مالیاتِ ارزش افزوده و جمعِ فاکتور جزءِ پولیِ جدا نیستند: «۲۸۷ میلیون، ارزش افزوده ۲۸ میلیون و
+  // ۷۰۰ جدا» طلبِ دوم یا درآمدِ دوم ساخت، و مالیاتِ «به اضافه ۱۰ درصد» که مدل ضرب کرد رد شد و
+  // پرسیده شد «دقیقاً چقدر است؟» (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A012 A013 A016). مبلغِ پایه می‌ماند؛
+  // جمع و تفکیک را سازندهٔ رویداد و نگهبان ارزش افزوده از خودِ جمله می‌سازند.
+  const vatInSpeech = readVatMention(text);
+  if ([VAT_FORMS.EXCLUSIVE, VAT_FORMS.INCLUSIVE].includes(vatInSpeech.form) && (vatInSpeech.trade || vatInSpeech.explicitVat)) {
+    const split = statedVatTotal(text);
+    const base = amounts.find((item) => item.accepted && item.role !== 'tax' && (!split || item.value === split.net));
+    for (const amount of amounts) {
+      const isTax = amount.role === 'tax';
+      const isGross = Boolean(split && base && amount !== base && amount.accepted && amount.value === split.gross);
+      if (!isTax && !isGross) continue;
+      // partOf مالیات می‌ماند: یادداشتِ «روی همین فاکتور است» از راهِ آن به پایه می‌رسد.
+      amount.status = 'context';
+      violations.push(`amounts.${amount.id}:vat-${isTax ? 'tax' : 'gross'}-is-context`);
     }
   }
   // «صد میلیون خریدیم، چهل‌شو نقد دادیم»: «چهل» مقیاس ندارد و مقیاسش همان

@@ -4,6 +4,7 @@ import { SETTLEMENT_MATCH, matchOpenDocument } from './settlementMatch.js';
 import { EVENT_KINDS } from './financialEvent.js';
 import { VAT_FORMS, readVatMention, splitInclusive } from './vatSpeech.js';
 import { extractAmounts } from './parser.js';
+import { statedVatTotal } from './unpaidVatTotal.js';
 
 /**
  * نگهبان‌ها — ایست بازرسی پیش از ورود به دفتر.
@@ -233,9 +234,20 @@ function vatSplitGuard(event, facts, { decision, vat, sentence, rewrittenBy }) {
     //
     // فقط وقتی خالصِ این مبلغ همان عددِ گفته‌شده است. رویدادی که از راه دیگری با
     // خودِ ۴۰ ساخته شده، اینجا ۳۶٫۴ + ۳٫۶ تفکیک می‌شد. ریال: عدد گفته به تومان است.
+    // تفکیکی که جمله با عدد گفته («ارزش افزوده ۲۸ میلیون و ۷۰۰ جدا»، «… میشه ۶۴۲ میلیون»):
+    // سازندهٔ رویداد مبلغ را همان جمع کرده، و نرخ از همان عددهاست — پرداخت‌شده یا نشده.
+    // نرخِ گفته‌شده‌ای که در دفتر تعریف نشده، پیش از هر پرسشِ مبلغی: «۱۰۹ میلیون با ۹ درصد» سندی
+    // نمی‌سازد که گزارش مالیاتی دوره با آن بخواند، هر جمعی که گفته شود.
+    // دفترِ نامشمول نرخی ندارد و مالیاتش بهای همان خرید است؛ آنجا این مانع نیست.
+    if (mention.ratePercent > 0 && vat && Array.isArray(vat.ratesBps) && vat.ratesBps.length > 0) {
+      const rate = vatRateFor(mention, vat);
+      if (rate.reason) return check(name, GUARD_VERDICTS.BLOCK, rate.reason, noted);
+    }
+    const stated = statedVatTotal(sentence || facts.evidence || '', event.amount);
+    if (stated && stated.gross === event.amount && !(mention.ratePercent > 0)) mention.ratePercent = stated.rateBps / 100;
     const net = mention.ratePercent > 0 ? splitInclusive(event.amount, Math.round(mention.ratePercent * 100))?.net : null;
-    const grossed = Boolean(unpaid && net) && extractAmounts(sentence || facts.evidence || '').spans
-      .some((span) => span.amount === net || span.amount * 10 === net);
+    const grossed = (stated && stated.gross === event.amount) || (Boolean(unpaid && net) && extractAmounts(sentence || facts.evidence || '').spans
+      .some((span) => span.amount === net || span.amount * 10 === net));
     if (!grossed) {
       // فاکتورِ پرداخت‌نشده پولی جابه‌جا نکرده؛ «پولی که واقعاً جابه‌جا شد» سؤالِ بی‌جواب بود
       // («فاکتور خرید … به‌علاوهٔ ۱۰ درصد ارزش افزوده، پولش هنوز ندادیم» — آزمون صف، ۲۹ مهر ۱۴۰۵).

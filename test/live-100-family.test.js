@@ -523,3 +523,79 @@ test('سایت A040: «کرایه» راننده و وانت حمل است، م�
     ['کرایه وانت ۵ میلیون دادیم', 'تعمیر و نگهداری', 'تعمیر و نگهداری'],
   ]) assert.equal(categoryOf(text, said), expected, `${text} / ${said}`);
 });
+
+// ریشهٔ ۷: ارزش افزوده. شکلِ خروجیِ مدل از سایت (۱۴ آبان ۱۴۰۵)، نام‌ها ساختگی.
+const vatCase = (text, kind, amounts, direction = 'none') => {
+  const { understanding, violations } = validateUnderstanding({
+    ...blank(), event: { kind, description: '', status: 'done' }, amounts,
+    counterparties: [{ id: 'c1', name: 'زرین‌کار', role: kind === 'sale' ? 'customer' : 'supplier', evidence: 'زرین‌کار' }],
+    movements: [{ id: 'm1', amountRef: 'a1', direction, from: { kind: direction === 'in' ? 'counterparty' : 'us', name: direction === 'in' ? 'زرین‌کار' : null }, to: { kind: direction === 'in' ? 'bank' : 'counterparty', name: direction === 'in' ? 'ملت' : 'زرین‌کار' }, evidence: text }],
+  }, { text, now: NOW, ledgerBanks: ['mellat'] });
+  const plan = buildUnderstandingPlan(understanding, { transcript: text, now: NOW, resolution: { counterparties: { c1: { status: 'exact', contactId: 'k1', name: 'زرین‌کار' } }, endpoints: { 'm1.to': { status: 'resolved', accountId: 'b' }, 'm1.from': { status: 'resolved', accountId: 'b' } } } });
+  return { understanding, violations, plan };
+};
+
+test('ریشهٔ ۷: مالیات و جمعِ فاکتور جزءِ پولیِ جدا نیستند و «دقیقاً چقدر؟» پرسیده نمی‌شود', () => {
+  // A012: مدل مالیات را ضرب کرد و رد شد؛ قبلاً «مبلغ ۱۰ درصد ارزش افزوده دقیقاً چقدر است؟».
+  const a012 = vatCase('فاکتور فروش به زرین‌کار ۱۵۰ میلیون تومن به اضافه ۱۰ درصد ارزش افزوده، نسیه', 'sale', [
+    amount('a1', 150_000_000, '۱۵۰ میلیون تومن'),
+    amount('a2', 15_000_000, '۱۰ درصد ارزش افزوده', { role: 'tax', basis: 'computed', partOf: 'a1', computedFrom: { op: 'product', of: ['a1'] } }),
+  ]);
+  assert.ok(!a012.plan.questions.some((item) => /دقیقاً/.test(item.text)), 'پرسشِ مبلغِ مالیات نه');
+  assert.deepEqual(a012.plan.components.map((item) => [item.kind, item.amount]), [['obligation', 165_000_000]]);
+  // A016: مالیاتِ گفته‌شده، طلبِ دوم نمی‌شود.
+  const a016 = vatCase('فاکتور ۱۶۰ صادر شد برای زرین‌کار ۲۸۷ میلیون، ارزش افزوده ۲۸ میلیون و ۷۰۰ جدا', 'sale', [
+    amount('a1', 287_000_000, '۲۸۷ میلیون'), amount('a2', 28_700_000, '۲۸ میلیون و ۷۰۰', { role: 'tax' }),
+  ]);
+  assert.deepEqual(a016.plan.components.map((item) => [item.kind, item.amount]), [['obligation', 315_700_000]]);
+  // A013: جمعِ گفته‌شده («میشه ۶۴۲ میلیون و ۴۰۰») درآمدِ دوم نمی‌شود.
+  const a013 = vatCase('به زرین‌کار ۵۸۴ میلیون مستربچ فروختیم با ارزش افزوده میشه ۶۴۲ میلیون و ۴۰۰، هنوز پول نداده', 'sale', [
+    amount('a1', 584_000_000, '۵۸۴ میلیون'), amount('a2', 642_400_000, '۶۴۲ میلیون و ۴۰۰'), amount('a3', 58_400_000, '۵۸۴ میلیون', { role: 'tax', basis: 'computed' }),
+  ]);
+  assert.deepEqual(a013.understanding.amounts.filter((item) => item.status !== 'context').map((item) => item.value), [584_000_000]);
+  assert.deepEqual(a013.plan.components.map((item) => [item.kind, item.amount]), [['obligation', 642_400_000]]);
+  // A017: «با ۱۰ درصد ارزش افزوده، نسیه» = ۴۰۰ + ۴۰، بی‌اعشار.
+  const a017 = vatCase('از زرین‌کار ۴۰۰ میلیون مواد خریدیم با ۱۰ درصد ارزش افزوده، نسیه', 'purchase', [
+    amount('a1', 400_000_000, '۴۰۰ میلیون'), amount('a2', null, '۱۰ درصد ارزش افزوده', { role: 'tax', partOf: 'a1' }),
+  ]);
+  assert.deepEqual(a017.plan.components.map((item) => [item.kind, item.amount]), [['obligation', 440_000_000]]);
+});
+
+test('ریشهٔ ۷: شکلِ ارزش افزوده در جمله — «با N درصد» پایه است؛ «شامل»، «با احتساب» و «با»ی بی‌نرخ شامل؛ پرداخت به سازمان دست نمی‌خورد', async () => {
+  const { readVatMention, VAT_FORMS } = await import('../shared/vatSpeech.js');
+  for (const [text, form] of [
+    ['خرید کاغذ ۲۲ میلیون با ده درصد ارزش افزوده', VAT_FORMS.EXCLUSIVE],
+    ['فروش ۲۰۹ میلیون با ۱۰ درصد مالیات', VAT_FORMS.EXCLUSIVE],
+    ['فاکتور فروش ۱۵۰ میلیون به اضافه ۱۰ درصد ارزش افزوده', VAT_FORMS.EXCLUSIVE],
+    ['۲۸۷ میلیون فاکتور زدیم، ارزش افزوده ۲۸ میلیون و ۷۰۰ جدا', VAT_FORMS.EXCLUSIVE],
+    ['۱۲۱ میلیون جنس فرستاد با ارزش افزوده ۱۲ و ۱۰۰', VAT_FORMS.EXCLUSIVE],
+    ['۵۸۴ میلیون فروختیم با ارزش افزوده میشه ۶۴۲ میلیون و ۴۰۰', VAT_FORMS.EXCLUSIVE],
+    ['خرید کاغذ ۲۲ میلیون شامل ۱۰ درصد مالیات', VAT_FORMS.INCLUSIVE],
+    ['خرید کاغذ ۲۲ میلیون با احتساب ۱۰ درصد مالیات', VAT_FORMS.INCLUSIVE],
+    ['۱۱۰ میلیون فروختم با ارزش افزوده', VAT_FORMS.INCLUSIVE],
+    ['ارزش افزوده ۲۰ میلیون دادم', VAT_FORMS.BARE],
+    ['ارزش افزوده فصل تابستون ۱۴۲ میلیون به سازمان از ملت پرداخت شد', VAT_FORMS.BARE],
+    ['حقوق پرسنل رو با مالیات ۱۰۰ میلیون دادم', VAT_FORMS.NONE],
+  ]) assert.equal(readVatMention(text).form, form, text);
+});
+
+test('ریشهٔ ۷: عددِ مالیات یا جمعِ گفته‌شده، تومان یا ریال؛ عددِ دور یا ناسازگار نه', async () => {
+  const { statedVatTotal } = await import('../shared/unpaidVatTotal.js');
+  assert.deepEqual(statedVatTotal('۲۸۷ میلیون فاکتور زدیم، ارزش افزوده ۲۸ میلیون و ۷۰۰ جدا'), { net: 287_000_000, tax: 28_700_000, gross: 315_700_000, rateBps: 1000 });
+  assert.deepEqual(statedVatTotal('۵۸۴ میلیون فروختیم با ارزش افزوده میشه ۶۴۲ میلیون و ۴۰۰', 5_840_000_000), { net: 5_840_000_000, tax: 584_000_000, gross: 6_424_000_000, rateBps: 1000 });
+  assert.equal(statedVatTotal('۱۲۱ میلیون جنس فرستاد با ارزش افزوده ۱۲ و ۱۰۰', 1_331_000_000).gross, 1_331_000_000, 'ریال، با جمع');
+  assert.equal(statedVatTotal('فروش ۱۵۰ میلیون به اضافه ۱۰ درصد ارزش افزوده'), null, 'نرخِ تنها اینجا نیست');
+  assert.equal(statedVatTotal('فروش ۱۵۰ میلیون با ارزش افزوده، ۳ کارتن هم ۲۰ میلیون'), null, 'عددِ دور');
+  assert.equal(statedVatTotal('فروش ۱۵۰ میلیون با ارزش افزوده ۲۰۰ میلیون'), null, 'مالیاتِ بزرگ‌تر از پایه');
+  assert.equal(statedVatTotal('۲۸۷ میلیون، ارزش افزوده ۲۸ میلیون و ۷۰۰ جدا', 999), null, 'مبلغِ دیگر');
+});
+
+test('ریشهٔ ۷: مسیر بی‌AI — مالیات یا جمعِ گفته‌شده ردیفِ دوم نیست', async () => {
+  const { parseFinancialText } = await import('../shared/parser.js');
+  for (const [text, amounts] of [
+    ['خرید پودر از نوین ۱۲۱ میلیون با ارزش افزوده ۱۲ و ۱۰۰ نقد دادیم', [121_000_000]],
+    ['فروش به نوین ۵۸۴ میلیون با ارزش افزوده میشه ۶۴۲ میلیون و ۴۰۰ نقد گرفتیم', [584_000_000]],
+    // منفی: دو قلمِ جدا همچنان دو ردیف‌اند.
+    ['۲۰ میلیون کرایه دادیم و ۵ میلیون قبض برق', [20_000_000, 5_000_000]],
+  ]) assert.deepEqual(parseFinancialText(text, { source: 'text', now: NOW }).transactions.map((item) => item.amount), amounts, text);
+});

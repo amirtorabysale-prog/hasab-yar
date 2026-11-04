@@ -9,7 +9,7 @@ import { periodYearSpans, readServicePeriod } from './periodSpeech.js';
 import { readUnpaidSignal } from './accrualSpeech.js';
 import { EVENT_NATURES, natureNeedsAccountant, readEventNature } from './eventNature.js';
 import { counterpartyMoneyDirection, extractContactCandidate } from './counterpartySpeech.js';
-import { withoutVatQualifiers } from './vatSpeech.js';
+import { statedVatSplit, withoutVatQualifiers } from './vatSpeech.js';
 import { TIME_BOUND_SERVICE_CATEGORIES } from './economicFamily.js';
 import { CONTRACT_REFUND_REASON, contractRefundDirection, readContractRefund } from './refundSpeech.js';
 import { readPettyCash } from './pettyCashSpeech.js';
@@ -1384,7 +1384,10 @@ export function parseFinancialText(rawInput, { learnings = [], averages = {}, so
   // پرداخت ۱۲ میلیونی است و «ماهیانه ۱ میلیون» فقط می‌گوید هر ماه چقدرش هزینه
   // می‌شود. بدون این، ۱۳ میلیون از حساب کم می‌شد (گزارش کاربر، ۱۸ مهر ۱۴۰۵).
   // فقط وقتی کنارش مبلغ دیگری هست؛ «حقوق ماهیانه ۱۰ میلیون دادیم» خودش پرداخت است.
-  const spans = withUnitPriceTotals(text, withoutRateAmounts(text, extracted.spans));
+  // عددِ مالیات یا جمعی که پس از «ارزش افزوده» گفته شده ردیفِ دوم نیست: «۲۸۷ میلیون، ارزش افزوده
+  // ۲۸ میلیون و ۷۰۰ جدا» یک فاکتور است، نه دو هزینه (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A013 A016 A021).
+  const statedVat = statedVatSplit(text, extracted.spans);
+  const spans = withUnitPriceTotals(text, withoutRateAmounts(text, extracted.spans.filter((span) => span.start !== statedVat?.statedStart)));
   // نام طرف حساب از همان جمله برداشته می‌شود، حتی وقتی جمله «طلب و بدهی»
   // نیست. «۹۳ میلیون تومان به شرکت آراد گستر آسیا پرداخت شد» تا امروز یک
   // هزینهٔ ساده ثبت می‌شد و نام شرکت دور ریخته می‌شد — شرکتی که کارت حساب
