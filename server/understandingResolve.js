@@ -60,6 +60,10 @@ export function resolveUnderstanding(understanding) {
         : containing.length
           ? { status: 'similar', contactId: null, name: party.name, candidates: containing, balance: null }
           : { status: 'new', contactId: null, name: party.name, candidates, balance: null };
+    // ماندهٔ خالصِ نامزدِ اول، هر جهت: ماندهٔ بستانکارِ حسابِ طلبِ یک مشتری سندِ باز نمی‌سازد
+    // (`ledgerSideBalances` فقط سمتِ مثبت را می‌شمارد) ولی همان طرف حساب است و پرسیده می‌شود (A010).
+    const entry = counterparties[party.id];
+    if (entry.status === 'similar' && entry.candidates?.[0]) entry.candidateBalance = Number(counterpartyLedgerBalance(entry.candidates[0]) || 0);
   }
 
   const endpoints = {};

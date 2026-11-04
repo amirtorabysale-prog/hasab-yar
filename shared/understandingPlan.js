@@ -776,7 +776,7 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
       ? (resolution.documents?.[similarCandidate.id] || []).filter((document) => document.remaining > 0) : [];
     // هر جهت: «از نگین رز سپاهان ۲۹۱ میلیون گرفتیم» با مانده‌ای بستانکار، بی‌پرسش درآمدِ بی‌طرف‌حساب
     // می‌شد (A010). اینکه دریافت درآمد است یا پیش‌دریافت، حدس زده نمی‌شود؛ فقط طرف حساب پرسیده می‌شود.
-    if (similarOpen.length && !funder && !settleChoice) {
+    if ((similarOpen.length || (similarCandidate && Number(resolved?.candidateBalance || 0) !== 0)) && !funder && !settleChoice) {
       question({
         id: `counterparties.${counterparty.id}`, kind: 'information', picker: 'contact',
         text: `«${counterparty.name}» همان «${similarCandidate.name}» است؟`,

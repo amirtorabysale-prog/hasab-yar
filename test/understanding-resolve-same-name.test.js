@@ -75,3 +75,8 @@ test('نام کوتاه: چند نامزد، مانده‌دار اول؛ واژ
   const bank = resolveUnderstanding({ counterparties: [{ id: 'c1', name: 'ملت', role: 'bank' }], movements: [] }).counterparties.c1;
   assert.equal(bank.status, 'new', 'بانکِ ما با «فروشگاه ملت» جور نمی‌شود');
 });
+
+test('نامزدِ «شبیه» ماندهٔ خالصِ دفترش را همراه دارد', () => {
+  assert.equal(resolve('نگار رز').candidateBalance, 5_000_000);
+  assert.equal(resolve('ماهان').candidateBalance, 0);
+});

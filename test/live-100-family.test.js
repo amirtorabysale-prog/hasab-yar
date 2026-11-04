@@ -447,3 +447,20 @@ test('سایت A010: دریافت از طرفِ «شبیه» با ماندهٔ �
     assert.ok(!settled.questions.some((item) => /همان «/.test(item.text || '')), `${kind}: بی‌مانده`);
   }
 });
+
+test('سایت A010: نامزدِ «شبیه» با ماندهٔ خالص (حتی بستانکار) بی‌سندِ باز هم پرسیده می‌شود؛ ماندهٔ صفر نه', () => {
+  const text = 'از نگار رز ۲۹۱ میلیون و ۴۰۰ گرفتیم آینده';
+  const { understanding } = validateUnderstanding({
+    ...blank(), event: { kind: 'sale', description: '', status: 'done' },
+    amounts: [amount('a1', 291_400_000, '۲۹۱ میلیون و ۴۰۰', { role: 'received-now' })],
+    counterparties: [{ id: 'c1', name: 'نگار رز', role: 'customer', evidence: 'از نگار رز' }],
+    movements: [{ id: 'm1', amountRef: 'a1', direction: 'in', from: { kind: 'counterparty', name: 'نگار رز' }, to: { kind: 'bank', name: 'آینده' }, evidence: text }],
+  }, { text, now: NOW, ledgerBanks: ['ayandeh'] });
+  const plan = (candidateBalance) => buildUnderstandingPlan(understanding, { transcript: text, now: NOW, resolution: {
+    counterparties: { c1: { status: 'similar', contactId: null, name: 'نگار رز', candidates: [{ id: 'k-negar', name: 'شرکت محترم صنایع نساجی نگار رز' }], candidateBalance } },
+    endpoints: { 'm1.to': { status: 'resolved', accountId: 'b' } }, documents: { 'k-negar': [] },
+  } });
+  assert.match(plan(-296_969_999).questions.find((item) => item.id === 'counterparties.c1')?.text || '', /همان/);
+  assert.match(plan(5_000_000).questions.find((item) => item.id === 'counterparties.c1')?.text || '', /همان/);
+  assert.ok(!plan(0).questions.some((item) => /همان «/.test(item.text || '')));
+});
