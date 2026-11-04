@@ -717,6 +717,9 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
   // ۷۰۰ جدا» طلبِ دوم یا درآمدِ دوم ساخت، و مالیاتِ «به اضافه ۱۰ درصد» که مدل ضرب کرد رد شد و
   // پرسیده شد «دقیقاً چقدر است؟» (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A012 A013 A016). مبلغِ پایه می‌ماند؛
   // جمع و تفکیک را سازندهٔ رویداد و نگهبان ارزش افزوده از خودِ جمله می‌سازند.
+  // جمع یا مالیاتِ زمینه‌شده → خالصِ همان تفکیک: نفیِ «هنوز پول نداده» که مدل به جمع وصل کرد، دربارهٔ
+  // همان فاکتور است و باید روی خالص بنشیند، نه جمعِ زمینه را دوباره پول کند (A013 روی سایت).
+  const vatBaseOf = new Map();
   const vatInSpeech = readVatMention(text);
   if ([VAT_FORMS.EXCLUSIVE, VAT_FORMS.INCLUSIVE].includes(vatInSpeech.form) && (vatInSpeech.trade || vatInSpeech.explicitVat)) {
     const split = statedVatTotal(text);
@@ -727,6 +730,7 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
       if (!isTax && !isGross) continue;
       // partOf مالیات می‌ماند: یادداشتِ «روی همین فاکتور است» از راهِ آن به پایه می‌رسد.
       amount.status = 'context';
+      if (base) vatBaseOf.set(amount.id, base);
       violations.push(`amounts.${amount.id}:vat-${isTax ? 'tax' : 'gross'}-is-context`);
     }
   }
@@ -1372,7 +1376,7 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
   for (const condition of conditions.filter((item) => item.kind === 'negation')) {
     for (const ref of condition.affects) {
       // نفیِ «پرداخت آینده»ای که جزء یک کل است، دربارهٔ همان کل است.
-      const target = byId.get(ref)?.role === 'future-payment' && byId.get(ref)?.partOf ? byId.get(byId.get(ref).partOf) : byId.get(ref);
+      const target = vatBaseOf.get(ref) || (byId.get(ref)?.role === 'future-payment' && byId.get(ref)?.partOf ? byId.get(byId.get(ref).partOf) : byId.get(ref));
       if (!accrues || !target?.accepted || becameObligation.has(target.id)) continue;
       const own = movements.filter((item) => item.amountRef === target.id || item.amountRef === ref);
       // جهت از نوع رویداد: مدل در «هنوز پولی نگرفتیم» جابه‌جایی را «خروج» نوشت.

@@ -622,3 +622,22 @@ test('ریشهٔ ۷ (سایت): فروشِ نسیهٔ انجام‌شده تار
     'قراره ۵۸۴ میلیون به زرین‌کار بفروشیم',
   ]) assert.equal(deliveryOf(text), null, text);
 });
+
+test('ریشهٔ ۷ (سایت A013): نفیِ «هنوز پول نداده» روی جمع، به خالص می‌نشیند و مالیات جدا می‌شود', () => {
+  const text = 'به زرین‌کار ۵۸۴ میلیون مستربچ فروختیم با ارزش افزوده میشه ۶۴۲ میلیون و ۴۰۰، هنوز پول نداده';
+  const { understanding } = validateUnderstanding({
+    ...blank(), event: { kind: 'sale', description: '', status: 'future' },
+    amounts: [
+      amount('a1', 584_000_000, '۵۸۴ میلیون', { status: 'future' }),
+      amount('a2', 642_400_000, '۶۴۲ میلیون و ۴۰۰', { status: 'future' }),
+      amount('a3', 58_400_000, 'با ارزش افزوده میشه ۶۴۲ میلیون و ۴۰۰', { role: 'tax', status: 'future', partOf: 'a2' }),
+    ],
+    counterparties: [{ id: 'c1', name: 'زرین‌کار', role: 'customer', evidence: 'زرین‌کار' }],
+    subject: { what: 'مستربچ', kind: 'goods', use: 'unknown', delivered: 'unknown', usefulLifeMonths: null, evidence: 'مستربچ' },
+    conditions: [{ kind: 'negation', text: 'هنوز پول نداده', affects: ['a2'], evidence: 'هنوز پول نداده' }],
+  }, { text, now: NOW });
+  assert.deepEqual(understanding.amounts.map((item) => [item.id, item.status]), [['a1', 'done'], ['a2', 'context'], ['a3', 'context']]);
+  const plan = buildUnderstandingPlan(understanding, { transcript: text, now: NOW, resolution: { counterparties: { c1: { status: 'exact', contactId: 'k1', name: 'زرین‌کار' } } } });
+  assert.deepEqual(plan.components.map((item) => [item.kind, item.amount, item.text]), [['obligation', 642_400_000, null]]);
+  assert.match(plan.components[0].label, /۵۸۴٬۰۰۰٬۰۰۰ \+ ۵۸٬۴۰۰٬۰۰۰ ارزش افزوده/);
+});
