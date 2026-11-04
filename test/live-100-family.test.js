@@ -200,3 +200,30 @@ test('ریشهٔ ۴: نقشهٔ سند از جهتِ درست‌شده پیرو�
     assert.deepEqual(result.components.map((item) => item.item.type), [type], text);
   }
 });
+
+test('«تحلیل کن»: شناسهٔ بانک یا شخص به حساب دفتر کلِ همان منبع می‌رسد؛ سرفصل در خانهٔ اشتباه جابه‌جا می‌شود؛ ناپیدا می‌گوید کدام', async () => {
+  const { catalogResolver, parseReviewProposal } = await import('../server/accountingReviewAi.js');
+  // [id, code, name, type, normalSide, sourceKind, sourceKey, chartAccountId]
+  const ledger = catalogResolver([
+    ['L-bank', '1010101', 'بانک اينده', 'asset', 'debit', 'account', 'acc-ayandeh', 'C-bank'],
+    ['L-recv', '1030001', 'طلب زرین‌کار', 'asset', 'debit', 'contact', 'k-zarin', 'C-recv'],
+    ['L-pay', '3010001', 'بدهی زرین‌کار', 'liability', 'credit', 'contact', 'k-zarin', 'C-pay'],
+    ['L-single', '3010002', 'بدهی کاوه', 'liability', 'credit', 'contact', 'k-kaveh', 'C-pay'],
+  ], { sourceKeyIndex: 6 });
+  const chart = catalogResolver([['C-bank', '10101', 'بانک‌ها'], ['C-income', '61001', 'درآمد خدمات']]);
+  assert.equal(ledger('acc-ayandeh'), 'L-bank');
+  assert.equal(ledger('k-kaveh'), 'L-single');
+  assert.equal(ledger('k-zarin'), null, 'شخص با دو حساب: حدس نه');
+  const parse = (lines) => parseReviewProposal(JSON.stringify({ summary: '', explanation: '', questions: [], lines }), 5_000_000, ledger, chart);
+  const moved = parse([
+    { role: 'cash', key: null, accountId: 'acc-ayandeh', chartAccountId: null, debit: 5_000_000, credit: 0 },
+    { role: 'income-category', key: null, accountId: 'C-income', chartAccountId: null, debit: 0, credit: 5_000_000 },
+  ]).lines;
+  assert.equal(moved[0].accountId, 'L-bank');
+  assert.equal(moved[1].chartAccountId, 'C-income');
+  assert.equal(moved[1].accountId, undefined);
+  assert.throws(() => parse([
+    { role: 'cash', key: null, accountId: 'k-zarin', chartAccountId: null, debit: 5_000_000, credit: 0 },
+    { role: 'income-category', key: null, accountId: null, chartAccountId: 'C-income', debit: 0, credit: 5_000_000 },
+  ]), (error) => error.code === 'AI_PLAN_INVALID' && /accountId: k-zarin/.test(error.message));
+});

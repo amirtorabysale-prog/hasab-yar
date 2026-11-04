@@ -59,7 +59,7 @@ export function ensureReviewAiSchema(database) {
  * یا نامش را به‌جای شناسه می‌نویسد؛ کل پیشنهاد با «نقش حساب معتبر نیست» رد می‌شد.
  * فقط تطبیقِ یکتا: شناسه، سپس کد، سپس نام دقیق. چندتایی یا ناپیدا یعنی رد، نه حدس.
  */
-export function catalogResolver(rows = []) {
+export function catalogResolver(rows = [], { sourceKeyIndex = null } = {}) {
   const ids = new Set(rows.map((row) => String(row[0])));
   const unique = (index, clean) => {
     const map = new Map();
@@ -68,7 +68,10 @@ export function catalogResolver(rows = []) {
   };
   const byCode = unique(1, (value) => normalizePersian(String(value ?? '')).replace(/[\s\-/.]/g, ''));
   const byName = unique(2, (value) => normalizePersian(String(value ?? '')).replace(/\s+/g, ' ').trim());
-  const resolver = (value) => (value == null || value === '' ? null : ids.has(String(value)) ? String(value) : byCode(value) || byName(value));
+  // شناسهٔ حساب عملیاتی (بانک، صندوق) یا شخص که در همان دستور آمده: حساب دفتر کلی که
+  // منبعش همان است، فقط وقتی یکی است (شخص با طلب و بدهی دو حساب دارد و رد می‌شود).
+  const bySource = sourceKeyIndex == null ? () => null : unique(sourceKeyIndex, (value) => (typeof value === 'string' ? value.trim() : ''));
+  const resolver = (value) => (value == null || value === '' ? null : ids.has(String(value)) ? String(value) : byCode(value) || byName(value) || bySource(value));
   resolver.has = (value) => Boolean(resolver(value));
   return resolver;
 }
@@ -80,8 +83,14 @@ function parseProposal(raw, amount, accountCatalog = new Set(), chartCatalog = n
   const lines = candidate.lines;
   if (!Array.isArray(lines) || (lines.length !== 0 && (lines.length < 2 || lines.length > 6))) throw fail('پیشنهاد AI نقشهٔ سند معتبر ندارد.', 'AI_PLAN_INVALID', 502);
   const safeLines = lines.map(({ role, key, debit, credit, accountId: saidAccount, chartAccountId: saidChart }) => {
-    const accountId = saidAccount ? resolveAccount(saidAccount) : null, chartAccountId = saidChart ? resolveChart(saidChart) : null;
-    if ((saidAccount && !accountId) || (saidChart && !chartAccountId) || !roles.has(role) || (key != null && (typeof key !== 'string' || key.length > 120))) throw fail('نقش حساب در پیشنهاد AI معتبر نیست.', 'AI_PLAN_INVALID', 502);
+    // شناسهٔ سرفصل در خانهٔ حساب دفتر کل یا برعکس: همان حساب است، در خانهٔ درست.
+    let accountId = saidAccount ? resolveAccount(saidAccount) : null, chartAccountId = saidChart ? resolveChart(saidChart) : null;
+    let accountOk = !saidAccount || accountId, chartOk = !saidChart || chartAccountId;
+    if (!accountOk && !chartAccountId && resolveChart(saidAccount)) { chartAccountId = resolveChart(saidAccount); accountOk = true; chartOk = true; }
+    if (!chartOk && !accountId && resolveAccount(saidChart)) { accountId = resolveAccount(saidChart); chartOk = true; accountOk = true; }
+    if (!roles.has(role) || (key != null && (typeof key !== 'string' || key.length > 120))) throw fail('نقش حساب در پیشنهاد AI معتبر نیست.', 'AI_PLAN_INVALID', 502);
+    // کدام خانه و چه مقداری: بی‌این، خطای سایت هیچ ردی از علت نداشت.
+    if (!accountOk || !chartOk) throw fail(`حسابی که AI در پیشنهاد نوشت در فهرست حساب‌های این دفتر نیست (${!accountOk ? `accountId: ${String(saidAccount).slice(0, 60)}` : `chartAccountId: ${String(saidChart).slice(0, 60)}`}).`, 'AI_PLAN_INVALID', 502);
     if (![debit, credit].every((n) => Number.isSafeInteger(n) && n >= 0) || (debit > 0) === (credit > 0)) throw fail('مبلغ سطر پیشنهاد AI معتبر نیست.', 'AI_PLAN_INVALID', 502);
     return { role, key: key || null, debit, credit, ...(accountId ? {accountId} : {}), ...(chartAccountId ? {chartAccountId} : {}) };
   });
@@ -225,7 +234,7 @@ ${event.amountReferenceOnly ? `بزرگ‌ترین مبلغ گفته‌شده ${
       : body.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('') || '';
     if (openai && body.status !== 'completed') throw fail('پاسخ AI کامل نشد؛ بودجهٔ خروجی یا وضعیت سرویس را بررسی کن. هیچ سندی ساخته نشد.', 'AI_OUTPUT_INCOMPLETE', 502);
     try {
-      proposal = parseProposal(content, row.amount,catalogResolver(catalog.ledger),catalogResolver(catalog.chart));
+      proposal = parseProposal(content, row.amount,catalogResolver(catalog.ledger,{sourceKeyIndex:6}),catalogResolver(catalog.chart));
     } catch(error) {
       if(error.code==='AI_PLAN_INVALID') throw error;
       throw fail('پیشنهاد AI ساختار سند قابل اعتمادی نداشت؛ مورد در صف باقی ماند.', 'AI_PLAN_INVALID', 502);
@@ -323,3 +332,4 @@ export async function proposeReview(database,eventId,options={}) {
   requests.set(key,promise);
   try {return await promise;} finally {if(requests.get(key)===promise) requests.delete(key);}
 }
+export { parseProposal as parseReviewProposal };
