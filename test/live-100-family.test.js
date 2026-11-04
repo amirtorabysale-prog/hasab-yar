@@ -338,7 +338,7 @@ test('ریشهٔ ۶: «۳۰۰ تومن» با رقم — خوانش ۳۰۰ هز�
   assert.equal(validateUnderstanding({ ...blank(), amounts: [amount('a1', 300_000, '۳۰۰ هزار تومن')] }, { text: 'کرایه ۳۰۰ هزار تومن دادیم', now: NOW }).understanding.amounts[0].scaleAmbiguous, false);
 });
 
-// دور دوم روی سایت (۱۴ آبان ۱۴۰۵): خروجی ذخیره‌شدهٔ مدل، عیناً، با نام‌های ساختگی.
+// دور دوم روی سایت (۱۳ آبان ۱۴۰۵): خروجی ذخیره‌شدهٔ مدل، عیناً، با نام‌های ساختگی.
 const siteCase = (text, raw) => {
   const { understanding, violations } = validateUnderstanding({ ...blank(), ...raw }, { text, now: NOW, ledgerBanks: ['ayandeh', 'mellat', 'saderat'] });
   const counterparties = Object.fromEntries(understanding.counterparties.map((item, index) => [item.id, { status: 'exact', contactId: `k${index}`, name: item.name }]));
@@ -524,7 +524,7 @@ test('سایت A040: «کرایه» راننده و وانت حمل است، م�
   ]) assert.equal(categoryOf(text, said), expected, `${text} / ${said}`);
 });
 
-// ریشهٔ ۷: ارزش افزوده. شکلِ خروجیِ مدل از سایت (۱۴ آبان ۱۴۰۵)، نام‌ها ساختگی.
+// ریشهٔ ۷: ارزش افزوده. شکلِ خروجیِ مدل از سایت (۱۳ آبان ۱۴۰۵)، نام‌ها ساختگی.
 const vatCase = (text, kind, amounts, direction = 'none') => {
   const { understanding, violations } = validateUnderstanding({
     ...blank(), event: { kind, description: '', status: 'done' }, amounts,

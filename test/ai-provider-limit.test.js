@@ -5,7 +5,7 @@ import { classifyProviderLimit, providerLimitMessage, readProviderErrorBody } fr
 import { ensureReviewAiSchema, proposeReview } from '../server/accountingReviewAi.js';
 
 /**
- * ۴۲۹ سرویس AI: اعتبارِ تمام‌شده جدا از محدودیتِ موقت (۱۴ آبان ۱۴۰۵: مانده ‎-$0.32 بود و
+ * ۴۲۹ سرویس AI: اعتبارِ تمام‌شده جدا از محدودیتِ موقت (۱۳ آبان ۱۴۰۵: مانده ‎-$0.32 بود و
  * پیام فقط «اعتبار یا سهمیه محدود شده» می‌گفت). بدنه‌ها شکلِ واقعی OpenAI و Gemini‌اند.
  */
 const response = (body, headers = {}) => ({
