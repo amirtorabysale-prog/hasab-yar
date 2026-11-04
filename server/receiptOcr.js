@@ -1,4 +1,5 @@
 import { currentAmountUnit, tomanToLedger } from '../shared/amountUnit.js';
+import { classifyProviderLimit } from './aiProviderLimit.js';
 
 const SUPPORTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const DEFAULT_MODEL = 'gpt-5.4-mini';
@@ -125,7 +126,7 @@ export async function extractReceiptData({ buffer, mimeType, note = '', categori
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
     console.error('Receipt OCR failed', { status: response.status, code: body?.error?.code, type: body?.error?.type });
-    if (response.status === 429) throw receiptError('OCR رسید موقتاً محدود یا بدون اعتبار است؛ رسید ذخیره و برای بازبینی دستی آماده شد.', 'RECEIPT_OCR_QUOTA', 503);
+    if (response.status === 429) throw receiptError(`${classifyProviderLimit(response, body).billing ? 'اعتبار OCR رسید (OpenAI) تمام شده است' : 'OCR رسید موقتاً محدود شده است'}؛ رسید ذخیره و برای بازبینی دستی آماده شد.`, 'RECEIPT_OCR_QUOTA', 503);
     if ([401, 403].includes(response.status)) throw receiptError('کلید OCR معتبر نیست؛ رسید ذخیره و برای بازبینی دستی آماده شد.', 'RECEIPT_OCR_AUTH', 503);
     throw receiptError('OCR پاسخ قابل استفاده نداد؛ رسید برای بازبینی دستی آماده شد.', 'RECEIPT_OCR_PROVIDER', 502);
   }

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { classifyProviderLimit, providerLimitMessage } from './aiProviderLimit.js';
 import { UNDERSTANDING_VERSION, understandingSchema, validateUnderstanding } from '../shared/eventUnderstanding.js';
 import { normalizePersian } from '../shared/normalize.js';
 import { currentAmountUnit, tomanToLedger } from '../shared/amountUnit.js';
@@ -135,7 +136,11 @@ async function callModel({ provider, model, apiKey }, text, rereadAnswers, { fet
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
     if ([401, 403].includes(response.status)) throw fail('کلید سرویس AI معتبر نیست یا مجوز مدل را ندارد.', 'UNDERSTANDING_AUTH');
-    if (response.status === 429) throw fail('سهمیهٔ سرویس AI موقتاً تمام شده؛ کمی بعد دوباره تلاش کن.', 'UNDERSTANDING_QUOTA');
+    if (response.status === 429) {
+      const limit = classifyProviderLimit(response, body);
+      console.error('Understanding rate limited', { provider, ...limit.upstream });
+      throw Object.assign(fail(providerLimitMessage(limit, provider === 'openai' ? 'openai' : 'gemini'), 'UNDERSTANDING_QUOTA'), { billing: limit.billing });
+    }
     throw fail('سرویس AI پاسخ قابل استفاده نداد؛ پرونده نگه داشته شد.', 'UNDERSTANDING_UNAVAILABLE');
   }
   if (provider === 'openai' && body.status && body.status !== 'completed') throw fail('پاسخ AI کامل نشد؛ هیچ سندی ساخته نشد.', 'UNDERSTANDING_INCOMPLETE', 502);

@@ -19,6 +19,7 @@ import { normalizePersian } from '../shared/normalize.js';
 import { availableReviewedBalance } from './reviewCashBasis.js';
 import { withLedgerFacts } from './roleResolver.js';
 import { currentAmountUnit } from '../shared/amountUnit.js';
+import { classifyProviderLimit, providerLimitMessage, readProviderErrorBody } from './aiProviderLimit.js';
 
 const roles = new Set([...Object.values(ROLES),'inventory-asset']);
 // Responses Structured Outputs constrains syntax; posting guards still decide
@@ -233,7 +234,11 @@ ${event.amountReferenceOnly ? `بزرگ‌ترین مبلغ گفته‌شده ${
     } catch { throw fail('ارتباط با سرویس AI برقرار نشد یا مهلت پاسخ تمام شد؛ دوباره تلاش کن.', 'AI_UNAVAILABLE', 503); }
     if (!response.ok) {
       if ([401, 403].includes(response.status)) throw fail('کلید سرویس AI معتبر نیست یا مجوز مدل تحلیل را ندارد.', 'AI_AUTH', 503);
-      if (response.status === 429) throw fail('اعتبار یا سهمیهٔ سرویس AI محدود شده است؛ اعتبار API را بررسی کن.', 'AI_QUOTA', 503);
+      if (response.status === 429) {
+        const limit = classifyProviderLimit(response, await readProviderErrorBody(response));
+        console.error('AI review rate limited', { provider: openai ? 'openai' : 'gemini', model, ...limit.upstream });
+        throw Object.assign(fail(providerLimitMessage(limit, openai ? 'openai' : 'gemini'), 'AI_QUOTA', 503), { billing: limit.billing });
+      }
       if (response.status === 404) throw fail('مدل تحلیل AI در دسترس نیست؛ تنظیم مدل بررسی شود.', 'AI_MODEL', 503);
       throw fail('سرویس AI پاسخ قابل استفاده نداد؛ مورد در صف باقی ماند.', 'AI_UNAVAILABLE', 503);
     }
