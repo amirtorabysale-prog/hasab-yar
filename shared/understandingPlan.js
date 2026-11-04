@@ -730,7 +730,23 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
       continue;
     }
 
-    const counterparty = counterpartyFor(facts, movement, amount);
+    let counterparty = counterpartyFor(facts, movement, amount);
+    // بدهی یا طلبِ پرداخت‌نشده با چند نام و بی‌نشانه: «حمل بار از پلی اکریل به کارخونه، مهرداد
+    // ایرجی ۵ میلیون، هنوز ندادیم» بدهی را بی‌طرف حساب می‌ساخت (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A042).
+    // پول جابه‌جا نشده و تسویه‌اش با همان شخص است؛ حدس زده نمی‌شود، پرسیده می‌شود.
+    if (!counterparty && movement.direction === 'none') {
+      const names = facts.counterparties.filter((item) => !bankName(item.name) && item.role !== 'bank');
+      const chosen = answers[`parties.${amount.id}`]?.value;
+      if (chosen) counterparty = names.find((item) => item.id === chosen) || null;
+      else if (names.length > 1) {
+        question({
+          id: `parties.${amount.id}`, kind: 'information', picker: 'options',
+          text: `این ${money(amount.value)} ${unitLabel()} ${['sale', 'income'].includes(facts.event.kind) ? 'طلبِ ما از' : 'بدهیِ ما به'} کیست؟`,
+          options: names.map((item) => ({ value: item.id, label: item.name })),
+        });
+        continue;
+      }
+    }
     const resolved = counterparty ? resolution.counterparties?.[counterparty.id] : null;
     const pickedContact = counterparty ? answers[`counterparties.${counterparty.id}`]?.valueId : null;
     const contactId = pickedContact && pickedContact !== 'new' ? pickedContact : resolved?.status === 'exact' ? resolved.contactId : null;

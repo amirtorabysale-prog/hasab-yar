@@ -373,6 +373,8 @@ function readEvidenceAmounts(evidence) {
     return {
       amount: span.amount, rial, toman,
       colloquial: span.amount < 1_000 && !/\d|هزار|میلیون|میلیارد/.test(span.raw) && toman,
+      // «۳۰۰ تومن» با رقم: پارسر قطعی همان ۳۰۰ را با ابهام مقیاس نگه می‌دارد و می‌پرسد.
+      typedSmall: span.amount > 0 && span.amount < 1_000 && /\d/.test(span.raw) && !scaled && toman,
       cue: !counted && (toman || rial || scaled || grouped || span.amount >= 10_000),
     };
   });
@@ -484,11 +486,14 @@ function guardPeriodRates(amounts, movements, text, violations, ask = () => {}) 
 function verifyExplicitAmount(amount, evidence, unitHint = null) {
   const claimed = Number(amount.value);
   const reads = readEvidenceAmounts(evidence);
+  // «آگهی ... ۳۰۰ تومن»: مدل ۳۰۰٬۰۰۰ خواند و شاهد ۳۰۰ می‌داد؛ مبلغ رد و بدهی گم شد
+  // (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A061). هر دو خوانش پذیرفته است، همیشه با ابهام مقیاس.
+  if (Number.isFinite(claimed) && claimed > 0 && reads.some((read) => read.typedSmall && read.amount * 1_000 === claimed)) return { value: claimed, scaleAmbiguous: true };
   const candidates = reads.filter((read) => read.cue || read.colloquial).map((read) => {
     // واحد را متن می‌گوید، نه برچسبِ مدل: «۱۲ میلیون تومان» با برچسب ریال، ده برابر
     // کوچک می‌شد (گزارش بازبین، مهر ۱۴۰۵).
     const rial = read.rial || (!read.toman && unitHint === 'rial');
-    return { value: read.colloquial ? read.amount * 1_000 : rial ? Math.round(read.amount / 10) : read.amount, raw: read.amount, scaleAmbiguous: read.colloquial };
+    return { value: read.colloquial ? read.amount * 1_000 : rial ? Math.round(read.amount / 10) : read.amount, raw: read.amount, scaleAmbiguous: read.colloquial || read.typedSmall };
   });
   if (!candidates.length) return null;
   if (Number.isFinite(claimed) && claimed > 0) {
@@ -1241,6 +1246,19 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
     // «فاکتور زدیم» صدورِ فاکتور است، نه پول؛ پیش از سنجیدنِ فعلِ پولِ انجام‌شده کنار می‌رود.
     || ((documentIssued || deliveredInSpeech) && THEY_WILL_PAY.test(spoken) && !DONE_MONEY_VERB.test(spoken.replace(DOCUMENT_ISSUED_ALL, ' '))) };
   const notYetReal = /سفارش|پیش\s*فاکتور/.test(spoken) || (/قرار\s*(?:است|بود)|قراره/.test(spoken) && !deliveredInSpeech && !documentIssued) || subject.delivered === 'no';
+  // «حمل بار …، مهرداد ایرجی ۵ میلیون، هنوز ندادیم»: مدل موضوع را «خدمت حمل بار» گفت ولی
+  // نوع رویداد را «other»، و بدهی ساخته نشد (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A042). خدمت یا کالایی
+  // که با شاهد گفته شده و نفیِ پرداختش فقط در یک جهت است، همان هزینه یا درآمدِ پرداخت‌نشده است.
+  if (eventKind === 'other' && ['service', 'goods'].includes(subject.kind) && subject.evidence && !notYetReal
+    && conditions.some((item) => item.kind === 'negation')) {
+    // جهت از فعلِ نفی: «ندادیم / پرداخت نکردیم» پولِ ما، «نگرفتیم / نداده» پولِ طرف.
+    const weOwe = /(?<![آ-ی])(?:ندادیم|ندادم|نریختیم|نزدیم)(?![آ-ی])|(?:پرداخت|واریز|تسویه)\s*ن(?:کردیم|کردم)(?![آ-ی])/.test(spoken);
+    const theyOwe = /(?<![آ-ی])(?:نگرفتیم|نگرفتم|نداده|ندادن|ندادند|نریخته|نریختن)(?![آ-ی])|(?:دریافت)\s*ن(?:کردیم|کردم|شده)(?![آ-ی])/.test(spoken);
+    if (weOwe !== theyOwe) {
+      eventKind = weOwe ? 'expense' : 'income';
+      violations.push(`event:other-is-unpaid-${eventKind}`);
+    }
+  }
   const accrues = ['expense', 'purchase', 'asset-purchase', 'sale', 'income'].includes(eventKind) && !notYetReal;
   // «اجارهٔ ۶ ماه آینده ۳۰ میلیون شد ولی هنوز پرداخت نکردیم»: قراردادِ اجرانشده.
   // خدمتی که دوره‌اش هنوز نیامده و پولش هم نرفته، امروز نه هزینه است نه بدهی؛

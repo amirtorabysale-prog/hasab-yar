@@ -259,3 +259,81 @@ test('ریشهٔ ۳: پرداختِ گفته‌شده در پیشنهاد قاع
     assert.deepEqual(conditionalPaymentProposal(text)?.lines.map((line) => line.debit + line.credit), [50_000_000, 50_000_000]);
   } finally { setAmountUnitResolver(null); }
 });
+
+// ریشهٔ ۶: «هنوز ندادیم / پرداخت نکردیم» با خدمت یا کالای گرفته‌شده بدهی است. خروجی مدل عینِ سایت.
+const unpaid = (text, raw, answers = {}) => {
+  const { understanding } = validateUnderstanding(raw, { text, now: NOW });
+  const counterparties = Object.fromEntries(understanding.counterparties.map((item, index) => [item.id, { status: 'exact', contactId: `k${index}`, name: item.name }]));
+  return { understanding, plan: buildUnderstandingPlan(understanding, { transcript: text, now: NOW, answers, resolution: { counterparties } }) };
+};
+const haul = (text, kind = 'other', negation = 'هنوز ندادیم', subjectKind = 'service') => ({
+  ...blank(), event: { kind, description: 'حمل بار', status: 'future' },
+  amounts: [amount('a1', 5_000_000, '۵ میلیون', { role: 'other', status: 'future', currency: 'toman' })],
+  counterparties: [{ id: 'c1', name: 'پلی‌نو', role: 'other', evidence: 'از پلی‌نو' }, { id: 'c2', name: 'مهرداد کاوه', role: 'other', evidence: 'مهرداد کاوه' }],
+  movements: [{ id: 'm1', amountRef: 'a1', direction: 'none', from: { kind: 'unknown', name: null }, to: { kind: 'unknown', name: null }, evidence: '۵ میلیون' }],
+  subject: { what: 'حمل بار', kind: subjectKind, use: 'internal', delivered: 'unknown', usefulLifeMonths: null, evidence: 'حمل بار' },
+  conditions: [{ kind: 'negation', text: negation, affects: ['a1'], evidence: negation }],
+});
+
+test('ریشهٔ ۶: خدمتِ گرفته‌شده با «هنوز ندادیم» بدهی است؛ با چند نام، طرفش پرسیده می‌شود', () => {
+  for (const [text, negation] of [
+    ['حمل بار از پلی‌نو به کارخونه، مهرداد کاوه ۵ میلیون، هنوز ندادیم', 'هنوز ندادیم'],
+    ['حمل بار از پلی‌نو به کارخونه مهرداد کاوه 5 میلیون هنوز پرداخت نکردیم', 'هنوز پرداخت نکردیم'],
+    ['حمل بار از پلی‌نو به کارخونه، مهرداد کاوه ۵ میلیون، پولشو هنوز ندادیم', 'هنوز ندادیم'],
+  ]) {
+    const first = unpaid(text, haul(text, 'other', negation));
+    assert.equal(first.understanding.event.kind, 'expense', text);
+    const asked = first.plan.questions.find((item) => item.id === 'parties.a1');
+    assert.deepEqual(asked?.options.map((option) => option.label), ['پلی‌نو', 'مهرداد کاوه'], text);
+    const done = unpaid(text, haul(text, 'other', negation), { 'parties.a1': { value: 'c2' } }).plan;
+    assert.deepEqual(done.components.map((item) => [item.kind, item.item.type, item.amount, item.item.contactName]), [['obligation', 'expense', 5_000_000, 'مهرداد کاوه']], text);
+  }
+});
+
+test('ریشهٔ ۶: آینهٔ طلب و یک نام — «هنوز نداده» طلب است و نام تنها بی‌پرسش', () => {
+  const text = 'تعمیر دستگاه برای مهرداد کاوه ۵ میلیون، هنوز پولشو نداده';
+  const raw = { ...haul(text, 'other', 'هنوز پولشو نداده'), counterparties: [{ id: 'c2', name: 'مهرداد کاوه', role: 'other', evidence: 'مهرداد کاوه' }],
+    subject: { what: 'تعمیر دستگاه', kind: 'service', use: 'internal', delivered: 'unknown', usefulLifeMonths: null, evidence: 'تعمیر دستگاه' } };
+  const { understanding, plan } = unpaid(text, raw);
+  assert.equal(understanding.event.kind, 'income');
+  assert.deepEqual(plan.components.map((item) => [item.kind, item.item.type, item.item.contactName]), [['obligation', 'income', 'مهرداد کاوه']]);
+});
+
+test('ریشهٔ ۶ منفی: سفارش، «قراره» بی‌تحویل، رویداد بی‌موضوع و قراردادِ بی‌پول سند نمی‌سازند', () => {
+  for (const [text, negation, subjectKind] of [
+    ['حمل بار رو سفارش دادیم، مهرداد کاوه ۵ میلیون، هنوز ندادیم', 'هنوز ندادیم', 'service'],
+    ['قراره حمل بار رو مهرداد کاوه انجام بده، ۵ میلیون، هنوز ندادیم', 'هنوز ندادیم', 'service'],
+    ['مهرداد کاوه ۵ میلیون، هنوز ندادیم', 'هنوز ندادیم', 'other'],
+  ]) {
+    const raw = haul(text, 'other', negation, subjectKind);
+    if (subjectKind === 'other') raw.subject = { ...raw.subject, what: null, evidence: null };
+    const { understanding, plan } = unpaid(text, raw);
+    assert.equal(understanding.event.kind, 'other', text);
+    assert.equal(plan.components.length, 0, text);
+  }
+});
+
+test('ریشهٔ ۶: «۳۰۰ تومن» با رقم — خوانش ۳۰۰ هزار مدل پذیرفته می‌شود، همیشه با ابهام مقیاس', () => {
+  const text = 'آگهی روزنامه نوین ۳۰۰ تومن، فاکتورش اومد هنوز پرداخت نکردیم';
+  const raw = {
+    ...blank(), event: { kind: 'expense', description: '', status: 'future' },
+    amounts: [amount('a1', 300_000, 'آگهی روزنامه نوین ۳۰۰ تومن', { status: 'future', currency: 'toman' }),
+      amount('a2', 300_000, 'هنوز پرداخت نکردیم', { role: 'future-payment', status: 'future', currency: 'toman' })],
+    counterparties: [{ id: 'c1', name: 'روزنامه نوین', role: 'other', evidence: 'آگهی روزنامه نوین' }],
+    movements: [{ id: 'm1', amountRef: 'a2', direction: 'out', from: { kind: 'us', name: null }, to: { kind: 'counterparty', name: 'روزنامه نوین' }, evidence: 'هنوز پرداخت نکردیم' }],
+    subject: { what: 'آگهی روزنامه نوین', kind: 'service', use: 'internal', delivered: 'unknown', usefulLifeMonths: null, evidence: 'آگهی روزنامه نوین' },
+    conditions: [{ kind: 'negation', text: 'هنوز پرداخت نکردیم', affects: ['a2'], evidence: 'هنوز پرداخت نکردیم' }],
+  };
+  const { understanding, plan } = unpaid(text, raw);
+  const a1 = understanding.amounts.find((item) => item.id === 'a1');
+  assert.equal(a1.accepted, true);
+  assert.equal(a1.value, 300_000);
+  assert.equal(a1.scaleAmbiguous, true);
+  assert.deepEqual(plan.components.map((item) => [item.kind, item.item.type, item.amount, item.item.amountScaleAmbiguous]), [['obligation', 'expense', 300_000, true]]);
+  // خوانشِ ۳۰۰ هم پذیرفته است و همان ابهام را دارد؛ ۳۰ هزار یا ۳ میلیون نه.
+  const read = (value) => validateUnderstanding({ ...blank(), amounts: [amount('a1', value, '۳۰۰ تومن')] }, { text: 'کرایه ۳۰۰ تومن دادیم', now: NOW }).understanding.amounts[0];
+  assert.deepEqual([read(300).accepted, read(300).scaleAmbiguous], [true, true]);
+  assert.equal(read(30_000).accepted, false);
+  assert.equal(read(3_000_000).accepted, false);
+  assert.equal(validateUnderstanding({ ...blank(), amounts: [amount('a1', 300_000, '۳۰۰ هزار تومن')] }, { text: 'کرایه ۳۰۰ هزار تومن دادیم', now: NOW }).understanding.amounts[0].scaleAmbiguous, false);
+});
