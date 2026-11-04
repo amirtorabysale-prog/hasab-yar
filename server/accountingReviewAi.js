@@ -18,6 +18,7 @@ import { insuranceNature } from '../shared/insuranceNature.js';
 import { normalizePersian } from '../shared/normalize.js';
 import { availableReviewedBalance } from './reviewCashBasis.js';
 import { withLedgerFacts } from './roleResolver.js';
+import { currentAmountUnit } from '../shared/amountUnit.js';
 
 const roles = new Set([...Object.values(ROLES),'inventory-asset']);
 // Responses Structured Outputs constrains syntax; posting guards still decide
@@ -77,7 +78,7 @@ export function catalogResolver(rows = [], { sourceKeyIndex = null } = {}) {
 }
 const asResolver = (catalog) => (typeof catalog === 'function' ? catalog : Object.assign((value) => (catalog.has(value) ? value : null), { has: (value) => catalog.has(value) }));
 
-function parseProposal(raw, amount, accountCatalog = new Set(), chartCatalog = new Set()) {
+function parseProposal(raw, amount, accountCatalog = new Set(), chartCatalog = new Set(), { ledgerUnit = 'toman' } = {}) {
   const resolveAccount = asResolver(accountCatalog), resolveChart = asResolver(chartCatalog);
   const candidate = JSON.parse(raw);
   const lines = candidate.lines;
@@ -106,6 +107,14 @@ function parseProposal(raw, amount, accountCatalog = new Set(), chartCatalog = n
   const inventoryLines = safeLines.filter(line=>line.role==='inventory-asset');
   if(inventoryLines.length===1 && inventoryItems.length===1 && !inventoryLines[0].accountId
     && inventoryItems[0].name && inventoryLines[0].debit===inventoryItems[0].total) inventoryLines[0].key=inventoryItems[0].name;
+  // دفتر ریالی: مدل تومانِ گفته‌شده را نوشت و سند ده برابر کوچک شد (A012، A013، A022 آزمون
+  // زندهٔ ۱۲ آبان ۱۴۰۵). نشانهٔ دقیقش جمعی است که درست یک‌دهمِ مبلغ رویداد است؛ مبلغ رویداد
+  // معلوم است، پس این تبدیل حدس نیست. هر جمع دیگری همان‌طور که هست سنجیده و رد می‌شود.
+  const tenth = safeLines.reduce((total, line) => total + line.debit, 0);
+  if (ledgerUnit === 'rial' && amount > 0 && tenth * 10 === amount) {
+    for (const line of safeLines) { line.debit *= 10; line.credit *= 10; }
+    for (const item of inventoryItems) if (Number.isSafeInteger(item.total)) item.total *= 10;
+  }
   const dr = safeLines.reduce((total, line) => total + line.debit, 0);
   const cr = safeLines.reduce((total, line) => total + line.credit, 0);
   if (!lines.length && !questions.length) throw fail('AI نه سطر سند داد و نه سؤال تکمیلی؛ پاسخ ناقص است و هیچ سندی ثبت نشد.', 'AI_PLAN_INVALID', 502);
@@ -201,7 +210,7 @@ async function proposeReviewOnce(database, eventId, { fetcher = fetch, message =
 ${capitalizationPromptLine(reviewCapitalizationThreshold(database))}
 خلاصه (summary) و توضیح (explanation) را با فارسیِ ساده، درست و روان بنویس: جملهٔ کوتاه، بدون واژهٔ ساخته‌شده و اصطلاح مبهم. summary یک جمله است و دقیقاً می‌گوید چه رویدادی با چه مبلغی از کدام حساب به کدام حساب؛ explanation حداکثر سه جملهٔ کوتاه دلیل حسابداری همین پیشنهاد است. نام حساب‌ها را فقط از فهرست حساب‌های همین شرکت بردار و هرگز نام حساب از خودت نساز.
 پیش از ارسال JSON کنترل کن: اگر سؤال مؤثر ندارید باید حداقل دو سطر معتبر بدهید؛ جمع بدهکار و بستانکار مساوی و مبلغ هر سطر دقیقاً از رویداد باشد. پاسخ با lines و questions هر دو خالی ممنوع است.
-ماهِیت رویداد و حساب بدهکار/بستانکار را بر اساس شواهد پیشنهاد بده؛ از قوانین، نرخ یا دادهٔ ناموجود حدس نزن. اگر اطلاعات کافی نیست missingFacts بنویس. هر مبلغ عدد صحیح به تومان است.
+ماهِیت رویداد و حساب بدهکار/بستانکار را بر اساس شواهد پیشنهاد بده؛ از قوانین، نرخ یا دادهٔ ناموجود حدس نزن. اگر اطلاعات کافی نیست missingFacts بنویس. ${currentAmountUnit()==='rial' ? 'واحد این دفتر ریال است: مبلغ قطعی رویداد، مانده‌ها و هر مبلغ سطر سند عدد صحیح به ریال است. عددی که کاربر در متن گفته تومان است مگر «ریال» گفته باشد؛ تومانِ گفته‌شده را ضرب در ۱۰ کن.' : 'هر مبلغ عدد صحیح به تومان است.'}
 نقش‌های مجاز: ${[...roles].join(', ')}.
 سؤال‌ها را در questions با id معنایی ثابت انگلیسی (مثل inventory.quantity یا inventory.unit یا cheque.treatment) و text فارسیِ پرسشی بده؛ برای تاریخ رویداد field=occurredAt، سررسید field=dueAt، نام شخص تازه field=counterpartyName، انتخاب شخص موجود field=counterpartyId و بانک field=accountId تعیین کن تا پاسخ با انتخابگر مناسب به خود رویداد هم متصل شود؛ برای سایر واقعیت‌ها field=null بده. تاریخ شروع/پایان پوشش یا خدمات هرگز field=occurredAt نیست؛ آن را سؤال متنی با شناسه coverage.start یا coverage.end بپرس. occurredAt فقط تاریخ پرداخت/وقوع خود رویداد است. هر سؤال فقط یک واقعیت کسب‌وکار باشد. در بازبینی همان واقعیت همان id را حفظ کن حتی اگر متن سؤال تغییر کرد. پاسخ‌های questionAnswers حقایق ذخیره‌شدهٔ همین پرونده‌اند؛ همراه متن اصلی و گفت‌وگو استفاده کن و سؤال پاسخ‌داده‌شده را تکرار نکن. اگر پاسخ واقعاً کافی نیست، سؤال پیگیری مشخص با id جدید بده و در explanation دقیقاً بگو چه جزء تازه‌ای هنوز معلوم نیست. نام حساب، شناسه کالا و انتخاب سرفصل را از حسابدار نپرس؛ فهرست واقعی و امکان ایجاد با تأیید را استفاده کن. برای questions، missingFacts را خالی بگذار (سیستم آن را می‌سازد).
 ساختار: {"questions":[{"id":"inventory.quantity","text":"چند واحد کالا تحویل گرفتید؟"}],"summary":"...","explanation":"...","missingFacts":[],"counterpartyName":null,"inventoryItems":[{"productId":null,"name":"نام واقعی کالا","unit":"واحد گفته‌شده","quantity":0,"total":0}],"lines":[{"role":"...","key":null,"accountId":null,"chartAccountId":null,"debit":0,"credit":0}]}.
@@ -234,7 +243,7 @@ ${event.amountReferenceOnly ? `بزرگ‌ترین مبلغ گفته‌شده ${
       : body.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('') || '';
     if (openai && body.status !== 'completed') throw fail('پاسخ AI کامل نشد؛ بودجهٔ خروجی یا وضعیت سرویس را بررسی کن. هیچ سندی ساخته نشد.', 'AI_OUTPUT_INCOMPLETE', 502);
     try {
-      proposal = parseProposal(content, row.amount,catalogResolver(catalog.ledger,{sourceKeyIndex:6}),catalogResolver(catalog.chart));
+      proposal = parseProposal(content, row.amount,catalogResolver(catalog.ledger,{sourceKeyIndex:6}),catalogResolver(catalog.chart),{ledgerUnit:currentAmountUnit()});
     } catch(error) {
       if(error.code==='AI_PLAN_INVALID') throw error;
       throw fail('پیشنهاد AI ساختار سند قابل اعتمادی نداشت؛ مورد در صف باقی ماند.', 'AI_PLAN_INVALID', 502);

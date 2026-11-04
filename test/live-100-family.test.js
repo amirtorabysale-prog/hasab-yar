@@ -227,3 +227,35 @@ test('«تحلیل کن»: شناسهٔ بانک یا شخص به حساب دف�
     { role: 'income-category', key: null, accountId: null, chartAccountId: 'C-income', debit: 0, credit: 5_000_000 },
   ]), (error) => error.code === 'AI_PLAN_INVALID' && /accountId: k-zarin/.test(error.message));
 });
+
+// ریشهٔ ۳: «تحلیل کن» در دفتر ریالی سند را تومانی می‌ساخت.
+test('ریشهٔ ۳: جمعی که درست یک‌دهمِ مبلغ رویدادِ دفتر ریالی است به ریال برمی‌گردد؛ بقیه دست نمی‌خورند', async () => {
+  const { parseReviewProposal } = await import('../server/accountingReviewAi.js');
+  const parse = (debit, amount, ledgerUnit, extra = {}) => parseReviewProposal(JSON.stringify({ summary: '', explanation: '', questions: [], ...extra, lines: [
+    { role: 'expense-category', key: 'حمل', accountId: null, chartAccountId: null, debit, credit: 0 },
+    { role: 'cash', key: null, accountId: null, chartAccountId: null, debit: 0, credit: debit },
+  ] }), amount, new Set(), new Set(), { ledgerUnit }).lines.map((line) => line.debit + line.credit);
+  assert.deepEqual(parse(2_200_000, 22_000_000, 'rial'), [22_000_000, 22_000_000], 'تومانِ گفته‌شده در دفتر ریالی');
+  assert.deepEqual(parse(22_000_000, 22_000_000, 'rial'), [22_000_000, 22_000_000], 'ریالِ درست');
+  assert.deepEqual(parse(4_400_000, 22_000_000, 'rial'), [4_400_000, 4_400_000], 'بخشی از مبلغ: حدس نه');
+  assert.deepEqual(parse(2_200_000, 22_000_000, 'toman'), [2_200_000, 2_200_000], 'دفتر تومانی');
+  // فاکتور با کالا: جمع کالا هم ریالی می‌شود.
+  const { parseReviewProposal: again } = await import('../server/accountingReviewAi.js');
+  const withItem = again(JSON.stringify({ summary: '', explanation: '', questions: [], inventoryItems: [{ productId: null, name: 'پیگمنت', unit: 'کیلو', quantity: 10, total: 1_000_000 }], lines: [
+    { role: 'inventory-asset', key: null, accountId: null, chartAccountId: null, debit: 1_000_000, credit: 0 },
+    { role: 'payable', key: null, accountId: null, chartAccountId: null, debit: 0, credit: 1_000_000 },
+  ] }), 10_000_000, new Set(), new Set(), { ledgerUnit: 'rial' });
+  assert.equal(withItem.inventoryItems[0].total, 10_000_000);
+});
+
+test('ریشهٔ ۳: پرداختِ گفته‌شده در پیشنهاد قاعده‌ای بخشودگی مشروط، در دفتر ریالی ریال است', async () => {
+  const { setAmountUnitResolver } = await import('../shared/amountUnit.js');
+  const { conditionalPaymentProposal } = await import('../shared/reviewSettlement.js');
+  const text = '۸۰ میلیون به شرکت قیاسی بدهکار بودیم، امروز ۵۰ میلیون پرداخت کردیم، گفت اگر ۱۰ میلیون دیگر بدهید، ۲۰ میلیون باقی‌مانده را می‌بخشم.';
+  try {
+    setAmountUnitResolver(() => 'rial');
+    assert.deepEqual(conditionalPaymentProposal(text)?.lines.map((line) => line.debit + line.credit), [500_000_000, 500_000_000]);
+    setAmountUnitResolver(() => 'toman');
+    assert.deepEqual(conditionalPaymentProposal(text)?.lines.map((line) => line.debit + line.credit), [50_000_000, 50_000_000]);
+  } finally { setAmountUnitResolver(null); }
+});
