@@ -104,6 +104,11 @@ const REPLACED_BROKEN = new RegExp(`${BROKEN}[^.؛!؟]{0,50}${REPLACE}|${REPLACE
 const CAPITAL_WORK = /بازسازی|نوسازی|بهسازی|ارتقا|افزایش\s*ظرفیت/;
 /** فاکتورِ زده‌شده — نه پیش‌فاکتور. */
 const INVOICE_ISSUED = /(?<!پیش\s*)فاکتور(?:\s*فروش)?(?:ش)?[^.،؛!؟]{0,40}?(?:زدیم|زدم|صادر\s*(?:کردیم|کردم|شد|شده)|فرستادیم|رفته)(?![آ-ی])/;
+// فروشِ انجام‌شده بی‌«صادر شد»: «فاکتور فروش … نسیه» و «… مستربچ فروختیم، هنوز پول نداده» درآمدِ امروزند
+// و بی‌تاریخِ تحویل به «قاعدهٔ ثبتی تعریف نشده» می‌خوردند (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A012 و A013).
+// تحویلِ نشده، سفارش، پیش‌فاکتور و «قراره» بیرون‌اند.
+const SALE_DONE = /(?<!پیش\s*)فاکتور\s*فروش[^.؛!؟]{0,80}?(?<![آ-ی])نسیه(?![آ-ی])|(?<![آ-ی])(?:فروختیم|فروختم|فروختن|فروخته\s*شد)(?![آ-ی])/;
+const SALE_NOT_DONE = /تحویل\s*ن(?:دادیم|دادم|داده|شده)|هنوز[^.،؛]{0,20}تحویل|سفارش|پیش\s*فاکتور|قرار\s*(?:است|بود)|قراره/;
 /** سندی که پیش‌تر آمده: «قبضی که اومده بود»، «بابت فاکتور قبلی»، «بدهیِ قبلی». */
 /** برداشتِ اول‌شخص («برای خودم برداشتم») برداشتِ مالک است و پرسش ندارد. */
 const FIRST_PERSON_DRAWING = /(?:^|\s)(?:خودم|خودمون|خودمان|برداشتم|برداشتیم)(?=$|[\s.،؛!؟])/;
@@ -1119,7 +1124,7 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
       servicePeriodStart: periodStart, servicePeriodEnd: periodEnd,
       // فاکتورِ فروشی که زده شده، فروشِ انجام‌شده است: «فاکتور فروش ۲۵ میلیونی ... زدیم» بی
       // تاریخ تحویل به «قاعده‌ای تعریف نشده» می‌خورد و طلبش ثبت نمی‌شد (R026).
-      deliveryDate: deliveryDate || (facts.subject.delivered === 'yes' || (type === 'income' && INVOICE_ISSUED.test(said)) ? paymentDate : null),
+      deliveryDate: deliveryDate || (facts.subject.delivered === 'yes' || (type === 'income' && !SALE_NOT_DONE.test(said) && SALE_DONE.test(said)) || (type === 'income' && INVOICE_ISSUED.test(said)) ? paymentDate : null),
       amountScaleAmbiguous: Boolean(amount.scaleAmbiguous),
       eventNature: 'new', factSource: 'understanding', userConfirmed: true, needsReview: false, reviewReasons: [],
       confidenceDetails: { amount: { score: 1, reason: amount.provenance === 'user' ? 'مبلغ را ثبت‌کننده تعیین کرد.' : 'مبلغ از شاهدِ جمله خوانده و کنترل شد.' } },

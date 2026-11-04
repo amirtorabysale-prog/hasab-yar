@@ -599,3 +599,23 @@ test('ریشهٔ ۷: مسیر بی‌AI — مالیات یا جمعِ گفته�
     ['۲۰ میلیون کرایه دادیم و ۵ میلیون قبض برق', [20_000_000, 5_000_000]],
   ]) assert.deepEqual(parseFinancialText(text, { source: 'text', now: NOW }).transactions.map((item) => item.amount), amounts, text);
 });
+
+test('ریشهٔ ۷ (سایت): فروشِ نسیهٔ انجام‌شده تاریخِ تحویل دارد؛ سفارش، «قراره» و تحویل‌نشده نه', () => {
+  const deliveryOf = (text) => {
+    const said = text.match(/۱۵۰ میلیون|۵۸۴ میلیون/)[0];
+    const amounts = [amount('a1', said.startsWith('۱۵۰') ? 150_000_000 : 584_000_000, said)];
+    return vatCase(text, 'sale', amounts).plan.components[0]?.item?.deliveryDate || null;
+  };
+  for (const text of [
+    'فاکتور فروش به زرین‌کار ۱۵۰ میلیون تومن به اضافه ۱۰ درصد ارزش افزوده، نسیه',
+    'فاکتور فروش ۱۵۰ میلیون به زرین‌کار نسیه',
+    'به زرین‌کار ۵۸۴ میلیون مستربچ فروختیم، هنوز پول نداده',
+    'به زرین‌کار ۵۸۴ میلیون مستربچ فروختیم با ارزش افزوده میشه ۶۴۲ میلیون و ۴۰۰، هنوز پول نداده',
+  ]) assert.ok(deliveryOf(text), text);
+  for (const text of [
+    'به زرین‌کار ۵۸۴ میلیون فروختیم ولی هنوز تحویل ندادیم',
+    'پیش فاکتور فروش ۱۵۰ میلیون به زرین‌کار نسیه',
+    'سفارش ۱۵۰ میلیون از زرین‌کار گرفتیم، نسیه',
+    'قراره ۵۸۴ میلیون به زرین‌کار بفروشیم',
+  ]) assert.equal(deliveryOf(text), null, text);
+});
