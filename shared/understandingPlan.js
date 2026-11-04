@@ -1107,11 +1107,15 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
         if (purposes.receiptPurpose === 'advance') receiptPurpose = 'other-income';
       } else if (movement.direction !== 'none' && periodStart && periodEnd && !purposes.receiptPurpose?.match(/^(?:loan|owner)$/)) receiptPurpose = 'advance';
     }
+    // جمله‌ای که فقط یک پولِ واقعی دارد (بقیه مالیات یا جمعِ همان‌اند) کلش متنِ همین ردیف است: «… ۵۸۴
+    // میلیون فروختیم با ارزش افزوده میشه ۶۴۲ میلیون» بی‌بندِ دوم، ارزش افزوده نداشت و جدا نمی‌شد (A013).
+    const onlyMoney = facts.amounts.filter((item) => item.accepted && item.status !== 'context').length === 1;
+    const whole = scope.alone || (onlyMoney && Boolean(statedVatTotal(transcript, amount.value)));
     const item = {
       // در جملهٔ چندمبلغی، متنِ ردیف بخشِ خودِ همان مبلغ است — همان قرارداد ردیف‌های
       // مسیر قطعی. نگهبان‌هایی که متن را می‌خوانند («بیمهٔ یک‌ساله» یعنی پیش‌پرداخت)
       // دیگر دورهٔ بیمه را به کرایهٔ حملِ کنارش نمی‌چسبانند.
-      amount: amount.value, type, category, rawText: scope.alone ? transcript : scope.own, source, occurredAt: paymentDate,
+      amount: amount.value, type, category, rawText: whole ? transcript : scope.own, source, occurredAt: paymentDate,
       accountId, contactId: contactId || null, contactName: unnamed ? '' : counterparty?.name || '',
       linkContact: Boolean(contactId) || createContact, contactNameConfident: true,
       // «هیچ‌کدام»: تسویه فقط از مسیر سند باز (بالا)؛ این ردیف هزینه یا درآمد خودش است.
@@ -1140,11 +1144,10 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
     // ردیف خالص می‌ماند و جمع فقط یک‌جا — `transactionEventDecision` — ساخته می‌شود.
     // تفکیکی که جمله با عدد گفته («… با ارزش افزوده میشه ۶۴۲ میلیون») ممکن است در بندِ دیگر باشد؛
     // فقط وقتی همین مبلغ تنها پولِ جمله است، از کلِ جمله خوانده می‌شود (A013).
-    const onlyMoney = facts.amounts.filter((item) => item.accepted && item.status !== 'context').length === 1;
     const vatOnTop = movement.direction === 'none' ? (unpaidVatTotal(item.rawText, amount.value) || (onlyMoney ? statedVatTotal(transcript, amount.value) : null)) : null;
     components.push({
       id: amount.id, amountRef: amount.id, kind: movement.direction === 'none' ? 'obligation' : 'cash',
-      amount: vatOnTop ? vatOnTop.gross : amount.value, item, text: scope.alone ? null : scope.own,
+      amount: vatOnTop ? vatOnTop.gross : amount.value, item, text: whole ? null : scope.own,
       // طولِ گفته‌شده بی‌آغاز: آغاز پرسیده می‌شود و پایان از همین طول ساخته می‌شود.
       durationMonths: durationMonths || null,
       // پیش‌دریافتِ اجاره یا خدمتِ دوره‌دار بی‌دوره هرگز درآمد نمی‌شود؛ دوره پرسیده می‌شود.

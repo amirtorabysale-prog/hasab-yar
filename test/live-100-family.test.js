@@ -554,6 +554,9 @@ test('ریشهٔ ۷: مالیات و جمعِ فاکتور جزءِ پولیِ �
   ]);
   assert.deepEqual(a013.understanding.amounts.filter((item) => item.status !== 'context').map((item) => item.value), [584_000_000]);
   assert.deepEqual(a013.plan.components.map((item) => [item.kind, item.amount]), [['obligation', 642_400_000]]);
+  // سرور پیش‌نمایش را با متنِ ردیف می‌سازد؛ «با ارزش افزوده میشه …» باید در آن باشد تا مالیات جدا شود.
+  assert.equal(a013.plan.components[0].text, null);
+  assert.match(a013.plan.components[0].item.rawText, /ارزش افزوده میشه/);
   // A017: «با ۱۰ درصد ارزش افزوده، نسیه» = ۴۰۰ + ۴۰، بی‌اعشار.
   const a017 = vatCase('از زرین‌کار ۴۰۰ میلیون مواد خریدیم با ۱۰ درصد ارزش افزوده، نسیه', 'purchase', [
     amount('a1', 400_000_000, '۴۰۰ میلیون'), amount('a2', null, '۱۰ درصد ارزش افزوده', { role: 'tax', partOf: 'a1' }),

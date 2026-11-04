@@ -1,16 +1,16 @@
 # Graph Report - hasabyar  (2026-11-04)
 
 ## Corpus Check
-- 959 files · ~1,250,416 words
+- 959 files · ~1,250,490 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 9790 nodes · 22859 edges · 547 communities (429 shown, 118 thin omitted)
+- 9790 nodes · 22859 edges · 543 communities (427 shown, 116 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 116 edges (avg confidence: 0.57)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0c2e0d5b`
+- Built from commit: `410a7307`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -36,7 +36,7 @@
 - audit
 - validate_data.py
 - invalidInput
-- insights.js
+- db/cheques.js
 - api
 - yearClose.js
 - amountUnit.js
@@ -47,9 +47,9 @@
 - reports.js
 - حساب‌یار — وضعیت اجرای پروژهٔ موتور تصمیم
 - api.js
-- correction.js
+- shared/review.js
 - «رقوم» as a brand for Hesabyar: meaning, history, linguistics and likely perception
-- sentenceChecks.js
+- search_stack
 - Tailwind CSS Utility Reference
 - with
 - topicPromotion.js
@@ -60,7 +60,7 @@
 - slide_search_core.py
 - search
 - db/accountingTransfer.js
-- tempDatabase
+- ref_node_test
 - CollaborationPage.jsx
 - scripts
 - DesignSystemGenerator
@@ -71,7 +71,7 @@
 - unidentifiedReceipts.js
 - quickDate.js
 - parsianImport.js
-- CounterpartyCardPanel.jsx
+- InvoicesPanel.jsx
 - AccountingReportsPage.jsx
 - Canvas Design System
 - accountingDecision.js
@@ -80,7 +80,7 @@
 - معماری ثبت صوتی سریع و امن
 - spacing
 - steps
-- normalizePersian
+- understandingPlan.js
 - Animation Recipes
 - Docker Security Reference
 - Supply Chain Security Reference
@@ -148,14 +148,14 @@
 - problem-reports.test.js
 - roleResolver.js
 - imageIntake.js
-- .generate
+- live-ai-four-decisions.test.js
 - ci.yml
 - Motion Design Skill
-- test_core.py
+- BM25
 - فهم رویداد مالی با AI — طراحی و وضعیت
 - قالب «انتقال اسناد» پارسیان (۱۴۰۵/۰۶/۰۶ — 2026-08-28)
 - historyLearning.js
-- economicFamily.js
+- engine5-p3-decision.test.js
 - Accessibility
 - generate-slide.py
 - fontSize
@@ -167,8 +167,8 @@
 - review-cash-direction.test.js
 - purchase-purpose.test.js
 - todayPersian
-- recurring.js
-- normalize.js
+- ledger.js
+- normalizePersian
 - gray
 - color
 - Injection Prevention Reference
@@ -249,7 +249,7 @@
 - جدول‌های تصمیم فاز ۲ — زمان و تخصیص دوره
 - server/tax.js
 - ماژول هوش مالیاتی — پیشنهاد معماری
-- home.js
+- insights.js
 - server/accountingTransfer.js
 - queue-overdraft-and-duplicates.test.js
 - review-assistant.test.js
@@ -278,7 +278,7 @@
 - Jhey Tompkins' Animation Principles
 - Design Motion Principles
 - Workflow: Create Mode
-- TestStyleTaxonomy
+- FinancialDnaPanel.jsx
 - Context Adaptation
 - Narrative Structure
 - Quality Checklist
@@ -289,10 +289,10 @@
 - طرح پیاده‌سازی WP-0 — ستون فقرات تصمیم
 - parsian-full-import.test.js
 - history-learning.test.js
-- ../server/db.js?wiring=1
+- approval-family.test.js
 - invoices.js
 - shadow.js
-- live-ai-four-decisions.test.js
+- guards.js
 - ._base_config
 - Hit areas
 - Component Tokens
@@ -315,16 +315,16 @@
 - consolidate-ledgers.mjs
 - production-smoke.mjs
 - accounting-reports.test.js
-- ReviewQueuePage.jsx
+- topic-promotion-integrity.test.js
 - toPersianDigits
 - interface
 - backup-extended-tables.test.js
 - payroll.test.js
 - treasury-matches-ledger.test.js
 - بازآزمایی همان ۱۰ سناریو پس از PR 99 — ۷ اکتبر ۲۰۲۶ / ۱۵ مهر ۱۴۰۵
-- TestTextLayoutDataContracts
+- purchasePurpose.js
 - aiFactContract.js
-- JournalExplorer.jsx
+- account-balance-sources.test.js
 - Focus and keyboard
 - parsian-phase-b.test.js
 - Core Philosophy
@@ -338,8 +338,8 @@
 - access.js
 - «رقوم» می‌ارزد؛ خطر اصلی «رقم» است، نه «زقوم»
 - shared/bankSms.js
-- ref_node_test
-- stress-scenarios-ledger.test.js
+- ref_node_fs
+- فاز ۸: اعتبارسنجی انتقال پارسیان
 - Screen readers
 - input
 - Property Selection
@@ -352,7 +352,7 @@
 - categoryRules.js
 - chart-review-roles.test.js
 - accounting-decision-wiring.test.js
-- _run
+- pathlib
 - counterparty-choice.test.js
 - schedule-edge-cases.test.js
 - inventoryClose.js
@@ -363,7 +363,7 @@
 - 2. Easing & Timing
 - 9. Clip-Path Animations (Emil)
 - 1. Eliminating Waterfalls
-- edit.mjs
+- 7. CSS Custom Properties & @property (Jhey)
 - ledger-integrity-audit.test.js
 - Common Patterns
 - 2. Bundle Size Optimization
@@ -379,7 +379,6 @@
 - پشتیبان‌گیری و بازیابی حساب‌یار — مرحلهٔ ۵
 - interface
 - قرارداد انتشار و کنترل Production
-- category-benchmark.mjs
 - test_skill_script_paths.py
 - $type
 - _tmp_inv.mjs
@@ -397,7 +396,6 @@
 - TestMetricMath
 - سیاست امنیتی حسب‌یار
 - TestFixtureValidation
-- مالیات و ارزش افزودهٔ قابل‌تنظیم — مرحلهٔ ۱۰
 - http.js
 - Forms
 - radius
@@ -418,14 +416,12 @@
 - وضعیت ۵ آبان ۱۴۰۵ — گزارش‌های حسابداری
 - pull_request_template.md
 - bankFeed.js
-- 14. Scroll-Driven Animations (Jhey)
 - recognition-run.test.js
 - counterparty-and-bank-routing.test.js
 - 3. Visual Effects
 - padding-y
 - shadow-mode.test.js
 - destructive
-- امنیت Production و پایداری داده
 - .temp_project
 - async-cheap-condition-before-await.md
 - Prefer Statically Analyzable Paths
@@ -434,7 +430,7 @@
 - اصلاح ماهیت پس از آزمون پذیرش AI — ۱۳ مهر ۱۴۰۵
 - وضعیت ۳۰ مهر ۱۴۰۵ و کارهای مانده
 - نقشهٔ فازها و جایگاه فعلی
-- 800
+- blue
 - .test_recommend_plugins
 - .test_recommend_plugins_nextjs
 - .test_init_default_typescript
@@ -577,35 +573,35 @@
 ## Import Cycles
 - 4-file cycle: `shared/economicFamily.js -> shared/purchasePurpose.js -> shared/partnerPaidSpeech.js -> shared/parser.js -> shared/economicFamily.js`
 
-## Communities (547 total, 118 thin omitted)
+## Communities (543 total, 116 thin omitted)
 
 ### Community 0 - "partner-paid-debt.test.js"
-Cohesion: 0.13
-Nodes (15): asSettlement(), balances(), db(), FAMILY, none, NOW, options, outputs (+7 more)
+Cohesion: 0.07
+Nodes (33): runsPastMonth(), BOUNCE_PATTERNS, CHEQUE_HINTS, detectSettleIntent(), DOCUMENT_SETTLE_PATTERNS, EXPLICIT_SETTLE_PATTERNS, extractDocumentNumber(), extractName() (+25 more)
 
 ### Community 1 - "financialEventStore.js"
 Cohesion: 0.06
 Nodes (103): timingContracts(), detachUnpaidCashRows(), ensureFinancialEventSchema(), ledgerBalance(), repairCancelledSchedules(), REPAIRED_DATABASES, retireRecognitionSchedule(), storeError() (+95 more)
 
 ### Community 2 - "App.jsx"
-Cohesion: 0.05
-Nodes (55): inferLearningKeyword(), MONEY_POLICY, PRODUCT_POSITIONING, PROFILE_DEFINITIONS, profileDefinition(), UNQUANTIFIED_REVIEW_REASON, accessFromPayload(), AccountsPanel (+47 more)
+Cohesion: 0.06
+Nodes (50): inferLearningKeyword(), MONEY_POLICY, PRODUCT_POSITIONING, PROFILE_DEFINITIONS, profileDefinition(), UNQUANTIFIED_REVIEW_REASON, accessFromPayload(), AccountsPanel (+42 more)
 
 ### Community 3 - "tempPath.js"
 Cohesion: 0.02
-Nodes (50): todayKey(), backupDirectory, databasePath, databasePath, owner, workspace, owner, owner (+42 more)
+Nodes (60): ../server/db.js?wiring=1, seedDemo(), count, todayKey(), backupDirectory, databasePath, databasePath, owner (+52 more)
 
 ### Community 4 - "chartOfAccounts.js"
-Cohesion: 0.10
-Nodes (49): ANALYTIC_KINDS, CHART_LEVELS, CHART_ROLES, CHART_TYPES, chartCodeIsValid(), chartError(), cleanName(), digitMap (+41 more)
+Cohesion: 0.12
+Nodes (43): ANALYTIC_KINDS, CHART_LEVELS, CHART_ROLES, CHART_TYPES, chartCodeIsValid(), chartError(), cleanName(), digitMap (+35 more)
 
 ### Community 5 - "core.js"
 Cohesion: 0.11
 Nodes (35): ref_node_async_hooks, ensureOverdraftSchema(), accountBanksRepaired, approvedRequestFor(), approveOverdraftsForScript(), canonicalRequestBody(), closeAllDatabases(), closeWorkspaceDatabases() (+27 more)
 
 ### Community 6 - "counterparties.js"
-Cohesion: 0.13
-Nodes (28): addCanonicalColumn(), analyticCode(), columnExists(), contactAnalytic(), counterpartySimilarError(), ensureContactRole(), ensureCounterpartyIdentitySchema(), matchCounterparty() (+20 more)
+Cohesion: 0.10
+Nodes (36): meaningfulTopicLabel(), topicLabelKey(), costCenterForTopic(), addCanonicalColumn(), analyticCode(), columnExists(), contactAnalytic(), counterpartySimilarError() (+28 more)
 
 ### Community 7 - "server/firm.js"
 Cohesion: 0.24
@@ -613,7 +609,7 @@ Nodes (12): buildFirmPortfolio(), FIRM_BLOCKER_RULES, FIRM_LEVEL_LABELS, FIRM_ST
 
 ### Community 8 - "shared/parser.js"
 Cohesion: 0.03
-Nodes (91): chartCodeForCategory(), classify(), clauseNotYet(), clauseOwnDirection(), containsAny(), counterpartyPaidUs(), countOfUnitFollows(), DELIVERY_DONE_ALL (+83 more)
+Nodes (97): chartCodeForCategory(), amountFromTokens(), classify(), clauseNotYet(), clauseOwnDirection(), containsAny(), counterpartyPaidUs(), countOfUnitFollows() (+89 more)
 
 ### Community 9 - "taxAssistant.js"
 Cohesion: 0.32
@@ -628,8 +624,8 @@ Cohesion: 0.04
 Nodes (66): ADJECTIVE, BARE, BARE_AFTER_SERVICE, BARE_BEFORE_SERVICE, BARE_NOT_AFTER, BARE_NOT_BEFORE, BARE_START_GAP, bareIsLength() (+58 more)
 
 ### Community 12 - "new-ten-nature-regression.test.js"
-Cohesion: 0.07
-Nodes (20): extractContactCandidate(), databasePath, owner, workspace, amount, cases, category, now (+12 more)
+Cohesion: 0.08
+Nodes (16): extractContactCandidate(), databasePath, owner, workspace, amount, cases, category, now (+8 more)
 
 ### Community 13 - "routes/accounting.js"
 Cohesion: 0.13
@@ -641,11 +637,11 @@ Nodes (85): ensureReviewAiSchema(), latestReviewProposal(), proposalIsCurrent(),
 
 ### Community 15 - "eventUnderstanding.js"
 Cohesion: 0.04
-Nodes (75): ACCOUNT_SIDES, ALLOWED_KEYS, AMBIGUITY_KINDS, AMOUNT_BASES, AMOUNT_ROLES, AMOUNT_STATUSES, array(), AYANDEH_BANK_MENTION (+67 more)
+Nodes (70): ACCOUNT_SIDES, ALLOWED_KEYS, AMBIGUITY_KINDS, AMOUNT_BASES, AMOUNT_ROLES, AMOUNT_STATUSES, array(), AYANDEH_BANK_MENTION (+62 more)
 
 ### Community 16 - "parseFinancialText"
 Cohesion: 0.03
-Nodes (110): route(), { scenarios }, deterministicView(), CASH_WORDS, CREATE_PATTERNS, detectBankMovementIntent(), detectCaptureTransfer(), detectPettyCashFunding() (+102 more)
+Nodes (124): route(), { scenarios }, deterministicView(), aliasPattern(), BANKS, COMPILED, detectBank(), detectTransferBanks() (+116 more)
 
 ### Community 17 - "engine5-p5-ledger.test.js"
 Cohesion: 0.10
@@ -656,16 +652,16 @@ Cohesion: 0.10
 Nodes (67): moneyAccountCard(), moneyLedgerAccounts(), movement(), listAccounts(), saveAccount(), accountForSms(), assignBankSmsAccount(), bankSmsSettings() (+59 more)
 
 ### Community 19 - "validate_data.py"
-Cohesion: 0.05
-Nodes (65): argparse, main(), Delegate to unified html-token-validator.py with --type slides., Regression tests for validate-tokens.cjs. The validator used to skip any line…, Tests for shadcn_add.py, Tests for tailwind_config_gen.py, read_rows(), TestAccessibilityGuidance (+57 more)
+Cohesion: 0.07
+Nodes (49): read_rows(), TestAccessibilityGuidance, TestChartsTypographyAndIcons, TestCurrentReactGuidance, TestSemanticColors, _catalog_date(), _check_app_interface_contract(), _check_catalog_contract() (+41 more)
 
 ### Community 20 - "invalidInput"
-Cohesion: 0.05
-Nodes (111): apply, create, planForWorkspace(), workspaces, audioDurationMs(), resolveCounterparty(), accountForBank(), getCategories() (+103 more)
+Cohesion: 0.07
+Nodes (79): audioDurationMs(), resolveCounterparty(), accountForBank(), resolveAccountId(), transferBetweenAccounts(), beginProviderUsage(), quotaItemForCapability(), recordRealtimeProviderDuration() (+71 more)
 
-### Community 21 - "insights.js"
-Cohesion: 0.15
-Nodes (30): accountSources(), answerFinancialQuestion(), financialAnswer(), financialDnaOverview(), financialOverview(), financialTransactionRows(), importedLedgerDnaRows(), LIQUID_KINDS (+22 more)
+### Community 21 - "db/cheques.js"
+Cohesion: 0.09
+Nodes (43): CHEQUE_STATUSES, chequeAnalytic(), chequeEvent(), endorseeAccount(), insertChequeRow(), LATER_COLUMNS, LIVE_STATUSES, queueChequeForAccountant() (+35 more)
 
 ### Community 22 - "api"
 Cohesion: 0.07
@@ -680,8 +676,8 @@ Cohesion: 0.11
 Nodes (31): classifyProviderLimit(), providerLimitMessage(), callModel(), contractFingerprint(), ensureUnderstandingCacheSchema(), fail(), inFlight, requestBody() (+23 more)
 
 ### Community 25 - "shared/transactionEvent.js"
-Cohesion: 0.06
-Nodes (52): NUMBER_WORDS, BANK_INTEREST, CAPITAL_IN, clean(), DEPOSIT_NAME, EMPLOYEE_ADVANCE, judgmentReason(), LENDER (+44 more)
+Cohesion: 0.07
+Nodes (48): clamp(), COMPONENT_WEIGHTS, componentScore(), CONFIDENCE_COMPONENTS, CONFIDENCE_THRESHOLDS, humanSummary(), money(), ROUTE_LABELS (+40 more)
 
 ### Community 26 - "persianDate.js"
 Cohesion: 0.06
@@ -707,17 +703,17 @@ Nodes (52): آزمون خانوادگیِ گفتار — چرا اصلاح یک 
 Cohesion: 0.13
 Nodes (39): useOfflineAudioSync(), clearOfflineSession(), currentCsrfToken(), currentOfflineScope(), currentWorkspaceId(), flushTransactionQueue(), protectedHeaders(), queueKey() (+31 more)
 
-### Community 32 - "correction.js"
-Cohesion: 0.25
-Nodes (12): includesNormalized(), isCorrectionCommand(), previewCorrection(), collapseRepeatedTransactions(), assessTransactionReview(), clampScore(), DEFAULT_FIELDS, normalizedField() (+4 more)
+### Community 32 - "shared/review.js"
+Cohesion: 0.33
+Nodes (9): collapseRepeatedTransactions(), assessTransactionReview(), clampScore(), DEFAULT_FIELDS, normalizedField(), REVIEW_FIELD_LABELS, reviewBatchSummary(), withReviewAssessment() (+1 more)
 
 ### Community 33 - "«رقوم» as a brand for Hesabyar: meaning, history, linguistics and likely perception"
 Cohesion: 0.06
 Nodes (31): 1. What «رقوم» means in Persian dictionaries, and its other senses, 2. Confusion with near-homographs, especially «زقوم» (the tree of Hell), 3. History: سیاق, divan bookkeeping, and whether «رقوم» carries "accounting heritage", 4. Pronunciation, and how well the fixed Latin spelling "ruqom" fits, 5. Arabic and Turkish (Ottoman) perspective, 6. Modern Persian usage of «رقوم» / «رقومی» in finance, accounting and technical fields, Cited Findings, Cited Findings (+23 more)
 
-### Community 34 - "sentenceChecks.js"
-Cohesion: 0.19
-Nodes (17): previewTransactions(), safePlanLines(), correctionNature(), NON_CASH_REASON, nonCashInstrument(), ALWAYS_REVIEWED, MIXED_SETTLEMENT_REASON, NATURE_EXPLANATIONS (+9 more)
+### Community 34 - "search_stack"
+Cohesion: 0.08
+Nodes (12): _exact_stack_identifier(), _project_row(), Resolve a standalone API identifier even when its BM25 IDF is low., Search stack-specific guidelines, search_stack(), _valid_max_results(), TestDiagnosticsContracts, _rows() (+4 more)
 
 ### Community 35 - "Tailwind CSS Utility Reference"
 Cohesion: 0.05
@@ -729,7 +725,7 @@ Nodes (38): concurrency, cancel-in-progress, group, GITHUB_TOKEN, GITLEAKS_ENABL
 
 ### Community 37 - "topicPromotion.js"
 Cohesion: 0.13
-Nodes (37): backfillLevelCodes(), normalizeTopicLabel(), TOPIC_SOURCE_KIND, topicAnalytic(), attachChartParent(), attachLabelToPostedEntry(), chartInstalled(), decideTopicPromotion() (+29 more)
+Nodes (36): backfillLevelCodes(), normalizeTopicLabel(), topicAnalytic(), attachChartParent(), attachLabelToPostedEntry(), chartInstalled(), decideTopicPromotion(), ensureTopicPromotionSchema() (+28 more)
 
 ### Community 38 - "financialDna.js"
 Cohesion: 0.10
@@ -749,19 +745,19 @@ Nodes (22): assertOfficialUrl(), CITABLE_CLASSES, citableVersionsAt(), day(), DO
 
 ### Community 42 - "slide_search_core.py"
 Cohesion: 0.08
-Nodes (38): format_context(), format_result(), main(), Format a single search result for display, Format contextual recommendations for display., BM25, calculate_pattern_break(), detect_domain() (+30 more)
+Nodes (37): format_context(), format_result(), main(), Format a single search result for display, Format contextual recommendations for display., BM25, calculate_pattern_break(), detect_domain() (+29 more)
 
 ### Community 43 - "search"
-Cohesion: 0.04
-Nodes (58): _contains_phrase(), _domain_keywords(), _exact_match_diagnostic(), _exact_row_identity(), _exact_stack_identifier(), _file_signature(), _get_bm25(), _legacy_successor_guidance() (+50 more)
+Cohesion: 0.05
+Nodes (48): _contains_phrase(), _domain_keywords(), _exact_match_diagnostic(), _exact_row_identity(), _file_signature(), _get_bm25(), _legacy_successor_guidance(), _load_csv() (+40 more)
 
 ### Community 44 - "db/accountingTransfer.js"
 Cohesion: 0.23
 Nodes (27): normalizeAccountingTransferTarget(), normalizeTransferFileFormat(), accountingTransferBatchFile(), accountingTransferJournalRows(), accountingTransferMappings(), accountingTransferOverview(), accountingTransferSettings(), accountingTransferState() (+19 more)
 
-### Community 45 - "tempDatabase"
+### Community 45 - "ref_node_test"
 Cohesion: 0.02
-Nodes (58): ref_node_crypto, databasePath, owner, queued(), sql(), databasePath, databasePath, databasePath (+50 more)
+Nodes (69): ref_node_child_process, ref_node_crypto, ref_node_test, databasePath, databasePath, databasePath, owner, databasePath (+61 more)
 
 ### Community 46 - "CollaborationPage.jsx"
 Cohesion: 0.17
@@ -772,12 +768,12 @@ Cohesion: 0.05
 Nodes (39): autoprefixer, concurrently, express, lucide-react, multer, dependencies, express, lucide-react (+31 more)
 
 ### Community 48 - "DesignSystemGenerator"
-Cohesion: 0.06
-Nodes (23): DesignSystemGenerator, Generates design system recommendations from aggregated searches., Load reasoning rules from CSV., Find matching reasoning rule for a category., Apply reasoning rules to search results., Select best matching result based on priority keywords., apply_decision_rules(), _object_without_duplicates() (+15 more)
+Cohesion: 0.05
+Nodes (25): DesignSystemGenerator, _filter_anti_patterns_for_mode(), Drop "avoid dark mode" advice once dark mode is the resolved answer., Generates design system recommendations from aggregated searches., Load reasoning rules from CSV., Execute searches across multiple domains., Find matching reasoning rule for a category., Apply reasoning rules to search results. (+17 more)
 
 ### Community 49 - "TodayPage.jsx"
-Cohesion: 0.11
-Nodes (27): BARS, clamp(), HesabiMascot, KEY_KIND, KEY_OF_DIGIT, KEYS, latinDigit(), RIPPLE (+19 more)
+Cohesion: 0.10
+Nodes (29): DecisionQuestionCard(), draftForQuestion(), BARS, clamp(), HesabiMascot, KEY_KIND, KEY_OF_DIGIT, KEYS (+21 more)
 
 ### Community 50 - "db/payroll.js"
 Cohesion: 0.24
@@ -788,8 +784,8 @@ Cohesion: 0.05
 Nodes (32): Determinism as a property, Generating Property-Based Tests, Pin the edge cases you already know about, Put constraints in the strategy, not in `assume()`, Settings, Testing the error path, Classification, Failure patterns that recur (+24 more)
 
 ### Community 52 - "design_system.py"
-Cohesion: 0.05
-Nodes (53): ansi_ljust(), _button_outline_text_color(), _contrast_ratio(), _derive_dark_palette(), _detect_page_type(), format_ascii_box(), format_markdown(), format_master_md() (+45 more)
+Cohesion: 0.04
+Nodes (59): ansi_ljust(), _button_outline_text_color(), _contrast_ratio(), _derive_dark_palette(), _detect_page_type(), format_ascii_box(), format_markdown(), format_master_md() (+51 more)
 
 ### Community 53 - "unidentifiedReceipts.js"
 Cohesion: 0.19
@@ -803,9 +799,9 @@ Nodes (29): addDays(), addMonths(), compareDays(), fullYear(), gregorianDate(), 
 Cohesion: 0.13
 Nodes (32): ensureChequeSchema(), widenChequeStatuses(), chequeLedgerControls(), clean(), importParsianCheques(), parsianDate(), STATUS_BY_CODE, parsianExtrasSummary() (+24 more)
 
-### Community 56 - "CounterpartyCardPanel.jsx"
-Cohesion: 0.22
-Nodes (13): BalanceBadge(), balanceTone(), Card(), contactLabel(), ContactList(), CounterpartyCardPanel(), KIND_LABELS, ROLE_LABELS (+5 more)
+### Community 56 - "InvoicesPanel.jsx"
+Cohesion: 0.14
+Nodes (13): capitalEntryPayload(), useIntentDrafts(), CounterpartyMatchSheet(), escapeHtml(), InvoicesPanel(), FILTERS, MOADIAN_LABELS, MOADIAN_TONES (+5 more)
 
 ### Community 57 - "AccountingReportsPage.jsx"
 Cohesion: 0.11
@@ -817,7 +813,7 @@ Nodes (35): 1. Visual Communication First, 2. Minimal Text Integration, 3. Exper
 
 ### Community 59 - "accountingDecision.js"
 Cohesion: 0.04
-Nodes (117): answerError(), QUESTION_TEXTS, CHEQUE_STATUSES, chequeAnalytic(), chequeEvent(), endorseeAccount(), insertChequeRow(), LATER_COLUMNS (+109 more)
+Nodes (117): answerError(), QUESTION_TEXTS, recordShadowRun(), coverageRunsPastMonth(), createDecision(), decide(), DECISION_STATUS, DECISION_STATUS_LABELS (+109 more)
 
 ### Community 60 - "parsian-reverse-export.test.js"
 Cohesion: 0.16
@@ -839,9 +835,9 @@ Nodes (34): $type, $value, $type, $value, $type, $value, $type, $value (+26 more
 Cohesion: 0.06
 Nodes (30): EXPECTED_MARKERS, EXPECTED_SHA, PRODUCTION_URL, description, required, expected_sha, production_url, jobs (+22 more)
 
-### Community 65 - "normalizePersian"
+### Community 65 - "understandingPlan.js"
 Cohesion: 0.05
-Nodes (79): bookedServiceFacts(), coversService(), documentCategory(), has(), isTimeBoundCategory(), readDocumentService(), sideCategory(), normalizePersian() (+71 more)
+Nodes (62): asFundedSpend(), COMPANY_TITLES, detectPartnerFundedSpend(), detectPartnerPaidDebt(), isNumberish(), PERSON_TITLES, PERSONAL_DESTINATION, PERSONAL_SOURCE (+54 more)
 
 ### Community 66 - "Animation Recipes"
 Cohesion: 0.06
@@ -873,7 +869,7 @@ Nodes (38): duplicateAllowed(), recordUnderstoodObligation(), answerUnderstandin
 
 ### Community 73 - "Motion Cookbook"
 Cohesion: 0.06
-Nodes (31): 10. Button & Interactive Feedback (Emil), 11. CSS Transitions vs Keyframes (Emil), 13. Origin-Aware Animations (Emil), 1. Enter & Exit Animations, 4. Optical Alignment, 5. Icon & State Animations (Jakub), 6. Shared Layout Animations (Jakub), 7. CSS Custom Properties & @property (Jhey) (+23 more)
+Nodes (31): 10. Button & Interactive Feedback (Emil), 11. CSS Transitions vs Keyframes (Emil), 13. Origin-Aware Animations (Emil), 14. Scroll-Driven Animations (Jhey), 1. Enter & Exit Animations, 4. Optical Alignment, 5. Icon & State Animations (Jakub), 6. Shared Layout Animations (Jakub) (+23 more)
 
 ### Community 74 - "Layout"
 Cohesion: 0.06
@@ -924,8 +920,8 @@ Cohesion: 0.16
 Nodes (17): approvalModeSource(), approvalRequiredError(), approvalSource(), balanceSnapshot(), currentApproval(), importedHistory, LEDGER_ONLY_SOURCES, LEDGER_ONLY_SOURCES_SQL (+9 more)
 
 ### Community 86 - "CaptureSheets.jsx"
-Cohesion: 0.06
-Nodes (38): pickBankAccount(), CONFIDENCE_COMPONENT_LABELS, counterpartyChoice(), capitalEntryPayload(), useIntentDrafts(), attachSheet(), openSheetCount(), openSheets (+30 more)
+Cohesion: 0.07
+Nodes (37): pickBankAccount(), CONFIDENCE_COMPONENT_LABELS, counterpartyChoice(), ledgerBalanceTargets(), invoiceLinesTotal(), attachSheet(), openSheetCount(), openSheets (+29 more)
 
 ### Community 87 - "index.js"
 Cohesion: 0.13
@@ -973,11 +969,11 @@ Nodes (32): listChartAccounts(), dimensionBalance(), listCostCenters(), applySug
 
 ### Community 98 - "scenario-run.mjs"
 Cohesion: 0.04
-Nodes (41): ref_node_child_process, ref_node_events, ref_node_url, ref_node_util, aiCalls, answersFile, call(), dbPath (+33 more)
+Nodes (41): ref_node_events, ref_node_path, ref_node_url, ref_node_util, aiCalls, answersFile, call(), dbPath (+33 more)
 
 ### Community 99 - "engine5-p6-review.test.js"
-Cohesion: 0.10
-Nodes (20): aiOptions(), answerThroughToday(), capture(), captureOf(), close(), deterministicPreview(), fixedModel(), freshWorkspace() (+12 more)
+Cohesion: 0.06
+Nodes (32): apiMethods, apiSource, serverRoutes, serverSource, aiOptions(), answerThroughToday(), capture(), captureOf() (+24 more)
 
 ### Community 100 - "radius"
 Cohesion: 0.11
@@ -992,8 +988,8 @@ Cohesion: 0.07
 Nodes (26): Angular, Content Security Policy (CSP), Cross-Site Scripting (XSS) Prevention Reference, CSS Context, Dangerous Sources, Django/Jinja2, DOM-based XSS Prevention, Framework-Specific Considerations (+18 more)
 
 ### Community 103 - "engine5-p1-parser.test.js"
-Cohesion: 0.05
-Nodes (56): aliasPattern(), BANKS, COMPILED, detectBank(), detectTransferBanks(), MARKERS, maskNonBankNames(), mentionsMultipleBanks() (+48 more)
+Cohesion: 0.08
+Nodes (30): insuranceNature(), isNotInsurancePremium(), isPayrollInsurancePayment(), STAFF_ADJACENT, PAYER_PROMISE_MESSAGE, RATE_CHANGE_REASON, CANCELLATION, CONTRACT_REFUND_REASON (+22 more)
 
 ### Community 104 - "Cryptographic Security Reference"
 Cohesion: 0.07
@@ -1092,8 +1088,8 @@ Cohesion: 0.08
 Nodes (24): Accessibility, Animation Triggers, Availability, Choosing Animation Style, Core Concepts, Critical Placement Rule, CSS Pseudo-Elements, How Multiple VTs Interact (+16 more)
 
 ### Community 128 - "AccountCardsPanel.jsx"
-Cohesion: 0.08
-Nodes (31): bankById(), ReportPage, UnderstandingSheet, digitsOnly(), EMPTY_SUMMARY, PersianDateInput(), JournalGridPanel(), AnalyticTargetCode() (+23 more)
+Cohesion: 0.09
+Nodes (30): bankById(), digitsOnly(), JournalGridPanel(), AnalyticTargetCode(), AccountCardsPanel(), AccountForm(), AccountList(), CASH_KINDS (+22 more)
 
 ### Community 129 - "spreadsheet.js"
 Cohesion: 0.22
@@ -1111,9 +1107,9 @@ Nodes (32): bestNameMatch(), mapLedgerAccountToChart(), NAME_NOISE, nameScore(),
 Cohesion: 0.17
 Nodes (20): acceptReceiptImage(), assertDimensions(), detectImageType(), intakeError(), JPEG_FRAME, JPEG_STANDALONE, JPEG_STRIPPED, PNG_STRIPPED (+12 more)
 
-### Community 133 - ".generate"
-Cohesion: 0.16
-Nodes (8): _filter_anti_patterns_for_mode(), Drop "avoid dark mode" advice once dark mode is the resolved answer., Execute searches across multiple domains., Extract results list from search result dict., Generate complete design system recommendation. variance/motion/density are…, Bucket a 1-10 dial value into its tier config. Returns None if value is None., _resolve_dial(), TestAntiPatternGating
+### Community 133 - "live-ai-four-decisions.test.js"
+Cohesion: 0.12
+Nodes (16): answer(), answerAll(), clone(), databasePath, env, fetcher(), fixture, NOW (+8 more)
 
 ### Community 134 - "ci.yml"
 Cohesion: 0.08
@@ -1123,9 +1119,9 @@ Nodes (23): concurrency, cancel-in-progress, group, jobs, test-and-build, name, 
 Cohesion: 0.10
 Nodes (21): Button Press (Playful), Card Entrance (Premium), Choreography Essentials, Common Patterns, CRITICAL — never break, Duration Table, Easing Selection, Emotion-to-Motion Map (+13 more)
 
-### Community 136 - "test_core.py"
-Cohesion: 0.08
-Nodes (15): BM25, BM25 ranking algorithm for text search, Lowercase, normalize synonyms, split, remove punctuation, filter stopwords, Build BM25 index from documents, Score all documents against query, All indexed terms, for suggestion/typo-recovery purposes., generate_design_system(), Main entry point for design system generation. Args: query: Search query (e.g.,… (+7 more)
+### Community 136 - "BM25"
+Cohesion: 0.13
+Nodes (8): BM25, BM25 ranking algorithm for text search, Lowercase, normalize synonyms, split, remove punctuation, filter stopwords, Build BM25 index from documents, Score all documents against query, All indexed terms, for suggestion/typo-recovery purposes., TestBm25CoreBehavior, TestTokenizer
 
 ### Community 137 - "فهم رویداد مالی با AI — طراحی و وضعیت"
 Cohesion: 0.10
@@ -1139,9 +1135,9 @@ Nodes (12): آزمون میدانی: فایلِ ساختهٔ حساب‌یار �
 Cohesion: 0.13
 Nodes (33): analyzeLedgerHistory(), bindLedgerAccountAsCategory(), categoryEligible(), categoryNameFor(), cleanTitle(), decideHistoryLesson(), decorate(), descriptionWords() (+25 more)
 
-### Community 140 - "economicFamily.js"
-Cohesion: 0.06
-Nodes (51): awaitsSupplierGoods(), classifyFamily(), delivered(), deliveredThing(), deliveryLater(), direction(), FAMILY_DEFAULT_RISK, FAMILY_EXAMPLES (+43 more)
+### Community 140 - "engine5-p3-decision.test.js"
+Cohesion: 0.14
+Nodes (11): aiOptions(), assertSupplierAdvance(), CONTRACT_PAID, CONTRACT_RECEIVED, modelFetcher(), MULTI_WITH_CONTRACT_PART, none, owner (+3 more)
 
 ### Community 141 - "Accessibility"
 Cohesion: 0.10
@@ -1156,8 +1152,8 @@ Cohesion: 0.11
 Nodes (20): $type, $value, $type, $value, $type, $value, $type, $value (+12 more)
 
 ### Community 144 - "color"
-Cohesion: 0.15
-Nodes (21): $type, $value, $type, $value, 500, 600, blue, green (+13 more)
+Cohesion: 0.21
+Nodes (14): $type, $value, 500, green, red, white, yellow, 500 (+6 more)
 
 ### Community 145 - "Modern Threats Reference"
 Cohesion: 0.08
@@ -1187,17 +1183,17 @@ Nodes (6): databasePath, db(), lines(), owner, record(), workspace
 Cohesion: 0.10
 Nodes (39): applyEngineAnswers(), nearestJalali(), dayKey(), jalaliIso(), relativeIso(), resolveDate(), readServiceLength(), normalizeSpokenYears() (+31 more)
 
-### Community 152 - "recurring.js"
-Cohesion: 0.35
-Nodes (13): coverageMatch(), coveredQuestion(), coveringSchedule(), coveringTransaction(), dueMonth(), ensureHoldColumn(), holdColumnChecked, listRecurringRules() (+5 more)
+### Community 152 - "ledger.js"
+Cohesion: 0.12
+Nodes (42): getCategories(), finishProviderUsage(), deleteContact(), adjustStock(), inventoryOverview(), listProductionRuns(), listProducts(), parsianProductionArchive() (+34 more)
 
-### Community 153 - "normalize.js"
-Cohesion: 0.08
-Nodes (40): DIGITS, extractAmounts(), runsPastMonth(), amountSpans(), clauseOf(), CONTRACT_AT, contractFollows(), contractPartCues() (+32 more)
+### Community 153 - "normalizePersian"
+Cohesion: 0.07
+Nodes (60): previewTransactions(), safePlanLines(), correctionNature(), NON_CASH_REASON, nonCashInstrument(), includesNormalized(), isCorrectionCommand(), previewCorrection() (+52 more)
 
 ### Community 154 - "gray"
-Cohesion: 0.09
-Nodes (23): $type, $value, $type, $value, $type, $value, $type, $value (+15 more)
+Cohesion: 0.11
+Nodes (19): $type, $value, $type, $value, $type, $value, $type, $value (+11 more)
 
 ### Community 155 - "color"
 Cohesion: 0.11
@@ -1261,7 +1257,7 @@ Nodes (18): تسویهٔ سندهای موجود با صدا — ۱۴۰۵/۰۶/�
 
 ### Community 170 - "ledgerImport.js"
 Cohesion: 0.11
-Nodes (26): ref_node_sqlite, db, attachMissingCounterpartyAnalytics(), ensureChartSchema(), ensureColumn(), counterpartyAnalyticForKey(), listAnalyticAccounts(), nextDimensionCode() (+18 more)
+Nodes (25): ref_node_sqlite, db, attachMissingCounterpartyAnalytics(), ensureChartSchema(), ensureColumn(), counterpartyAnalyticForKey(), listAnalyticAccounts(), bulkMapLedgerAccounts() (+17 more)
 
 ### Community 171 - "parsianExtras.js"
 Cohesion: 0.26
@@ -1507,9 +1503,9 @@ Nodes (7): calculateInvoiceTax(), ensureColumn(), ensureTaxSchema(), listTaxRate
 Cohesion: 0.12
 Nodes (17): دربارهٔ nezamat.ir, قالب پاسخ, ماژول هوش مالیاتی — پیشنهاد معماری, ۱. آنچه امروز هست, ۱۰. مدل امنیت, ۱۱. برنامهٔ فازبندی‌شده, ۱۲. تصمیم‌های باز, ۱۳. آنچه این ماژول هرگز نخواهد بود (+9 more)
 
-### Community 234 - "home.js"
-Cohesion: 0.09
-Nodes (49): fourWeekWindows(), monthlyPackageChecklist(), pilotRetentionSummary(), listDailyClosings(), previewDayClosing(), answerCollaborationRequest(), collaborationEntityExists(), createCollaborationRequest() (+41 more)
+### Community 234 - "insights.js"
+Cohesion: 0.05
+Nodes (82): apply, create, planForWorkspace(), workspaces, fourWeekWindows(), monthlyPackageChecklist(), pilotRetentionSummary(), listDailyClosings() (+74 more)
 
 ### Community 235 - "server/accountingTransfer.js"
 Cohesion: 0.16
@@ -1619,6 +1615,10 @@ Nodes (11): Accessibility is NOT Optional, Context-to-Perspective Mapping, Core 
 Cohesion: 0.18
 Nodes (10): Infer First, Ask Second, Propose Context + Weighting, Required Reading, STEP 1: Light Discovery, STEP 2: Load Weighted Knowledge, STEP 3: Generate, STEP 4: Self-Check, Success Criteria (+2 more)
 
+### Community 263 - "FinancialDnaPanel.jsx"
+Cohesion: 0.19
+Nodes (9): DnaPage, DnaHelix(), DnaIcon(), HERO_RUNGS, MENU_RUNGS, datedFormat, FinancialDnaPanel(), WeekdayBars() (+1 more)
+
 ### Community 264 - "Context Adaptation"
 Cohesion: 0.18
 Nodes (10): Accessibility, Cognitive Accessibility, Content Type Adaptation, Context Adaptation, Dark Mode, Performance Budgets, Platform Scaling, prefers-reduced-motion (+2 more)
@@ -1644,8 +1644,8 @@ Cohesion: 0.18
 Nodes (10): 3.10 Use after() for Non-Blocking Operations, 3.1 Authenticate Server Actions Like API Routes, 3.2 Avoid Duplicate Serialization in RSC Props, 3.3 Avoid Shared Module State for Request Data, 3.4 Cross-Request LRU Caching, 3.5 Hoist Static I/O to Module Level, 3.6 Minimize Serialization at RSC Boundaries, 3.7 Parallel Data Fetching with Component Composition (+2 more)
 
 ### Community 270 - "اتصال به منابع رسمی سازمان امور مالیاتی — پیشنهاد طراحی"
-Cohesion: 0.18
-Nodes (11): اتصال به منابع رسمی سازمان امور مالیاتی — پیشنهاد طراحی, ۱. سه اتصال متفاوت که یکی نیستند, ۱۰. آنچه این اتصال تضمین نمی‌کند, ۲. اصل حاکم: اتصال، منبع را معتبر نمی‌کند, ۳. گام صفر: کاوش قابلیت منبع, ۴. معماری آداپتور, ۵. چرخهٔ اجرا, ۶. استناد: اینکه «نرم‌افزار به آن استناد کند» یعنی چه (+3 more)
+Cohesion: 0.09
+Nodes (19): اتصال به منابع رسمی سازمان امور مالیاتی — پیشنهاد طراحی, ۱. سه اتصال متفاوت که یکی نیستند, ۱۰. آنچه این اتصال تضمین نمی‌کند, ۲. اصل حاکم: اتصال، منبع را معتبر نمی‌کند, ۳. گام صفر: کاوش قابلیت منبع, ۴. معماری آداپتور, ۵. چرخهٔ اجرا, ۶. استناد: اینکه «نرم‌افزار به آن استناد کند» یعنی چه (+11 more)
 
 ### Community 271 - "طرح پیاده‌سازی WP-0 — ستون فقرات تصمیم"
 Cohesion: 0.18
@@ -1659,9 +1659,9 @@ Nodes (7): companyTables(), CUSTOMERS, databasePath, GROUPS, importCompany(), ow
 Cohesion: 0.20
 Nodes (6): databasePath, GROUPS, historyTables(), importHistory(), NOW, owner
 
-### Community 274 - "../server/db.js?wiring=1"
-Cohesion: 0.04
-Nodes (29): buf, owner, ws, ../server/db.js?wiring=1, seedDemo(), count, approval, month (+21 more)
+### Community 274 - "approval-family.test.js"
+Cohesion: 0.12
+Nodes (6): approval, month, now, office, owner, shop
 
 ### Community 275 - "invoices.js"
 Cohesion: 0.12
@@ -1671,9 +1671,9 @@ Nodes (37): postInventoryMovementJournal(), inventoryLedgerAccount(), recordOver
 Cohesion: 0.29
 Nodes (11): attachActualToShadowRun(), ensureShadowSchema(), shadowDisagreementReport(), shadowRuns(), compareProposalWithActual(), DIFFERENCE_SEVERITY, PROFIT_ROLES, rolesOf() (+3 more)
 
-### Community 277 - "live-ai-four-decisions.test.js"
-Cohesion: 0.04
-Nodes (57): check(), GUARDS, internalTransferGuard(), percentOf(), settlementFirstGuard(), SETTLING_KINDS, UNPAID_SIDE, VAT_SPLIT_KINDS (+49 more)
+### Community 277 - "guards.js"
+Cohesion: 0.06
+Nodes (41): check(), GUARDS, internalTransferGuard(), percentOf(), settlementFirstGuard(), SETTLING_KINDS, UNPAID_SIDE, VAT_SPLIT_KINDS (+33 more)
 
 ### Community 278 - "._base_config"
 Cohesion: 0.22
@@ -1688,8 +1688,8 @@ Cohesion: 0.20
 Nodes (9): Alert Tokens, Badge Tokens, Button Tokens, Card Tokens, Component Tokens, Dialog/Modal Tokens, Input Tokens, Table Tokens (+1 more)
 
 ### Community 281 - "unitLabel"
-Cohesion: 0.05
-Nodes (80): setAmountUnitResolver(), unitLabel(), ledgerBalanceTargets(), invoiceLinesTotal(), AccountingPage, LedgerPage, PettyCashPage, ACCOUNTING_SECTIONS (+72 more)
+Cohesion: 0.04
+Nodes (97): unitLabel(), LedgerPage, PettyCashPage, ReportPage, ReviewQueuePage, UnderstandingSheet, EMPTY_SUMMARY, PersianDateInput() (+89 more)
 
 ### Community 282 - "button"
 Cohesion: 0.20
@@ -1763,13 +1763,13 @@ Nodes (8): baseUrl, chunkUrls, entry, expectedSha, health, html, javascript, mar
 Cohesion: 0.24
 Nodes (6): databasePath, day(), owner, randomLedger(), rng(), ROLES
 
-### Community 300 - "ReviewQueuePage.jsx"
-Cohesion: 0.12
-Nodes (24): ReviewQueuePage, DecisionQuestionCard(), draftForQuestion(), questionCardKey(), ConfidencePanel(), clean(), isPureQuestion(), PATHS (+16 more)
+### Community 300 - "topic-promotion-integrity.test.js"
+Cohesion: 0.27
+Nodes (7): balance(), chartOf(), lockThisMonth(), owner, sql(), sweepOne(), totals()
 
 ### Community 301 - "toPersianDigits"
 Cohesion: 0.04
-Nodes (64): BankSmsPage, ChartPage, FirmConsolePage, ProblemReportsInbox, SiteSectionsPanel, TaxPage, WorkspacePanel, coverageDate() (+56 more)
+Nodes (75): setAmountUnitResolver(), AccountingPage, BankSmsPage, ChartPage, FirmConsolePage, ProblemReportsInbox, SiteSectionsPanel, TaxPage (+67 more)
 
 ### Community 302 - "interface"
 Cohesion: 0.29
@@ -1791,13 +1791,17 @@ Nodes (7): databasePath, db(), ledger(), listed(), owner, step(), workspace
 Cohesion: 0.29
 Nodes (7): اسناد واقعی کنترل‌شده, اصلاحات تازه، هنوز منتشرنشده, اعتبارسنجی کد و باقی‌مانده, بازآزمایی همان ۱۰ سناریو پس از PR 99 — ۷ اکتبر ۲۰۲۶ / ۱۵ مهر ۱۴۰۵, مقایسه با اجرای قبلی, نتیجه واقعی سایت، پیش از اصلاحات تازه, نسخه و روش
 
+### Community 307 - "purchasePurpose.js"
+Cohesion: 0.50
+Nodes (7): category(), GOODS_CATEGORIES, isRoutineExpense(), needsJudgment(), needsPurchasePurpose(), ROUTINE_EXPENSE_CATEGORIES, text()
+
 ### Community 308 - "aiFactContract.js"
 Cohesion: 0.31
 Nodes (8): AI_FACT_SCHEMA, ALLOWED_FIELDS, ALLOWED_SET, FORBIDDEN_FACT_FIELDS, FORBIDDEN_SET, MONEY_DIRECTIONS, normalizeFieldName(), validateExtraction()
 
-### Community 309 - "JournalExplorer.jsx"
-Cohesion: 0.42
-Nodes (8): badge(), date(), dateTime(), JournalDocumentSheet(), JournalExplorer(), kinds, ReviewHistory(), states
+### Community 309 - "account-balance-sources.test.js"
+Cohesion: 0.29
+Nodes (4): databasePath, owner, queued(), sql()
 
 ### Community 310 - "Focus and keyboard"
 Cohesion: 0.22
@@ -1843,13 +1847,13 @@ Nodes (9): "ruqom" هر دو واکهٔ فارسی را وارونه می‌نو
 Cohesion: 0.27
 Nodes (9): AMOUNT_AFTER, BALANCE, bankOfSms(), digits(), occurredAtOf(), parseBankSms(), SENDER_ALIASES, SIGNED (+1 more)
 
-### Community 323 - "ref_node_test"
+### Community 323 - "ref_node_fs"
 Cohesion: 0.03
-Nodes (46): ref_node_fs, ref_node_path, ref_node_test, owner, corpus, RISKS, STATUSES, apiMethods (+38 more)
+Nodes (46): ref_node_fs, bench, groups, rows, buf, owner, ws, owner (+38 more)
 
-### Community 324 - "stress-scenarios-ledger.test.js"
-Cohesion: 0.29
-Nodes (8): all, databasePath, db(), eventLines(), journalFor(), owner, say(), textOf()
+### Community 324 - "فاز ۸: اعتبارسنجی انتقال پارسیان"
+Cohesion: 0.40
+Nodes (5): جریان آزمون, داده‌های ممیزی, فاز ۸: اعتبارسنجی انتقال پارسیان, مرز صداقت محصول, گام وابسته به دادهٔ واقعی
 
 ### Community 325 - "Screen readers"
 Cohesion: 0.25
@@ -1899,9 +1903,9 @@ Nodes (6): codeOf(), databasePath, db(), event, owner, suggestFor()
 Cohesion: 0.28
 Nodes (5): databasePath, db(), owner, pendingPrepaid(), transaction()
 
-### Community 337 - "_run"
-Cohesion: 0.29
-Nodes (7): Path, A hardcoded hex on the same line as a var() token is still a violation., A line that references only tokens produces no false positives., _run(), test_flags_hardcoded_hex_sharing_line_with_token(), test_token_only_line_reports_no_violation(), CompletedProcess
+### Community 337 - "pathlib"
+Cohesion: 0.08
+Nodes (33): argparse, main(), Delegate to unified html-token-validator.py with --type slides., Path, Regression tests for validate-tokens.cjs. The validator used to skip any line…, A hardcoded hex on the same line as a var() token is still a violation., A line that references only tokens produces no false positives., _run() (+25 more)
 
 ### Community 338 - "counterparty-choice.test.js"
 Cohesion: 0.29
@@ -1920,8 +1924,8 @@ Cohesion: 0.22
 Nodes (10): LearningPage, HistoryLessons(), CategoryLesson(), DECIDERS, finalLabel(), LearningPage(), parserLabel(), POLICY_SETTERS (+2 more)
 
 ### Community 342 - "stress-scenarios.test.js"
-Cohesion: 0.18
-Nodes (7): ACCOUNTANT, all, APPROVED_POSTINGS, EXPECTED, lines(), matches(), NONE
+Cohesion: 0.12
+Nodes (11): describePlan(), accounts, families, lines(), ACCOUNTANT, all, APPROVED_POSTINGS, EXPECTED (+3 more)
 
 ### Community 343 - "Semantics and ARIA"
 Cohesion: 0.29
@@ -1943,9 +1947,9 @@ Nodes (7): 9. Clip-Path Animations (Emil), Basic Syntax, Image Reveal Effect, Sc
 Cohesion: 0.29
 Nodes (7): 1.1 Check Cheap Conditions Before Async Flags, 1.2 Defer Await Until Needed, 1.3 Dependency-Based Parallelization, 1.4 Prevent Waterfall Chains in API Routes, 1.5 Promise.all() for Independent Operations, 1.6 Strategic Suspense Boundaries, 1. Eliminating Waterfalls
 
-### Community 348 - "edit.mjs"
-Cohesion: 0.29
-Nodes (5): crlf, [file, oldPath, newPath], newText, oldText, s
+### Community 348 - "7. CSS Custom Properties & @property (Jhey)"
+Cohesion: 0.50
+Nodes (4): 7. CSS Custom Properties & @property (Jhey), Decompose Complex Transforms, Scoped Variables for Dynamic Behavior (Jhey), Type Specification Unlocks Animation
 
 ### Community 349 - "ledger-integrity-audit.test.js"
 Cohesion: 0.33
@@ -1984,8 +1988,8 @@ Cohesion: 0.29
 Nodes (6): تصمیم‌هایی که با شماست (هر وقت برگشتید), خلاصه, روش اجرا, مشکلات، به ترتیب اهمیت, نتیجهٔ هر سناریو, گزارش آزمون ۳۰ سناریو — ۱۵ مهر ۱۴۰۵
 
 ### Community 359 - "README.md"
-Cohesion: 0.08
-Nodes (16): قواعد اجراشده, مهاجرت داده, کنترل کیفیت, یکپارچگی مالی — مرحلهٔ ۲, جریان آزمون, داده‌های ممیزی, فاز ۸: اعتبارسنجی انتقال پارسیان, مرز صداقت محصول (+8 more)
+Cohesion: 0.09
+Nodes (17): قواعد اجراشده, مهاجرت داده, کنترل کیفیت, یکپارچگی مالی — مرحلهٔ ۲, امنیت Production و پایداری داده, زیرفاز ۴.۳ — اعتبارسنجی و پاک‌سازی باینری رسید, متغیرهای Railway, محدودهٔ فاز ۴ (+9 more)
 
 ### Community 360 - "backup-ledger-structure.test.js"
 Cohesion: 0.25
@@ -2002,10 +2006,6 @@ Nodes (3): interface, display_name, short_description
 ### Community 363 - "قرارداد انتشار و کنترل Production"
 Cohesion: 0.33
 Nodes (5): Smoke test, حفاظت `main`, قرارداد انتشار و کنترل Production, وابستگی‌های زمان اجرا و ابزار build, وضعیت نسخه
-
-### Community 364 - "category-benchmark.mjs"
-Cohesion: 0.33
-Nodes (4): bench, groups, rows, categoryOf()
 
 ### Community 365 - "test_skill_script_paths.py"
 Cohesion: 0.38
@@ -2062,10 +2062,6 @@ Nodes (5): databasePath, db(), owner, receivableOf(), workspace
 ### Community 380 - "سیاست امنیتی حسب‌یار"
 Cohesion: 0.33
 Nodes (5): داده‌های ممنوع در Repository, سیاست امنیتی حسب‌یار, نسخه پشتیبانی‌شده, واکنش به Secret لو‌رفته, گزارش محرمانه آسیب‌پذیری
-
-### Community 383 - "مالیات و ارزش افزودهٔ قابل‌تنظیم — مرحلهٔ ۱۰"
-Cohesion: 0.25
-Nodes (8): ثبت دوطرفه, سیاست نرخ, قاعدهٔ محاسبه, مالیات و ارزش افزودهٔ قابل‌تنظیم — مرحلهٔ ۱۰, محدودیت نسخه, مهاجرت و پشتیبان, کنترل کیفیت, گزارش
 
 ### Community 384 - "http.js"
 Cohesion: 0.20
@@ -2147,10 +2143,6 @@ Nodes (4): استقرار و بازگشت, نوع تغییر, هدف تغییر,
 Cohesion: 0.50
 Nodes (3): BANK_SOURCE_KINDS, feedError(), normalizeBankLine()
 
-### Community 405 - "14. Scroll-Driven Animations (Jhey)"
-Cohesion: 0.50
-Nodes (4): 14. Scroll-Driven Animations (Jhey), Duration Control Pattern, Progressive Enhancement, The Core Problem
-
 ### Community 406 - "recognition-run.test.js"
 Cohesion: 0.32
 Nodes (5): accountNames(), databasePath, db(), owner, postedPrepaid()
@@ -2175,10 +2167,6 @@ Nodes (4): databasePath, db(), ledgerSnapshot(), owner
 Cohesion: 0.67
 Nodes (3): destructive, $type, $value
 
-### Community 412 - "امنیت Production و پایداری داده"
-Cohesion: 0.33
-Nodes (6): امنیت Production و پایداری داده, زیرفاز ۴.۳ — اعتبارسنجی و پاک‌سازی باینری رسید, متغیرهای Railway, محدودهٔ فاز ۴, کنترل‌های اجراشده, کنترل‌های تکمیلی
-
 ### Community 415 - "Prefer Statically Analyzable Paths"
 Cohesion: 0.50
 Nodes (3): File-System Paths, Import Paths, Prefer Statically Analyzable Paths
@@ -2195,9 +2183,9 @@ Nodes (4): آنچه امروز انجام و push شد, شکستن فایل‌ه
 Cohesion: 0.50
 Nodes (4): اصلاح صف پس از PR 96 — مشاهده زنده و کد آمادهٔ بازبینی, تکمیل پاسخ‌های شش پرونده پس از انتشار PR 97, نقشهٔ فازها و جایگاه فعلی, کارهای ۱۴ مهر ۱۴۰۵
 
-### Community 421 - "800"
-Cohesion: 0.67
-Nodes (4): $type, $value, 800, 800
+### Community 421 - "blue"
+Cohesion: 0.18
+Nodes (15): $type, $value, $type, $value, $type, $value, 50, 600 (+7 more)
 
 ### Community 428 - "وضعیت ۴ آبان ۱۴۰۵"
 Cohesion: 0.67
@@ -2246,22 +2234,22 @@ Nodes (4): 12. Spring Physics (Emil), Interruptibility, Key Parameters, Spring f
 ## Knowledge Gaps
 - **3793 isolated node(s):** `fs`, `path`, `projectRoot`, `tokensPath`, `MINIMAL_TOKENS` (+3788 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **118 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **116 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `unitLabel()` connect `unitLabel` to `AccountCardsPanel.jsx`, `financialEventStore.js`, `App.jsx`, `server/accounting.js`, `currentWorkspace`, `invalidInput`, `insights.js`, `api`, `recurring.js`, `amountUnit.js`, `accountingReviewAi.js`, `financialDna.js`, `ledgerImport.js`, `parsianExtras.js`, `ReviewQueuePage.jsx`, `toPersianDigits`, `tempDatabase`, `TodayPage.jsx`, `JournalExplorer.jsx`, `parsianImport.js`, `CounterpartyCardPanel.jsx`, `AccountingReportsPage.jsx`, `accountingDecision.js`, `normalizePersian`, `server/reconciliation.js`, `balanceGuard.js`, `CaptureSheets.jsx`, `home.js`, `server/accountingTransfer.js`, `shared/personnel.js`?**
+- **Why does `unitLabel()` connect `unitLabel` to `AccountCardsPanel.jsx`, `financialEventStore.js`, `App.jsx`, `FinancialDnaPanel.jsx`, `server/accounting.js`, `currentWorkspace`, `invalidInput`, `db/cheques.js`, `api`, `ledger.js`, `amountUnit.js`, `shared/transactionEvent.js`, `accountingReviewAi.js`, `financialDna.js`, `ledgerImport.js`, `parsianExtras.js`, `toPersianDigits`, `ref_node_test`, `TodayPage.jsx`, `parsianImport.js`, `InvoicesPanel.jsx`, `AccountingReportsPage.jsx`, `accountingDecision.js`, `understandingPlan.js`, `server/reconciliation.js`, `balanceGuard.js`, `CaptureSheets.jsx`, `insights.js`, `server/accountingTransfer.js`, `shared/personnel.js`?**
   _High betweenness centrality (0.036) - this node is a cross-community bridge._
-- **Why does `normalizePersian()` connect `normalizePersian` to `aiLessons.js`, `financialEventStore.js`, `App.jsx`, `roleResolver.js`, `chartOfAccounts.js`, `counterparties.js`, `shared/parser.js`, `historyLearning.js`, `periodSpeech.js`, `economicFamily.js`, `eventUnderstanding.js`, `parseFinancialText`, `invalidInput`, `insights.js`, `live-ai-four-decisions.test.js`, `todayPersian`, `amountUnit.js`, `shared/transactionEvent.js`, `normalize.js`, `persianDate.js`, `accountingReviewAi.js`, `api`, `correction.js`, `sentenceChecks.js`, `taxKnowledge.js`, `quickDate.js`, `accountingDecision.js`, `shared/bankSms.js`, `db/understanding.js`, `categoryRules.js`, `parsianPhaseB.js`, `engine5-p1-parser.test.js`, `home.js`, `shared/personnel.js`, `engine5-p2-period-review.test.js`?**
+- **Why does `normalizePersian()` connect `normalizePersian` to `aiLessons.js`, `financialEventStore.js`, `App.jsx`, `roleResolver.js`, `chartOfAccounts.js`, `partner-paid-debt.test.js`, `counterparties.js`, `shared/parser.js`, `historyLearning.js`, `periodSpeech.js`, `eventUnderstanding.js`, `parseFinancialText`, `invalidInput`, `db/cheques.js`, `guards.js`, `todayPersian`, `ledger.js`, `amountUnit.js`, `shared/transactionEvent.js`, `persianDate.js`, `accountingReviewAi.js`, `api`, `taxKnowledge.js`, `purchasePurpose.js`, `quickDate.js`, `understandingPlan.js`, `shared/bankSms.js`, `db/understanding.js`, `categoryRules.js`, `parsianPhaseB.js`, `engine5-p1-parser.test.js`, `insights.js`, `shared/personnel.js`, `engine5-p2-period-review.test.js`?**
   _High betweenness centrality (0.023) - this node is a cross-community bridge._
-- **Why does `../server/db.js?wiring=1` connect `../server/db.js?wiring=1` to `aiLessons.js`, `http.js`, `problem-reports.test.js`, `tempPath.js`, `partner-paid-debt.test.js`, `core.js`, `understanding-acceptance.test.js`, `economicFamily.js`, `routes/accounting.js`, `currentWorkspace`, `new-ten-nature-regression.test.js`, `parseFinancialText`, `engine5-p5-ledger.test.js`, `audit`, `invoices.js`, `invalidInput`, `insights.js`, `live-ai-four-decisions.test.js`, `yearClose.js`, `recurring.js`, `shared/transactionEvent.js`, `purchase-purpose.test.js`, `db/pilot.js`, `review-cash-direction.test.js`, `scenarios-100-ai.test.js`, `accounting-reports.test.js`, `db/accountingTransfer.js`, `depreciationLedger.js`, `db/payroll.js`, `engine5-p2-period.test.js`, `event-understanding.test.js`, `ai-lessons.test.js`, `accountingDecision.js`, `parsianAccessFile.js`, `access.js`, `ref_node_test`, `commercial.js`, `insurance-settlement.test.js`, `server/reconciliation.js`, `db/understanding.js`, `review-trade-settlement.test.js`, `workspaces.js`, `engine5-p4-ai.test.js`, `inventoryClose.js`, `index.js`, `engine5-live30.test.js`, `experience.js`, `db/chart.js`, `engine5-p6-review.test.js`, `engine5-p1-parser.test.js`, `backup-ledger-structure.test.js`, `home.js`, `capitalization-threshold.test.js`, `queue-overdraft-and-duplicates.test.js`, `review-assistant.test.js`, `db/backup.js`, `year-close.test.js`, `engine5-p2-period-review.test.js`, `engine5-p7-documents.test.js`, `shared/personnel.js`, `db/tax.js`, `category-understanding.test.js`, `balance-guard.test.js`?**
+- **Why does `../server/db.js?wiring=1` connect `tempPath.js` to `aiLessons.js`, `http.js`, `problem-reports.test.js`, `partner-paid-debt.test.js`, `understanding-acceptance.test.js`, `core.js`, `live-ai-four-decisions.test.js`, `engine5-p3-decision.test.js`, `routes/accounting.js`, `currentWorkspace`, `new-ten-nature-regression.test.js`, `parseFinancialText`, `engine5-p5-ledger.test.js`, `audit`, `invoices.js`, `invalidInput`, `db/cheques.js`, `approval-family.test.js`, `yearClose.js`, `ledger.js`, `purchase-purpose.test.js`, `review-cash-direction.test.js`, `db/pilot.js`, `shared/transactionEvent.js`, `scenarios-100-ai.test.js`, `accounting-reports.test.js`, `db/accountingTransfer.js`, `depreciationLedger.js`, `topic-promotion-integrity.test.js`, `ref_node_test`, `db/payroll.js`, `engine5-p2-period.test.js`, `event-understanding.test.js`, `ai-lessons.test.js`, `parsianAccessFile.js`, `access.js`, `ref_node_fs`, `commercial.js`, `insurance-settlement.test.js`, `server/reconciliation.js`, `db/understanding.js`, `review-trade-settlement.test.js`, `workspaces.js`, `engine5-p4-ai.test.js`, `inventoryClose.js`, `index.js`, `engine5-live30.test.js`, `experience.js`, `db/chart.js`, `engine5-p6-review.test.js`, `engine5-p1-parser.test.js`, `backup-ledger-structure.test.js`, `insights.js`, `capitalization-threshold.test.js`, `queue-overdraft-and-duplicates.test.js`, `review-assistant.test.js`, `db/backup.js`, `year-close.test.js`, `engine5-p2-period-review.test.js`, `engine5-p7-documents.test.js`, `shared/personnel.js`, `db/tax.js`, `category-understanding.test.js`, `balance-guard.test.js`?**
   _High betweenness centrality (0.021) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `normalizePersian()` (e.g. with `banks.js` and `wordsToNumber()`) actually correct?**
   _`normalizePersian()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `fs`, `path`, `projectRoot` to the rest of the system?**
   _3793 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `partner-paid-debt.test.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.12631578947368421 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06923076923076923 - nodes in this community are weakly interconnected._
 - **Should `financialEventStore.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06306306306306306 - nodes in this community are weakly interconnected._
