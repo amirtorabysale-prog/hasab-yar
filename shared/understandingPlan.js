@@ -753,6 +753,19 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
       : [];
     const settleChoice = answers[`settlements.${amount.id}`]?.valueId;
     const explicitSettlement = facts.event.kind === 'settlement' || (priorBalance && ['paid-now', 'received-now', 'part'].includes(amount.role));
+    // نامزدِ شبیهی که در همین جهت بدهی یا طلبِ باز دارد: پیش از هر پرسشِ دیگری («این خرید
+    // برای چیست؟») باید معلوم شود همان طرف حساب است، وگرنه تسویه هرگز پیشنهاد نمی‌شود.
+    const similarCandidate = !contactId && !pickedContact && resolved?.status === 'similar' ? resolved.candidates?.[0] : null;
+    const similarOpen = similarCandidate && flowSide
+      ? (resolution.documents?.[similarCandidate.id] || []).filter((document) => document.direction === flowSide && document.remaining > 0) : [];
+    if (similarOpen.length && !funder && !settleChoice) {
+      question({
+        id: `counterparties.${counterparty.id}`, kind: 'information', picker: 'contact',
+        text: `«${counterparty.name}» همان «${similarCandidate.name}» است؟`,
+        options: [...(resolved.candidates || []).map((item) => ({ value: item.id, label: item.name })), { value: 'new', label: `طرف حساب تازه: ${counterparty.name}` }],
+      });
+      continue;
+    }
     if (!explicitSettlement && openForParty.length && !settleChoice && !funder) {
       question({
         id: `settlements.${amount.id}`, kind: 'information', picker: 'document',

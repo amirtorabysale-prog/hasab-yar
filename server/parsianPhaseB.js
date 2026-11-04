@@ -28,6 +28,7 @@ import { randomUUID } from 'node:crypto';
 import { PARSIAN_CONTACT_NOTE, normalizedCounterpartyInput } from './counterparties.js';
 import { partyRoleOf } from '../shared/partyRole.js';
 import { normalizePersian } from '../shared/normalize.js';
+import { detectBank } from '../shared/banks.js';
 import { audit } from './db/core.js';
 import { nextLedgerCode } from './accounting.js';
 import { acknowledgeImportedHistory } from './balanceGuard.js';
@@ -325,8 +326,11 @@ function operationalAccountFor(database, moeen) {
   }
   const id = moeen.kind === 'petty' ? `petty-${randomUUID()}` : randomUUID();
   const name = uniqueAccountName(database, moeen.name);
+  // نوع بانک از نام معین («بانک ملت 9614525051»). بی‌آن «از ملت»، «به آینده» و پیامک
+  // بانک به این حساب نمی‌رسیدند و انتقال میان حساب‌ها هزینه می‌شد (آزمون زندهٔ ۱۲ آبان ۱۴۰۵).
+  const bankId = moeen.kind === 'bank' ? detectBank(moeen.name)?.bankId || null : null;
   database.prepare(`INSERT INTO accounts (id,name,kind,opening_balance,active,bank_id,allow_negative)
-    VALUES (?,?,?,?,1,NULL,0)`).run(id, name, moeen.kind === 'petty' ? 'other' : moeen.kind, 0);
+    VALUES (?,?,?,?,1,?,0)`).run(id, name, moeen.kind === 'petty' ? 'other' : moeen.kind, 0, bankId);
   return { id, name, created: true };
 }
 

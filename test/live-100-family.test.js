@@ -1,0 +1,148 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { tempDatabase, removeTempDatabase } from './helpers/tempPath.js';
+import { validateUnderstanding } from '../shared/eventUnderstanding.js';
+import { buildUnderstandingPlan } from '../shared/understandingPlan.js';
+import { detectBank } from '../shared/banks.js';
+import { canonicalCounterpartyName } from '../shared/counterpartyIdentity.js';
+
+/**
+ * آزمون زندهٔ ۱۰۰ تراکنش (۱۲ آبان ۱۴۰۵) — ریشه‌های ۱، ۲ و ۵.
+ *
+ * ۱. «آینده» نام بانک است، نه زمان، وقتی دفتر بانک آینده دارد.
+ * ۲. حساب بانکیِ ورودی از پارسیان نوع بانک را از نامش می‌گیرد («بانک اينده …»).
+ * ۵. «شرکت محترم X» همان X است و پرداخت به طرفِ «شبیه» با بدهیِ باز اول «همان است؟» می‌پرسد.
+ * نام‌ها ساختگی‌اند؛ شکل جمله‌ها عین گفته‌های آزمون است.
+ */
+const NOW = new Date('2026-11-03T09:00:00.000Z');
+const none = { op: null, of: [] };
+const blank = () => ({
+  event: { kind: 'expense', description: '', status: 'done' }, amounts: [], nonAmountNumbers: [], dates: [], counterparties: [], movements: [],
+  subject: { what: null, kind: null, use: 'unknown', delivered: 'unknown', usefulLifeMonths: null, evidence: null }, conditions: [], ambiguities: [],
+});
+const amount = (id, value, evidence, extra = {}) => ({ id, value, currency: null, role: 'total', status: 'done', partOf: null, basis: 'explicit', computedFrom: none, evidence, ...extra });
+
+// خروجیِ مدل در آزمون زنده: «آینده» قید زمان خوانده شد، شرط «قول» و وضعیت future.
+const futureReading = (text, value, evidence, ayandehEvidence) => ({
+  ...blank(), event: { kind: 'expense', description: '', status: 'future' },
+  amounts: [amount('a1', value, evidence, { status: 'future' })],
+  conditions: [{ kind: 'promise', text: 'پرداخت در آینده', affects: ['a1'], evidence: ayandehEvidence }],
+});
+const understand = (raw, text, ledgerBanks = ['ayandeh', 'mellat']) => validateUnderstanding(raw, { text, now: NOW, ledgerBanks }).understanding;
+
+test('ریشهٔ ۱: «آینده»ِ نام بانک، پرداخت انجام‌شده است — در هر شکل گفتن', () => {
+  for (const [text, value, evidence, said] of [
+    ['واریز به حساب ظریف‌نما بابت خرید پیگمنت ۱۰۴ میلیون و ۵۰۰ از آینده', 104_500_000, '۱۰۴ میلیون و ۵۰۰', 'از آینده'],
+    ['از نگین‌آبی ۲۹۱ میلیون و ۴۰۰ گرفتیم آینده', 291_400_000, '۲۹۱ میلیون و ۴۰۰', 'گرفتیم آینده'],
+    ['از آینده ۵ میلیون رفت ملت بابت مدیریت نقدینگی', 5_000_000, '۵ میلیون', 'از آینده'],
+    ['نوشت افزار سما ۲۰۰ هزار تومن از آینده', 200_000, '۲۰۰ هزار تومن', 'از آینده'],
+    ['زرین‌کار 250000000 تومان واریز کرد آینده', 250_000_000, '250000000 تومان', 'واریز کرد آینده'],
+    ['واس پارس‌نو صد میلیون از آینده زدیم', 100_000_000, 'صد میلیون', 'از آینده زدیم'],
+    ['۳۰۰ میلیون ریخت به حساب اینده', 300_000_000, '۳۰۰ میلیون', 'به حساب اینده'],
+  ]) {
+    const result = understand(futureReading(text, value, evidence, said), text);
+    assert.equal(result.conditions.length, 0, text);
+    assert.equal(result.amounts[0].status, 'done', text);
+    assert.equal(result.event.status, 'done', text);
+  }
+});
+
+test('ریشهٔ ۱ منفی: «ماه آینده»، «در آینده» و دفتر بی‌بانک آینده زمان می‌مانند', () => {
+  for (const [text, said, banks] of [
+    ['ماه آینده ۲۰ میلیون به آقای کاوه می‌دیم', 'ماه آینده', ['ayandeh']],
+    ['در آینده ۲۰ میلیون به آقای کاوه می‌دیم', 'در آینده', ['ayandeh']],
+    ['از آینده ۲۰ میلیون میدیم اگه جنس برسه', 'اگه جنس برسه', ['ayandeh']],
+    ['از آینده ۲۰ میلیون دادیم', 'از آینده', ['mellat']],
+  ]) {
+    const result = understand(futureReading(text, 20_000_000, '۲۰ میلیون', said), text, banks);
+    assert.equal(result.amounts[0].status, 'future', text);
+  }
+  // «بانک آینده» در جمله کافی است، حتی وقتی دفتر هنوز نوع بانک را نمی‌داند.
+  const named = 'از بانک آینده ۲۰ میلیون دادیم';
+  assert.equal(understand(futureReading(named, 20_000_000, '۲۰ میلیون', 'از بانک آینده'), named, []).amounts[0].status, 'done');
+});
+
+test('ریشهٔ ۱: «از آینده» به‌تنهایی مبلغ نیست', () => {
+  const text = 'تعمیر دستگاه ۲ میلیون شد از آینده';
+  const raw = { ...blank(), amounts: [amount('a1', 2_000_000, '۲ میلیون'), amount('a2', 1, 'از آینده')] };
+  const result = understand(raw, text);
+  assert.equal(result.amounts.find((item) => item.id === 'a2').accepted, false);
+  assert.equal(result.amounts.find((item) => item.id === 'a1').accepted, true);
+});
+
+test('ریشهٔ ۲: نام حساب بانکی پارسیان نوع بانک را می‌دهد، با «ي» عربی و بی‌«آ»', () => {
+  for (const [name, bankId] of [
+    ['بانک اينده 0101219326003', 'ayandeh'], ['بانک آینده', 'ayandeh'],
+    ['بانک ملت 9614525051', 'mellat'], ['بانک صادرات 0340077083004', 'saderat'],
+  ]) assert.equal(detectBank(name)?.bankId, bankId, name);
+  assert.equal(detectBank('صندوق دفتر')?.bankId ?? null, null);
+});
+
+test('ریشهٔ ۲: ترمیم دفتر قدیمی فقط bank_id تهی را پر می‌کند', async () => {
+  const path = tempDatabase('repair-banks');
+  process.env.DATABASE_PATH ||= tempDatabase('repair-banks-control');
+  const { repairAccountBanks } = await import('../server/db/core.js');
+  const database = new DatabaseSync(path);
+  try {
+    database.exec("CREATE TABLE accounts (id TEXT PRIMARY KEY, name TEXT, kind TEXT, bank_id TEXT)");
+    const insert = database.prepare('INSERT INTO accounts (id,name,kind,bank_id) VALUES (?,?,?,?)');
+    insert.run('b1', 'بانک اينده 0101', 'bank', null);
+    insert.run('b2', 'بانک ملت 9614', 'bank', 'tejarat'); // انتخاب کاربر
+    insert.run('b3', 'حساب جاری شماره ۲', 'bank', null);
+    insert.run('c1', 'صندوق آینده‌نگر', 'cash', null);
+    assert.equal(repairAccountBanks(database, 'k1'), 1);
+    assert.equal(repairAccountBanks(database, 'k1'), 0, 'یک بار برای هر دفتر');
+    const banks = Object.fromEntries(database.prepare('SELECT id,bank_id FROM accounts').all().map((row) => [row.id, row.bank_id]));
+    assert.deepEqual(banks, { b1: 'ayandeh', b2: 'tejarat', b3: null, c1: null });
+  } finally { database.close(); removeTempDatabase(path); }
+});
+
+test('ریشهٔ ۵: پیشوندِ احترام نام را عوض نمی‌کند', () => {
+  for (const name of ['شرکت محترم زرین‌کار', 'محترم زرین‌کار', 'جناب زرین‌کار', 'شرکت زرین‌کار']) {
+    assert.equal(canonicalCounterpartyName(name), canonicalCounterpartyName('زرین‌کار'), name);
+  }
+  assert.notEqual(canonicalCounterpartyName('محترمی'), canonicalCounterpartyName('زرین‌کار'));
+});
+
+test('ریشهٔ ۵: پرداخت یا دریافت از طرفِ «شبیه» با سند باز، اول «همان است؟» می‌پرسد', () => {
+  for (const [text, direction, docDirection] of [
+    ['۵۰ میلیون به آروین پیشه دادیم از ملت', 'out', 'payable'],
+    ['آروین پیشه ۵۰ میلیون به ملت واریز کرد', 'in', 'receivable'],
+  ]) {
+    const raw = {
+      ...blank(), event: { kind: 'settlement', description: '', status: 'done' },
+      amounts: [amount('a1', 50_000_000, '۵۰ میلیون')],
+      counterparties: [{ id: 'c1', name: 'آروین پیشه', role: 'supplier', evidence: 'آروین پیشه' }],
+      movements: [{ id: 'm1', amountRef: 'a1', direction, from: { kind: direction === 'out' ? 'us' : 'counterparty', name: null }, to: { kind: direction === 'out' ? 'counterparty' : 'bank', name: null }, evidence: text }],
+    };
+    const { understanding } = validateUnderstanding(raw, { text, now: NOW });
+    const candidate = { id: 'k-arvin', name: 'شرکت آروین پیشه صنعت' };
+    const resolution = (documents) => ({
+      counterparties: { c1: { status: 'similar', contactId: null, name: 'آروین پیشه', candidates: [candidate] } },
+      endpoints: { [direction === 'out' ? 'm1.from' : 'm1.to']: { status: 'resolved', accountId: 'mellat-1' } },
+      documents: { 'k-arvin': documents },
+    });
+    const asked = buildUnderstandingPlan(understanding, { transcript: text, now: NOW, resolution: resolution([{ kind: 'obligation', id: 'o1', direction: docDirection, remaining: 80_000_000, reference: 'مانده' }]) })
+      .questions.find((item) => item.id === 'counterparties.c1');
+    assert.match(asked?.text || '', /همان/, text);
+    assert.deepEqual(asked.options.map((option) => option.value), ['k-arvin', 'new']);
+    // منفی: طرفِ قطعی («resolved») پرسش «همان است؟» ندارد.
+    const sure = buildUnderstandingPlan(understanding, { transcript: text, now: NOW, resolution: { ...resolution([]), counterparties: { c1: { status: 'resolved', contactId: 'k-arvin', name: 'آروین پیشه', candidates: [] } } } })
+      .questions.find((item) => /همان «/.test(item.text || ''));
+    assert.equal(sure, undefined, text);
+  }
+});
+
+test('«تحلیل کن» در دفتر بزرگ: کد یا نامِ حساب به‌جای شناسه، به همان حساب می‌رسد؛ مبهم و ناپیدا رد می‌شود', async () => {
+  const { catalogResolver } = await import('../server/accountingReviewAi.js');
+  const resolve = catalogResolver([
+    ['uuid-bank', '10101', 'بانک اينده 0101'],
+    ['uuid-cash', '10102', 'صندوق'],
+    ['uuid-a', '60101', 'هزینه حمل'],
+    ['uuid-b', '60102', 'هزینه حمل'], // نام تکراری
+  ]);
+  for (const [said, id] of [['uuid-bank', 'uuid-bank'], ['10101', 'uuid-bank'], ['۱۰۱۰۱', 'uuid-bank'], ['101-01', 'uuid-bank'],
+    ['بانک اینده 0101', 'uuid-bank'], ['صندوق', 'uuid-cash'], [10102, 'uuid-cash']]) assert.equal(resolve(said), id, String(said));
+  for (const said of ['هزینه حمل', '99999', 'بانک آینده', '', null]) assert.equal(resolve(said), null, String(said));
+});

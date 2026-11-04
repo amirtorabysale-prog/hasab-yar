@@ -151,8 +151,11 @@ function planCase(understanding, answers, row, now = new Date(), { strict = new 
   const resolution = resolveUnderstanding(applyUnderstandingAnswers(understanding, answers));
   // سندهای بازِ هر طرف حسابی که در نقشه ممکن است لازم شود: هم‌نامِ قطعی، و
   // شخصی که ثبت‌کننده انتخاب کرده.
+  // نامزدِ «شبیه» هم: «آروند پیشه» و «شرکت آروند پيشه» با بدهیِ باز. بی‌آن، پرداخت به همان
+  // تأمین‌کننده خریدِ تازه ثبت می‌شد و بدهی باز می‌ماند (آزمون زندهٔ ۱۲ آبان ۱۴۰۵).
   const contactIds = new Set([
     ...Object.values(resolution.counterparties).map((item) => item.contactId).filter(Boolean),
+    ...Object.values(resolution.counterparties).filter((item) => item.status === 'similar').map((item) => item.candidates?.[0]?.id).filter(Boolean),
     ...Object.entries(answers).filter(([key, answer]) => key.startsWith('counterparties.') && answer.valueId && answer.valueId !== 'new').map(([, answer]) => answer.valueId),
   ]);
   resolution.documents = Object.fromEntries([...contactIds].map((contactId) => {

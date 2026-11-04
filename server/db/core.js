@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { dirname, resolve } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
+import { detectBank } from '../../shared/banks.js';
 import { ensureAccountingSchema, migrateAccountingLedger } from '../accounting.js';
 import { ensureCounterpartyIdentitySchema } from '../counterparties.js';
 import { ensureDepreciationSchema } from '../depreciationLedger.js';
@@ -313,8 +314,31 @@ function repairWorkspaceProfileType(workspaceId, database) {
   } catch { /* دفتر هنوز جدول تنظیمات ندارد */ }
 }
 
+/**
+ * حساب بانکیِ بی‌نوع بانک، نوعش را از نامش می‌گیرد — یک بار برای هر دفتر.
+ *
+ * ورود پارسیان تا ۱۲ آبان ۱۴۰۵ حساب‌های بانکی را با `bank_id` تهی می‌ساخت. همهٔ
+ * مسیرهایی که «از ملت»، «به آینده» یا پیامک بانک را به حساب می‌رسانند با همین ستون
+ * کار می‌کنند؛ بی‌آن انتقال میان حساب‌ها هزینه می‌شد، «آینده» زمان خوانده می‌شد و
+ * جهت پول برعکس. فقط ستون تهی پر می‌شود؛ انتخاب کاربر هرگز عوض نمی‌شود.
+ */
+const accountBanksRepaired = new Set();
+export function repairAccountBanks(database, key = null) {
+  if (key && accountBanksRepaired.has(key)) return 0;
+  if (key) accountBanksRepaired.add(key);
+  try {
+    const update = database.prepare("UPDATE accounts SET bank_id=? WHERE id=? AND bank_id IS NULL AND kind='bank'");
+    let changed = 0;
+    for (const account of database.prepare("SELECT id,name FROM accounts WHERE kind='bank' AND bank_id IS NULL").all()) {
+      const bankId = detectBank(account.name)?.bankId;
+      if (bankId) changed += update.run(bankId, account.id).changes;
+    }
+    return changed;
+  } catch { return 0; /* دفتر هنوز جدول حساب ندارد */ }
+}
+
 export function workspaceDatabase(workspaceId) {
-  if (workspaceId === 'primary') { repairWorkspaceProfileType('primary', controlDb); return controlDb; }
+  if (workspaceId === 'primary') { repairWorkspaceProfileType('primary', controlDb); repairAccountBanks(controlDb, 'primary'); return controlDb; }
   if (workspaceConnections.has(workspaceId)) return workspaceConnections.get(workspaceId);
   const folder = resolve(dirname(databasePath), 'workspaces');
   mkdirSync(folder, { recursive: true });
@@ -360,6 +384,7 @@ export function workspaceDatabase(workspaceId) {
   migrateAccountingLedger(database);
   migrateInventory(database, { timeZone: defaults.timezone });
   repairWorkspaceProfileType(workspaceId, database);
+  repairAccountBanks(database, workspaceId);
   workspaceConnections.set(workspaceId, guardConnection(database));
   return database;
 }

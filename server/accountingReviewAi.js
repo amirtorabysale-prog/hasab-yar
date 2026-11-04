@@ -53,12 +53,35 @@ export function ensureReviewAiSchema(database) {
     CREATE INDEX IF NOT EXISTS idx_review_ai_feedback ON accounting_review_ai(state,created_at);`);
 }
 
-function parseProposal(raw, amount, accountIds = new Set(), chartIds = new Set()) {
+/**
+ * شناسهٔ حسابی که مدل نوشت، در همان فهرستی که به او داده شد. با بیش از ۴۰۰ سرفصل
+ * (هر دفتر واردشده از پارسیان) شِما فهرست را تحمیل نمی‌کند و مدل کدِ حساب («10101»)
+ * یا نامش را به‌جای شناسه می‌نویسد؛ کل پیشنهاد با «نقش حساب معتبر نیست» رد می‌شد.
+ * فقط تطبیقِ یکتا: شناسه، سپس کد، سپس نام دقیق. چندتایی یا ناپیدا یعنی رد، نه حدس.
+ */
+export function catalogResolver(rows = []) {
+  const ids = new Set(rows.map((row) => String(row[0])));
+  const unique = (index, clean) => {
+    const map = new Map();
+    for (const row of rows) { const key = clean(row[index]); if (!key) continue; map.set(key, map.has(key) ? null : String(row[0])); }
+    return (value) => map.get(clean(value)) || null;
+  };
+  const byCode = unique(1, (value) => normalizePersian(String(value ?? '')).replace(/[\s\-/.]/g, ''));
+  const byName = unique(2, (value) => normalizePersian(String(value ?? '')).replace(/\s+/g, ' ').trim());
+  const resolver = (value) => (value == null || value === '' ? null : ids.has(String(value)) ? String(value) : byCode(value) || byName(value));
+  resolver.has = (value) => Boolean(resolver(value));
+  return resolver;
+}
+const asResolver = (catalog) => (typeof catalog === 'function' ? catalog : Object.assign((value) => (catalog.has(value) ? value : null), { has: (value) => catalog.has(value) }));
+
+function parseProposal(raw, amount, accountCatalog = new Set(), chartCatalog = new Set()) {
+  const resolveAccount = asResolver(accountCatalog), resolveChart = asResolver(chartCatalog);
   const candidate = JSON.parse(raw);
   const lines = candidate.lines;
   if (!Array.isArray(lines) || (lines.length !== 0 && (lines.length < 2 || lines.length > 6))) throw fail('پیشنهاد AI نقشهٔ سند معتبر ندارد.', 'AI_PLAN_INVALID', 502);
-  const safeLines = lines.map(({ role, key, debit, credit, accountId, chartAccountId }) => {
-    if ((accountId && !accountIds.has(accountId)) || (chartAccountId && !chartIds.has(chartAccountId)) || !roles.has(role) || (key != null && (typeof key !== 'string' || key.length > 120))) throw fail('نقش حساب در پیشنهاد AI معتبر نیست.', 'AI_PLAN_INVALID', 502);
+  const safeLines = lines.map(({ role, key, debit, credit, accountId: saidAccount, chartAccountId: saidChart }) => {
+    const accountId = saidAccount ? resolveAccount(saidAccount) : null, chartAccountId = saidChart ? resolveChart(saidChart) : null;
+    if ((saidAccount && !accountId) || (saidChart && !chartAccountId) || !roles.has(role) || (key != null && (typeof key !== 'string' || key.length > 120))) throw fail('نقش حساب در پیشنهاد AI معتبر نیست.', 'AI_PLAN_INVALID', 502);
     if (![debit, credit].every((n) => Number.isSafeInteger(n) && n >= 0) || (debit > 0) === (credit > 0)) throw fail('مبلغ سطر پیشنهاد AI معتبر نیست.', 'AI_PLAN_INVALID', 502);
     return { role, key: key || null, debit, credit, ...(accountId ? {accountId} : {}), ...(chartAccountId ? {chartAccountId} : {}) };
   });
@@ -202,7 +225,7 @@ ${event.amountReferenceOnly ? `بزرگ‌ترین مبلغ گفته‌شده ${
       : body.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('') || '';
     if (openai && body.status !== 'completed') throw fail('پاسخ AI کامل نشد؛ بودجهٔ خروجی یا وضعیت سرویس را بررسی کن. هیچ سندی ساخته نشد.', 'AI_OUTPUT_INCOMPLETE', 502);
     try {
-      proposal = parseProposal(content, row.amount,new Set(catalog.ledger.map(a=>a[0])),new Set(catalog.chart.map(a=>a[0])));
+      proposal = parseProposal(content, row.amount,catalogResolver(catalog.ledger),catalogResolver(catalog.chart));
     } catch(error) {
       if(error.code==='AI_PLAN_INVALID') throw error;
       throw fail('پیشنهاد AI ساختار سند قابل اعتمادی نداشت؛ مورد در صف باقی ماند.', 'AI_PLAN_INVALID', 502);

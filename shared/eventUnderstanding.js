@@ -165,6 +165,16 @@ const FUTURE_CLAUSE = /فردا|(?:هفته|ماه|سال)\s*(?:بعد|آیند�
 const LENGTH_WORD = '(?:دوازده|یازده|سیزده|چهارده|پانزده|پونزده|شانزده|شونزده|هیفده|هفده|هیجده|هجده|نوزده|بیست|پنجاه|هفتاد|هشتاد|چهار|پنج|شیش|شصت|چهل|هفت|هشت|نود|یک|یه|دو|سه|شش|نه|ده|سی|صد)';
 const COVERAGE_LENGTH = new RegExp(`(?<![آ-ی])(?:[0-9۰-۹]+|${LENGTH_WORD}(?:\\s+و\\s+${LENGTH_WORD})*)(?![آ-ی])\\s*(?:ماه|سال)\\s*(?:آینده|جلوتر)`, 'g');
 const CONDITION_CLAUSE = /(?:^|\s)(?:اگر|اگه)(?=$|\s)|در\s*صورت/;
+/**
+ * «آینده»ای که نام بانک است: پس از «از/به/تو» یا «حساب/بانک/کارت»، پیش از فعل
+ * واریز یا برداشت، یا در انتهای بند پس از فعلِ پول («گرفتیم آینده»). «در آینده»
+ * بی‌«حساب» و «ماه/سال آینده» زمان می‌مانند.
+ */
+const AYANDEH_BANK_SOURCE = '(?:(?<![آ-ی])(?:از|به|تو|توی)\\s+(?:حساب\\s+|بانک\\s+|کارت\\s+)?|(?<![آ-ی])(?:در\\s+)?(?:حساب|بانک|کارت)\\s+)(?:آینده|اینده)(?![آ-ی])'
+  + '|(?<![آ-ی])(?:آینده|اینده)\\s+(?:واریز|ریخت|زد|کسر|برداشت|کم\\s+شد)'
+  + '|(?<![آ-ی])(?:کرد|کردن|کردند|کردیم|گرفتیم|گرفت|گرفتن|زدیم|ریخت|ریختن|ریختیم|شد|دادیم)\\s+(?:آینده|اینده)(?![آ-ی])';
+const AYANDEH_BANK_MENTION = new RegExp(AYANDEH_BANK_SOURCE);
+const AYANDEH_BANK_MENTION_ALL = new RegExp(AYANDEH_BANK_SOURCE, 'g');
 /** قبض یا فاکتوری که آمده یا زده شده: هزینه یا فروشِ واقع‌شده، هر وقت که پولش برسد. */
 const DOCUMENT_ISSUED_SOURCE = '(?:قبض|فاکتور|صورت\\s*حساب)(?:ش|شو)?[^.،؛!؟]{0,40}?(?:اومده|آمده|اومد|آمد|رسیده|رسید|زدیم|زدم|صادر\\s*(?:کردیم|کردم|شد|شده)|فرستادیم|رفته)(?![آ-ی])';
 const DOCUMENT_ISSUED = new RegExp(DOCUMENT_ISSUED_SOURCE);
@@ -1143,6 +1153,36 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
     if (!ok) violations.push('conditions:evidence-not-found');
     return ok;
   });
+  // «بانک آینده» نام بانک است، نه زمان. «از آینده دادیم»، «۳۰۰ میلیون ریخت به آینده»،
+  // «گرفتیم آینده»: مدل «آینده» را قید زمان خواند، شرطِ «قول» ساخت و پرداخت انجام‌شده
+  // بی‌سند ماند (آزمون زندهٔ ۱۰۰ تراکنش، ۱۲ آبان ۱۴۰۵؛ بانک اصلی آن دفتر آینده بود).
+  // فقط وقتی که دفتر حساب بانک آینده دارد یا جمله «بانک آینده» را گفته؛ «ماه آینده»،
+  // «در آینده» و «سال آینده» زمان می‌مانند.
+  const ayandehBank = ledgerBanks.includes('ayandeh') || /بانک\s*(?:آینده|اینده)/.test(sentence);
+  if (ayandehBank && AYANDEH_BANK_MENTION.test(sentence)) {
+    const unmask = (said) => normalizePersian(said || '').replace(AYANDEH_BANK_MENTION_ALL, ' بانک ');
+    const stillFuture = (said) => FUTURE_CLAUSE.test(said) || NOT_YET.test(said) || CONDITION_CLAUSE.test(said);
+    for (let index = conditions.length - 1; index >= 0; index -= 1) {
+      const item = conditions[index];
+      if (!['promise', 'condition'].includes(item.kind) || !AYANDEH_BANK_MENTION.test(normalizePersian(item.evidence))) continue;
+      if (stillFuture(unmask(item.evidence))) continue;
+      conditions.splice(index, 1);
+      violations.push('conditions:ayandeh-is-bank');
+    }
+    for (const amount of amounts) {
+      // «از آینده» به‌عنوان مبلغ: شاهدش فقط نام بانک است و عددی ندارد.
+      if (AYANDEH_BANK_MENTION.test(normalizePersian(amount.evidence)) && !/[0-9۰-۹]|میلیون|هزار|میلیارد|تومان|تومن|ریال/.test(normalizePersian(amount.evidence))) {
+        if (amount.accepted) violations.push(`amounts.${amount.id}:ayandeh-is-bank`);
+        Object.assign(amount, { accepted: false, issue: 'bank-name' });
+        continue;
+      }
+      if (amount.status !== 'future' || STATUS_BY_ROLE[amount.role]) continue;
+      const clause = unmask(clauseOf(amount.evidence) || sentence);
+      if (stillFuture(clause)) continue;
+      amount.status = 'done';
+      violations.push(`amounts.${amount.id}:ayandeh-is-bank`);
+    }
+  }
   // جهتِ پول بر نامِ مدل مقدم است: بیعانه‌ای که به حساب ما آمد پیش‌دریافت است، نه
   // پیش‌پرداختِ ما. آزمون زنده (V18): مدل «پیش‌پرداخت» گفت و پول ورودی بود.
   const flows = movements.filter((item) => ['in', 'out'].includes(item.direction)).map((item) => item.direction);
@@ -1358,7 +1398,12 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
       event: {
         kind: eventKind,
         description: cleanLabel(raw.event?.description, 200),
-        status: pick(raw.event?.status, EVENT_STATUSES, 'done'),
+        // «آینده»ای که مدل از نام بانک ساخت: وقتی همهٔ مبلغ‌های پولی انجام‌شده‌اند، رویداد هم.
+        status: (() => {
+          const said = pick(raw.event?.status, EVENT_STATUSES, 'done');
+          const money = amounts.filter((item) => item.accepted && item.status !== 'context');
+          return said === 'future' && violations.some((item) => item.endsWith('ayandeh-is-bank')) && money.length && money.every((item) => item.status === 'done') ? 'done' : said;
+        })(),
       },
       amounts: amounts.map(({ raw: _raw, ...amount }) => amount),
       nonAmountNumbers, dates, counterparties, movements: uniqueMovements, subject,

@@ -40,7 +40,8 @@ export const BANKS = Object.freeze([
   { id: 'shahr', name: 'بانک شهر', strong: [], weak: ['شهر'] },
   { id: 'dey', name: 'بانک دی', strong: [], weak: ['دی'] },
   { id: 'saramad', name: 'بانک سرمایه', strong: [], weak: ['سرمایه'] },
-  { id: 'ayandeh', name: 'بانک آینده', strong: [], weak: ['آینده'] },
+  // «اينده»: نام حساب در بکاپ پارسیان بی‌«آ» و با «ي» عربی است (یکسان‌سازی «ي» را برمی‌دارد).
+  { id: 'ayandeh', name: 'بانک آینده', strong: [], weak: ['آینده', 'اینده'] },
   { id: 'gardeshgari', name: 'بانک گردشگری', strong: ['گردشگری'], weak: [] },
   { id: 'iranzamin', name: 'بانک ایران زمین', strong: ['ایران زمین'], weak: [] },
   { id: 'khavarmianeh', name: 'بانک خاورمیانه', strong: ['خاورمیانه'], weak: [] },
