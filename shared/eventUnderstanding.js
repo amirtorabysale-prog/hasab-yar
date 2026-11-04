@@ -1028,6 +1028,33 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
       violations.push(`movements.${movement.id}:out-by-verb`);
     }
   }
+  // جهت از حرف اضافهٔ بانکِ خودمان، وقتی مدل هم جهت و هم طرف‌ها را با هم برعکس نوشت:
+  // «اقای لرکی کرایه گرفت از آینده» و «مشاوره کمالی ۷ میلیون از ملت» ورودی شدند،
+  // «ترمه صدف ۳۰۰ میلیون ریخت به آینده» خروجی (آزمون زندهٔ ۱۰۰ تراکنش، ۱۲ آبان ۱۴۰۵).
+  // «از <بانک ما>» یعنی پول رفت، «به <بانک ما>» یعنی آمد. وام، انتقال میان دو حسابِ
+  // خودمان (هر دو در یک بند) و «به ما» بیرون‌اند.
+  if (!loanEvent) {
+    const bankAfter = (clause, prepositions) => [...clause.matchAll(new RegExp(`(?<![آ-ی])(?:${prepositions})\\s+(?:حساب\\s+|بانک\\s+|کارت\\s+)?([آ-ی]+)(?![آ-ی])`, 'g'))]
+      .some((match) => isBank(match[1]));
+    for (const movement of movements.filter((item) => ['in', 'out'].includes(item.direction))) {
+      const clause = normalizePersian(clauseOf(byId.get(movement.amountRef)?.evidence) || clauseOf(movement.evidence) || '');
+      if (!clause || /(?<![آ-ی])(?:به\s+(?:حساب\s+)?ما|برامون|برای\s+ما)(?![آ-ی])/.test(clause)) continue;
+      const from = bankAfter(clause, 'از'), to = bankAfter(clause, 'به|تو|توی');
+      if (from === to) continue;
+      // «مشتری از ملت واریز کرد»: شاید حسابِ خودِ او در ملت. «به ملت ریختیم»: شاید سپردهٔ نقد.
+      if ((from && THEIR_DEPOSIT.test(clause)) || (to && OUR_PAYMENT.test(clause))) continue;
+      const partyName = [movement.from, movement.to].find((side) => isParty(side))?.name || null;
+      const bank = [movement.from, movement.to].find((side) => isBank(side?.name)) || { kind: 'bank', name: null };
+      const party = partyName ? { kind: 'counterparty', name: partyName } : { kind: 'unknown', name: null };
+      if (from && movement.direction === 'in') {
+        Object.assign(movement, { direction: 'out', from: { kind: 'bank', name: bank.name }, to: party });
+        violations.push(`movements.${movement.id}:out-from-our-bank`);
+      } else if (to && movement.direction === 'out') {
+        Object.assign(movement, { direction: 'in', from: party, to: { kind: 'bank', name: bank.name } });
+        violations.push(`movements.${movement.id}:in-to-our-bank`);
+      }
+    }
+  }
   // «قهوهٔ دفتر رو ۴۲۰ هزار تومان از ملت گرفتیم»: در خرید و هزینه، «از <حسابِ خودمان>
   // گرفتیم» یعنی بهایش از همان حساب رفت. مدل خودش گفت «هزینه، کالا، مصرف داخلی» ولی پول
   // را «از ملت به ما» نوشت، و برگه می‌پرسید «این پول بابت چه بود؟» با گزینه‌های فروش و وام

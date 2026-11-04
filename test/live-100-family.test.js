@@ -146,3 +146,57 @@ test('«تحلیل کن» در دفتر بزرگ: کد یا نامِ حساب ب
     ['بانک اینده 0101', 'uuid-bank'], ['صندوق', 'uuid-cash'], [10102, 'uuid-cash']]) assert.equal(resolve(said), id, String(said));
   for (const said of ['هزینه حمل', '99999', 'بانک آینده', '', null]) assert.equal(resolve(said), null, String(said));
 });
+
+// ریشهٔ ۴: مدل جهت و طرف‌ها را با هم برعکس نوشت؛ حرف اضافهٔ بانکِ خودمان داور است.
+const flowOf = (text, kind, value, evidence, direction, from, to) => validateUnderstanding({
+  ...blank(), event: { kind, description: '', status: 'done' }, amounts: [amount('a1', value, evidence)],
+  movements: [{ id: 'm1', amountRef: 'a1', direction, from, to, evidence: text }],
+}, { text, now: NOW, ledgerBanks: ['ayandeh', 'mellat', 'saderat'] }).understanding.movements[0];
+const side = (kind, name = null) => ({ kind, name });
+
+test('ریشهٔ ۴: «از <بانک ما>» پول رفته و «به <بانک ما>» پول آمده، هر طور که مدل طرف‌ها را چیده باشد', () => {
+  for (const [text, kind, value, evidence, wrong, from, to, expected] of [
+    ['اقای کاوه راننده ۲ میلیون و ۲۰۰ کرایه گرفت از آینده', 'revenue', 2_200_000, '۲ میلیون و ۲۰۰', 'in', side('counterparty', 'اقای کاوه'), side('bank', 'آینده'), 'out'],
+    ['مشاوره ناصر کاوه این ماه ۷ میلیون از ملت', 'sale', 7_000_000, '۷ میلیون', 'in', side('counterparty', 'ناصر کاوه'), side('bank', 'ملت'), 'out'],
+    ['مشاوره ناصر کاوه این ماه 7 میلیون از حساب ملت', 'sale', 7_000_000, '7 میلیون', 'in', side('bank', 'ملت'), side('us'), 'out'],
+    ['۱۰۰ میلیون به امید نوین از آینده واریز شد', 'sale', 100_000_000, '۱۰۰ میلیون', 'in', side('counterparty', 'امید نوین'), side('bank', 'آینده'), 'out'],
+    ['شرکت ترمه‌گل ۳۰۰ میلیون ریخت به آینده', 'prepayment', 300_000_000, '۳۰۰ میلیون', 'out', side('bank', 'آینده'), side('counterparty', 'شرکت ترمه‌گل'), 'in'],
+    ['مجید ۴ میلیون و ۸۰۰ به ملت ریخت بابت فاکتور ۱۵۸', 'expense', 4_800_000, '۴ میلیون و ۸۰۰', 'out', side('bank', 'ملت'), side('counterparty', 'مجید'), 'in'],
+    ['زرین‌کار ۵۰ میلیون تومن به حساب صادرات واریز کرد', 'purchase', 50_000_000, '۵۰ میلیون تومن', 'out', side('bank', 'صادرات'), side('counterparty', 'زرین‌کار'), 'in'],
+  ]) {
+    const movement = flowOf(text, kind, value, evidence, wrong, from, to);
+    assert.equal(movement.direction, expected, text);
+    const [ours, theirs] = expected === 'out' ? [movement.from, movement.to] : [movement.to, movement.from];
+    assert.equal(ours.kind, 'bank', text);
+    assert.notEqual(theirs.kind, 'bank', text);
+  }
+});
+
+test('ریشهٔ ۴ منفی: وام، انتقال میان حساب‌ها، «به ما»، فعلِ واریزِ طرف با «از بانک» و جملهٔ بی‌بانک دست نمی‌خورند', () => {
+  for (const [text, kind, direction, from, to] of [
+    ['از ملت ۲۰۰ میلیون وام گرفتیم', 'loan-received', 'in', side('counterparty', 'ملت'), side('bank', 'ملت')],
+    ['از آینده ۵ میلیون رفت ملت', 'transfer', 'out', side('bank', 'آینده'), side('bank', 'ملت')],
+    ['از آینده به ملت ۵ میلیون زدیم', 'transfer', 'out', side('bank', 'آینده'), side('bank', 'ملت')],
+    ['اقای کاوه ۵ میلیون از ملت به حساب ما ریخت', 'sale', 'in', side('counterparty', 'اقای کاوه'), side('bank', 'ملت')],
+    ['اقای کاوه ۵ میلیون از ملت واریز کرد', 'sale', 'in', side('counterparty', 'اقای کاوه'), side('bank', 'ملت')],
+    ['۵ میلیون به ملت ریختیم', 'other', 'out', side('cash'), side('bank', 'ملت')],
+    ['۵ میلیون از اقای کاوه گرفتیم', 'sale', 'in', side('counterparty', 'اقای کاوه'), side('cash')],
+    ['۵ میلیون به فروشگاه ملت دادیم', 'expense', 'out', side('cash'), side('counterparty', 'فروشگاه ملت')],
+  ]) {
+    assert.equal(flowOf(text, kind, 5_000_000, text.match(/(?:۲۰۰|۵) میلیون/)[0], direction, from, to).direction, direction, text);
+  }
+});
+
+test('ریشهٔ ۴: نقشهٔ سند از جهتِ درست‌شده پیروی می‌کند', () => {
+  for (const [text, kind, value, evidence, direction, from, to, type] of [
+    ['اقای کاوه راننده ۲ میلیون و ۲۰۰ کرایه گرفت از آینده', 'revenue', 2_200_000, '۲ میلیون و ۲۰۰', 'in', side('counterparty', 'اقای کاوه'), side('bank', 'آینده'), 'expense'],
+    ['شرکت ترمه‌گل ۳۰۰ میلیون ریخت به آینده', 'prepayment', 300_000_000, '۳۰۰ میلیون', 'out', side('bank', 'آینده'), side('counterparty', 'شرکت ترمه‌گل'), 'income'],
+  ]) {
+    const { understanding } = validateUnderstanding({
+      ...blank(), event: { kind, description: '', status: 'done' }, amounts: [amount('a1', value, evidence)],
+      movements: [{ id: 'm1', amountRef: 'a1', direction, from, to, evidence: text }],
+    }, { text, now: NOW, ledgerBanks: ['ayandeh'] });
+    const result = buildUnderstandingPlan(understanding, { transcript: text, now: NOW, resolution: { endpoints: { 'm1.from': { status: 'resolved', accountId: 'b' }, 'm1.to': { status: 'resolved', accountId: 'b' } } } });
+    assert.deepEqual(result.components.map((item) => item.item.type), [type], text);
+  }
+});
