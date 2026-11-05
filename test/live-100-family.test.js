@@ -668,3 +668,29 @@ test('سایت A043: نوعِ رویداد از جهتِ درست‌شده پی�
   const sale = 'اقای کاوه ۲ میلیون و ۲۰۰ کرایه گرفت از آینده';
   assert.equal(validateUnderstanding(shape(sale, 'sale', 'in', 'کرایه گرفت از آینده', 'کرایه'), { text: sale, now: NOW, ledgerBanks: ['ayandeh'] }).understanding.event.kind, 'sale');
 });
+
+test('آزمون دوباره (۱۴ آبان) A044: شارژِ تنخواهِ یک شخص انتقال به تنخواه است، نه پرداخت هزینه به او', async () => {
+  const { pickPettyCashAccount } = await import('../shared/pettyCashSpeech.js');
+  const charge = (text, holderName, from) => ({
+    ...blank(), event: { kind: 'transfer', description: '', status: 'done' },
+    amounts: [amount('a1', 20_000_000, '۲۰ میلیون', { currency: 'toman' })],
+    counterparties: [{ id: 'c1', name: holderName, role: 'partner', evidence: holderName }],
+    movements: [{ id: 'm1', amountRef: 'a1', direction: 'transfer', from, to: { kind: 'counterparty', name: holderName }, evidence: text }],
+    subject: { what: 'تنخواه', kind: 'other', use: 'unknown', delivered: 'unknown', usefulLifeMonths: null, evidence: 'تنخواه' },
+  });
+  for (const [text, holderName, holder, from] of [
+    ['۲۰ میلیون تنخواه آقای کاوه رو از ملت شارژ کردیم', 'آقای کاوه', 'کاوه', { kind: 'bank', name: 'ملت' }],
+    ['تنخواه گردان صالحی رو ۲۰ میلیون از صندوق پر کردیم', 'صالحی', 'صالحی', { kind: 'cash', name: 'صندوق' }],
+  ]) {
+    const { understanding } = validateUnderstanding(charge(text, holderName, from), { text, now: NOW, ledgerBanks: ['mellat'] });
+    assert.equal(understanding.movements[0].direction, 'transfer', text);
+    assert.deepEqual(understanding.movements[0].to, { kind: 'petty-cash', name: holder }, text);
+  }
+  // منفی: بی‌«تنخواه»، پول به شخص همان پرداخت است (A002).
+  const paid = '۲۰ میلیون به آقای کاوه از ملت واریز شد';
+  assert.equal(validateUnderstanding(charge(paid, 'آقای کاوه', { kind: 'bank', name: 'ملت' }), { text: paid, now: NOW, ledgerBanks: ['mellat'] }).understanding.movements[0].direction, 'out');
+  // نامِ دارنده در دفترِ پارسیان با «ي» عربی است.
+  const funds = [{ id: 'p1', kind: 'petty', holderName: 'جناب اقاي افشين کاوه' }, { id: 'p2', kind: 'petty', holderName: 'جناب اقاي مجتبي صالحي' }];
+  assert.equal(pickPettyCashAccount(funds, { holder: 'صالحی' })?.id, 'p2');
+  assert.equal(pickPettyCashAccount(funds, { holder: 'کاوه' })?.id, 'p1');
+});

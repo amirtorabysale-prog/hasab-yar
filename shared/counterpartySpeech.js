@@ -161,6 +161,10 @@ function bareContactName(text) {
       if (picked.length && isRoleOrSubjectWord(words[ahead], words[ahead + 1])) break;
       picked.push(words[ahead]);
     }
+    // واژهٔ سوم فقط وقتی که نام همان‌جا تمام می‌شود: «از هومان تجارت ماندگار ۴۰۰ میلیون». در
+    // «از مانا کالا مستربچ قرمز ۹۰ میلیون» پس از واژهٔ سوم باز واژهٔ عادی می‌آید؛ آن‌جا نامِ
+    // کالاست و نام دوواژه‌ای می‌ماند (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A019).
+    if (picked.length === 3 && usable(words[index + 4])) picked.pop();
     // «از ملت دادیم»: نام بانک حسابِ پرداخت است، نه طرف حساب.
     const name = bareName(picked);
     if (name && !bankPartyName(name)) return name;

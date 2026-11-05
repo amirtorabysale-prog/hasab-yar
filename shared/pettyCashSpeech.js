@@ -93,7 +93,9 @@ export function pickPettyCashAccount(accounts = [], hint = null) {
   if (!hint) return null;
   const open = accounts.filter((account) => account.kind === 'petty' && account.active !== false && account.active !== 0);
   if (hint.holder) {
-    const named = open.filter((account) => String(account.holderName || account.name || '').includes(hint.holder));
+    // «صالحی» در گفته و «صالحي» در نامِ پارسیان یک نفرند.
+    const holder = normalizePersian(hint.holder);
+    const named = open.filter((account) => normalizePersian(String(account.holderName || account.name || '')).includes(holder));
     return named.length === 1 ? named[0] : null;
   }
   return open.length === 1 ? open[0] : null;

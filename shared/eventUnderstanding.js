@@ -1141,6 +1141,9 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
     }
   }
   const people = counterparties.filter((item) => !isBank(item.name));
+  // دارندهٔ تنخواهِ گفته‌شده: «تنخواه آقای استوار»، «تنخواه گردان صابری»، «استوار از تنخواه».
+  const pettyHolderMatch = spoken.match(/تنخواه(?:\s*گردان)?(?:ش)?\s+(?:(?:آقای|اقای|آقا|خانم|جناب)\s+)?([آ-ی]{2,})/) || spoken.match(/([آ-ی]{2,})\s+از\s+تنخواه/);
+  const pettyHolder = pettyHolderMatch && !/^(?:رو|را|از|به|با|که|و)$/.test(pettyHolderMatch[1]) ? pettyHolderMatch[1] : null;
   for (const movement of movements) {
     // «تنخواه» فقط وقتی تنخواه است که در جمله گفته شده باشد؛ «صندوق» صندوق است.
     for (const side of ['from', 'to']) {
@@ -1153,6 +1156,17 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
     if (eventKind === 'loan-received' && movement.direction === 'transfer') {
       Object.assign(movement, { direction: 'in', from: { kind: 'counterparty', name: movement.from.name } });
       violations.push(`movements.${movement.id}:loan-is-not-a-transfer`);
+    }
+    // «۲۰ میلیون تنخواه آقای استوار رو از ملت شارژ کردیم»: مدل دارندهٔ تنخواه را «شخص» نوشت و
+    // قاعدهٔ پایین انتقال را پرداختِ هزینه به او می‌کرد (آزمون ۱۰۰ مورد، ۱۴ آبان ۱۴۰۵، A044).
+    // سمتی که نامش همان دارندهٔ تنخواهِ گفته‌شده است، حسابِ تنخواهِ ماست.
+    if (movement.direction === 'transfer' && pettyHolder) {
+      for (const side of ['from', 'to']) {
+        if (movement[side]?.kind === 'counterparty' && normalizePersian(movement[side].name || '').includes(pettyHolder)) {
+          movement[side] = { kind: 'petty-cash', name: pettyHolder };
+          violations.push(`movements.${movement.id}.${side}:petty-cash-holder`);
+        }
+      }
     }
     // «۱۰۰ میلیون به امید گستر جونقان از آینده واریز شد»: مدل «انتقال» نوشت و گیرنده
     // شخص بود (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A002). انتقال فقط میان حساب‌های خودمان است؛
