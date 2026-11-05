@@ -14,6 +14,7 @@ import { normalizePersian } from './normalize.js';
 import { detectPartnerFundedSpend } from './partnerPaidSpeech.js';
 import { isContractInstalment, readsContractRemainder } from './priorSettlement.js';
 import { moneyReturned } from './refundSpeech.js';
+import { readGoodsReturn } from './eventNature.js';
 
 // همهٔ الگوهای این فایل روی متن یکدست‌شده اجرا می‌شوند: «کهنهٔ» با همزه، ی و ک
 // عربی و نیم‌فاصله هر کدام یک الگو را بی‌صدا از کار می‌انداختند.
@@ -227,7 +228,7 @@ export function judgmentReason(input, { amount } = {}) {
   if (PAYROLL_LIST.test(text)) return 'پرداخت لیست بیمه، بدهی حقوق را تسویه می‌کند و سهم کارفرما و کارکنان دارد.';
   if (ASSET_DISPOSAL.test(text) || USED_ASSET_SALE.test(text)) return 'فروش دارایی شرکت درآمد عادی نیست؛ سود یا زیان فروش و استهلاک انباشته باید حساب شود.';
   if (PORTION.test(text)) return 'یک مبلغ چند بخش با ماهیت متفاوت دارد؛ تفکیکش با حسابدار است.';
-  if (RETURNED.test(text)) return 'برگشت کالا، فروش یا خرید قبلی را کم می‌کند؛ دریافت یا پرداخت تازه نیست.';
+  if (RETURNED.test(text) || readGoodsReturn(text)) return 'برگشت کالا، فروش یا خرید قبلی را کم می‌کند؛ دریافت یا پرداخت تازه نیست.';
   if (SCRAP.test(text)) return 'فروش ضایعات یا اسقاط درآمد فروش نیست؛ حسابدار حساب و اثر موجودی‌اش را تعیین می‌کند.';
   if (GUARANTEE.test(text)) return 'ضمانت‌نامه یا وثیقه مبلغ اسمی دارد که پول جابه‌جاشده نیست؛ ثبت انتظامی و سپرده را حسابدار تفکیک می‌کند.';
   return null;

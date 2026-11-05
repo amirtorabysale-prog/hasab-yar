@@ -18,7 +18,7 @@ import { matchCounterparty } from '../../counterparties.js';
 import { approveFinancialEvent, recordFinancialEvent } from '../../financialEventStore.js';
 import { transactionEventDecision } from '../../transactionEvent.js';
 import { vatGuardContext } from '../../tax.js';
-import { NATURE_EXPLANATIONS, natureNeedsAccountant, readEventNature, readNonCashInstrument, MIXED_SETTLEMENT_REASON } from '../../../shared/eventNature.js';
+import { NATURE_EXPLANATIONS, natureNeedsAccountant, readEventNature, readNonCashInstrument, MIXED_SETTLEMENT_REASON, UNSAID_SETTLEMENT_REASON } from '../../../shared/eventNature.js';
 import { EVENT_KINDS, normalizeFinancialEvent } from '../../../shared/financialEvent.js';
 import { decide } from '../../../shared/accountingDecision.js';
 import { factsFromEvent } from '../../../shared/eventFacts.js';
@@ -91,11 +91,11 @@ export function queueCorrectionForAccountant(item, transcript, nature) {
     kind: item.type === 'income' ? EVENT_KINDS.CASH_INCOME : EVENT_KINDS.CASH_EXPENSE,
     amount, occurredAt: item.occurredAt || new Date().toISOString(),
     category: item.category, description: item.category, accountId: resolveAccountId(item),
-    source: item.source === 'voice' ? 'voice' : 'text', eventNature: ['non-cash-instrument', 'explicit-non-cash', 'mixed-settlement'].includes(nature) ? 'new' : nature,
+    source: item.source === 'voice' ? 'voice' : 'text', eventNature: ['non-cash-instrument', 'explicit-non-cash', 'mixed-settlement', 'unsaid-settlement'].includes(nature) ? 'new' : nature,
     evidence: String(transcript || item.rawText || '').slice(0, 1000),
   });
   const accountingDecision = decide(factsFromEvent(event), { today: event.occurredAt });
-  const reason = nature === 'mixed-settlement' ? MIXED_SETTLEMENT_REASON : nature === 'explicit-non-cash' ? 'طبق گفتهٔ کاربر هنوز وجهی جابه‌جا نشده است؛ ثبت نقدی ساخته نشد و ماهیت تعهد یا موجودی باید بررسی شود.'
+  const reason = nature === 'unsaid-settlement' ? UNSAID_SETTLEMENT_REASON : nature === 'mixed-settlement' ? MIXED_SETTLEMENT_REASON : nature === 'explicit-non-cash' ? 'طبق گفتهٔ کاربر هنوز وجهی جابه‌جا نشده است؛ ثبت نقدی ساخته نشد و ماهیت تعهد یا موجودی باید بررسی شود.'
     : nature === 'non-cash-instrument' ? NON_CASH_REASON
     : NATURE_EXPLANATIONS[nature] || 'این جمله اصلاح یک ثبت قبلی است، نه تراکنش تازه.';
   return recordFinancialEvent(db, event, {

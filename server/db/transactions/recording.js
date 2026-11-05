@@ -17,7 +17,7 @@ import { approveFinancialEvent, recordFinancialEvent, recordShadowRun } from '..
 import { openDocumentsFor } from '../counterpartyCard.js';
 import { transactionEventDecision } from '../../transactionEvent.js';
 import { vatGuardContext } from '../../tax.js';
-import { NATURE_EXPLANATIONS, readExplicitNonCash, readMixedSettlement, MIXED_SETTLEMENT_REASON } from '../../../shared/eventNature.js';
+import { NATURE_EXPLANATIONS, readExplicitNonCash, readMixedSettlement, MIXED_SETTLEMENT_REASON, readUnsaidSettlement, UNSAID_SETTLEMENT_REASON } from '../../../shared/eventNature.js';
 import { normalizeFinancialEvent } from '../../../shared/financialEvent.js';
 import { ROUTES } from '../../../shared/confidenceEngine.js';
 import { CAPITAL_FLOWS, CAPITAL_IN_CATEGORY, FIXED_ASSET_CATEGORY_PREFIX, normalizeReviewState, jsonText, transactionJournalPoster, settlementFor } from './rows.js';
@@ -156,6 +156,8 @@ export function insertTransactionRows({ transcript, transactions, counterpartyRe
     const unpaid = item.unpaidSignal === true && ['income', 'expense'].includes(item.type);
     const nature = (fromUtterance
       ? correctionNature(item, transcript) || (nonCashInstrument(item, transcript) ? 'non-cash-instrument' : null) || (readMixedSettlement(transcript || item.rawText) ? 'mixed-settlement' : null) || (readExplicitNonCash(transcript || item.rawText) ? 'explicit-non-cash' : null)
+        // خرید یا فروشی که نقد یا نسیه بودنش گفته نشده: ردیف نقدیِ حدسی نه (A014).
+        || (item.factSource !== 'understanding' && readUnsaidSettlement(transcript || item.rawText) ? 'unsaid-settlement' : null)
       : null) || (unpaid ? 'explicit-non-cash' : null);
     if (nature) {
       const amount = Math.round(Number(item.amount));
@@ -173,7 +175,7 @@ export function insertTransactionRows({ transcript, transactions, counterpartyRe
       }
       queueCorrectionForAccountant(item, transcript, nature);
       queuedForAccountant += 1;
-      queuedReasons.push(nature === 'mixed-settlement' ? MIXED_SETTLEMENT_REASON : nature === 'non-cash-instrument' ? NON_CASH_REASON : nature === 'explicit-non-cash' ? 'وجهی جابه‌جا نشده؛ ثبت نقدی ساخته نشد.' : (NATURE_EXPLANATIONS[nature] || ''));
+      queuedReasons.push(nature === 'mixed-settlement' ? MIXED_SETTLEMENT_REASON : nature === 'non-cash-instrument' ? NON_CASH_REASON : nature === 'unsaid-settlement' ? UNSAID_SETTLEMENT_REASON : nature === 'explicit-non-cash' ? 'وجهی جابه‌جا نشده؛ ثبت نقدی ساخته نشد.' : (NATURE_EXPLANATIONS[nature] || ''));
       continue;
     }
     const id = randomUUID();

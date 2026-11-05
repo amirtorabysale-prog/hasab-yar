@@ -168,9 +168,13 @@ test('تحویلِ سند، گزارش یا آدم، تحویل کالا نیس�
     assert.deepEqual(roles(item), [['prepaid-asset', amount], ['cash', amount]], text);
   }
   // کالای رسیده که فقط فاکتورش نیامده، موجودی است، نه پیش‌پرداخت خرید.
+  // نقد یا نسیه بودنش هم گفته نشده (A014، ۱۴ آبان ۱۴۰۵): بی‌ردیف نقدی به حسابدار، نه پیش‌پرداخت خرید.
   const [received] = voice('۲۰ میلیون مواد اولیه از شرکت آلفا خریدیم ولی فاکتورش ارسال نشده').items;
-  assert.notEqual(received.decision.treatment, 'supplier-advance');
-  assert.ok(!roles(received).some(([role]) => role === 'supplier-advance'));
+  assert.deepEqual([received.outcome, received.reason, received.noCashRow], ['accountant', 'unsaid-settlement', true]);
+  // با پولِ گفته‌شده، همان موجودی است، نه پیش‌پرداخت خرید.
+  const [paid] = voice('۲۰ میلیون مواد اولیه از شرکت آلفا خریدیم نقدی دادیم ولی فاکتورش ارسال نشده').items;
+  assert.notEqual(paid.decision.treatment, 'supplier-advance');
+  assert.ok(!roles(paid).some(([role]) => role === 'supplier-advance'));
   // «نصابش/حسابدار فردا میاد» آدم است؛ همان سؤال‌های خرید کالا، نه پیش‌پرداخت خرید.
   for (const text of ['خرید دستگاه ۵۰ میلیون نقدی دادیم، نصابش فردا میاد', '۲۰ میلیون جنس خریدیم حسابدار فردا میاد ثبت کنه']) {
     const [item] = voice(text).items;

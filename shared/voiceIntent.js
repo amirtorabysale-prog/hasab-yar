@@ -14,7 +14,7 @@ import { detectTaxMention, parseInvoiceLines, wantsImmediateIssue } from './invo
 import { readDelivery } from './deliverySpeech.js';
 import { VAT_FORMS, readVatMention } from './vatSpeech.js';
 import { EVENT_KINDS, normalizeFinancialEvent } from './financialEvent.js';
-import { EVENT_NATURES, readEventNature } from './eventNature.js';
+import { EVENT_NATURES, readEventNature, readGoodsReturn } from './eventNature.js';
 import { detectBank } from './banks.js';
 import { isTimeBoundCategory, readDocumentService } from './documentReading.js';
 import { readServicePeriod } from './periodSpeech.js';
@@ -494,6 +494,8 @@ export function detectVoiceIntent(input, { now = new Date(), context = '' } = {}
   // این جمله‌ها از مسیر موتور تصمیم به حسابدار می‌روند.
   if (readEventNature(input) !== EVENT_NATURES.NEW) return null;
   if (isChequeEndorsement(input)) return null;
+  // برگشتِ جنس از فروش یا به خرید با حسابدار است، نه کارت طلب و بدهی یا فاکتور (A081، A082).
+  if (readGoodsReturn(input)) return null;
   // کاربر خودش گفته نمی‌داند، یا چک ضمانت است. کارت ساختاری فقط بین دو گزینهٔ
   // از پیش تعیین‌شده می‌پرساند و هیچ‌کدام درست نیست؛ این‌ها به حسابدار می‌روند.
   if (/نمی\s*دونم|نمیدونم|نمی\s*دانم|معلوم\s*نیس|مشخص\s*نیس|مطمئن\s*نیست(?:م|یم|ن)?|احتمالا|احتمالاً|(?<![آ-ی])شاید(?![آ-ی])/.test(text)) return null;

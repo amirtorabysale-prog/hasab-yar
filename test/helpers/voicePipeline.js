@@ -10,7 +10,7 @@ import { DECISION_STATUS } from '../../shared/accountingDecision.js';
 import { ROUTES } from '../../shared/confidenceEngine.js';
 import { GUARD_VERDICTS, guardedPlan, runGuards } from '../../shared/guards.js';
 import { transactionEventDecision } from '../../server/transactionEvent.js';
-import { natureNeedsAccountant, readEventNature, readNonCashInstrument, readExplicitNonCash } from '../../shared/eventNature.js';
+import { natureNeedsAccountant, readEventNature, readNonCashInstrument, readExplicitNonCash, readUnsaidSettlement } from '../../shared/eventNature.js';
 
 /**
  * یک گفتهٔ صوتی، از همان راهی که برنامه می‌رود — بدون دیتابیس.
@@ -78,7 +78,7 @@ export function runVoice(text, {
   const items = parseFinancialText(text, { source: 'voice', now }).transactions || [];
   // همان کاری که `insertTransactionRows` می‌کند: اصلاح ثبت قبلی و چکِ وصول‌نشده
   // ردیف نقدی نمی‌سازند و مستقیم به صف حسابدار می‌روند.
-  const queued = natureNeedsAccountant(readEventNature(text)) ? 'correction' : readNonCashInstrument(text) ? 'non-cash-instrument' : readExplicitNonCash(text) ? 'explicit-non-cash' : null;
+  const queued = natureNeedsAccountant(readEventNature(text)) ? 'correction' : readNonCashInstrument(text) ? 'non-cash-instrument' : readExplicitNonCash(text) ? 'explicit-non-cash' : readUnsaidSettlement(text) ? 'unsaid-settlement' : null;
   if (queued) {
     if (queued === 'correction' && items.length > 1) {
       const corrected = /مبلغ\s+درست|صحیح|باید/.test(text) ? items.at(-1) : items[0];

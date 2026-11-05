@@ -34,6 +34,8 @@ import { evidenceKey } from './eventUnderstanding.js';
 import { unitLabel } from './amountUnit.js';
 import { statedVatTotal, unpaidVatTotal } from './unpaidVatTotal.js';
 import { readChequeAction } from './chequeSpeech.js';
+import { mentionsSettlement } from './deliverySpeech.js';
+import { readGoodsReturn } from './eventNature.js';
 import { rawBankSms } from './bankSms.js';
 import { planCheque } from './chequePlan.js';
 import { planPayroll, readPayrollPayment } from './payrollPlan.js';
@@ -122,6 +124,19 @@ const FIRST_PERSON_DRAWING = /(?:^|\s)(?:خودم|خودمون|خودمان|بر
 const genericParty = (name) => GENERIC_PARTY.test(normalizePersian(name || '').replace(/[«»"]/g, '').trim());
 /** «شرکت آریا تجارت» طرف حساب است، نه بانک تجارت؛ همان قاعدهٔ اعتبارسنجی فهم. */
 const bankName = (name) => Boolean(name) && !(PARTY_TITLE.test(name) && !/بانک/.test(name)) && Boolean(bankPartyName(name));
+// خرید و فروشِ انجام‌شده‌ای که جمله از پولش هیچ نگفته: نقد یا نسیه پرسیده می‌شود (A014).
+// «هزینه» و «درآمد» فقط وقتی واژهٔ داد و ستد («خرید»، «فروش»، «فاکتور») و طرفِ نام‌دار دارند؛
+// قبض و کرایهٔ بی‌طرف همان پرداختِ امروز می‌مانند.
+const TRADE_WORD = /(?<![آ-ی])(?:فروش|فروختیم|فروختم|خرید|خریدیم|خریدم|فاکتور)(?![آ-ی])/;
+function asksCashOrCredit(facts, said) {
+  if (facts.event.status && facts.event.status !== 'done') return false;
+  const names = facts.counterparties.filter((item) => !bankName(item.name) && item.role !== 'bank');
+  const kind = facts.event.kind;
+  const trade = ['sale', 'purchase', 'asset-purchase'].includes(kind)
+    || (['income', 'expense'].includes(kind) && names.length > 0 && TRADE_WORD.test(said));
+  if (!trade) return false;
+  return !mentionsSettlement(said, names.map((item) => item.name));
+}
 /** نوع‌هایی که ماهیتِ یک مبلغ‌اند، نه کل گفته؛ در گفتهٔ چندمبلغی به همه نمی‌رسند. */
 const PER_AMOUNT_KINDS = new Set(['advance-paid', 'advance-received', 'deposit']);
 
@@ -593,6 +608,11 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
     toAccountant(`این پیامکِ بانک فقط می‌گوید ${smsOnly.direction === 'income' ? 'پولی آمد' : 'پولی رفت'}؛ ${smsOnly.direction === 'income' ? 'از کی' : 'به کی'} و بابت چه در آن نیست. اگر ثبتش را جدا گفته‌ای، از صفحهٔ «پیامک بانکی» تطبیقش بده؛ وگرنه ثبتش با حسابدار است.`);
   }
   if (TAX_RETURN.test(said)) toAccountant('اظهارنامه و تهاتر مالیات با حسابدار است.');
+  // برگشتِ جنس از فروش یا به خرید، هر نوعی که مدل گفته باشد (تصمیم کاربر، ۱۴ آبان ۱۴۰۵؛ A081، A082):
+  // مالیات، موجودی و بهای تمام‌شدهٔ سندِ اصل را حسابدار برمی‌گرداند. «از طلبش کم شد» را مدل «بدهی به
+  // زرلیف» نوشت و همان پیشنهاد کنار پرونده می‌ماند؛ پیشنهاد و پرسشِ حساب هم ساخته نمی‌شود.
+  const goodsReturn = readGoodsReturn(said);
+  if (goodsReturn) toAccountant(ACCOUNTANT_KINDS.refund);
   // آزمون زنده با پاسخِ سادهٔ «کدام حساب»: «بعداً می‌گم چی بود» هزینهٔ بی‌بابت شد،
   // بیمهٔ تأمین اجتماعی هزینه شد، «سرمایه از ۵۰۰ به یک میلیارد» یک میلیارد سرمایه
   // شد، و پولِ سهامدار سرمایه و برداشتِ شریک برداشتِ مالک.
@@ -762,7 +782,22 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
           options: [{ value: 'done', label: 'بله' }, { value: 'not-yet', label: 'نه، هنوز نه' }] });
         continue;
       }
-      movement = { id: `${amount.id}-implied`, amountRef: amount.id, direction: implied, from: { kind: 'unknown', name: null }, to: { kind: 'unknown', name: null } };
+      // خرید یا فروشی که از پول هیچ نگفته: «فروش ۲۰۹ میلیون به تابان … با ۱۰ درصد مالیات» (A014).
+      // پیش‌تر نقد فرض می‌شد و «پول به کدام حساب آمد؟» می‌پرسید؛ نقد یا نسیه بودن حدس نیست، پرسیده می‌شود.
+      const settleId = `movements.${amount.id}-implied.settle`;
+      if (!funder && asksCashOrCredit(facts, said)) {
+        const settled = answers[settleId]?.value;
+        if (!settled) {
+          question({ id: settleId, kind: 'information', picker: 'options', text: `«${label}» نقد بود یا نسیه؟`,
+            options: [{ value: 'cash', label: implied === 'in' ? 'نقد — پولش آمد' : 'نقد — پولش رفت' }, { value: 'credit', label: 'نسیه — هنوز پولی جابه‌جا نشده' }, { value: 'mixed', label: 'بخشی نقد، بخشی نسیه' }] });
+          continue;
+        }
+        if (settled === 'mixed') { toAccountant(`«${label}» بخشی نقد و بخشی نسیه است و سهمِ هرکدام گفته نشده؛ با حسابدار است.`); continue; }
+        if (settled === 'credit') {
+          movement = { id: `${amount.id}-credit`, amountRef: amount.id, direction: 'none', from: { kind: 'unknown', name: null }, to: { kind: 'unknown', name: null } };
+        }
+      }
+      movement ||= { id: `${amount.id}-implied`, amountRef: amount.id, direction: implied, from: { kind: 'unknown', name: null }, to: { kind: 'unknown', name: null } };
     }
     // «قبض تلفن دفتر رو خانم کریمی از جیب خودش داد»: مدل درست گفت از حساب شرکت پولی
     // نرفت، و همین ردیف را بدهیِ بی‌نامِ پرداخت‌نشده کرد. پرداخت انجام شده — از جیب او؛
@@ -1243,6 +1278,7 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
     : openQuestions.length ? 'needs-answers'
       : components.length ? 'ready' : 'no-entry';
   if (route === 'no-entry') reasons.push('در این گفته هیچ دریافت، پرداخت یا تعهدِ انجام‌شده‌ای نیست؛ سندی ساخته نمی‌شود.');
+  if (goodsReturn) return { route, components: [], notes, questions: [], reasons, facts };
   return { route, components, notes, questions: openQuestions, reasons, facts };
 }
 

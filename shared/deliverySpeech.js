@@ -44,6 +44,22 @@ const MONEY = /پرداخت|واریز|تسویه|حواله|کارت|(?<![آ-ی
 const NOT_DONE = /سفارش|پیش\s*فاکتور|قرار\s*(?:است|بود|شد)|قراره|(?<![آ-ی])اگر?(?:ه)?(?![آ-ی])|می[\s‌]*(?:فرست|آر|ار|رس)|بفرست|بیار|هنوز|نرسید|نیومد|نیامد|نفرستاد/;
 const OTHER_NATURE = /برگشت|مرجوع|امانی|امانت|(?<![آ-ی])بابت(?![آ-ی])|پیش\s*(?:پرداخت|دریافت)|ضایعات|نمونه|رایگان|هدیه/;
 
+/**
+ * جمله از پول حرفی زده؟ («دادیم»، «واریز»، «نقد»، «از ملت»، «نسیه»…)
+ * نام‌های طرف (`names`) پیش از جست‌وجوی بانک کنار می‌روند: «هومان تجارت» بانک نیست.
+ */
+export function mentionsSettlement(input, names = []) {
+  let text = normalizePersian(String(input || ''));
+  for (const name of names) if (name) text = text.split(normalizePersian(name)).join(' ');
+  return saysMoney(text) || Boolean(detectBank(text));
+}
+
+/** یک واژه یا عبارت خودش از پول یا نسیه می‌گوید — بی‌جست‌وجوی نامِ بانک. */
+export function saysMoney(input) {
+  const text = normalizePersian(String(input || ''));
+  return MONEY.test(text) || CREDIT.test(text) || /(?<![آ-ی])(?:نقدی|طلب|طلبش|بدهی|بستانکار|بدهکار|تنخواه|جیب|جیبش)(?![آ-ی])/.test(text);
+}
+
 export function readDelivery(input) {
   const text = normalizePersian(String(input || ''));
   if (!text || NOT_DONE.test(text) || OTHER_NATURE.test(text)) return null;
