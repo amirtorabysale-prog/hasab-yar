@@ -19,7 +19,7 @@ import { normalizeFinancialEvent } from '../shared/financialEvent.js';
 const databasePath = tempDatabase('account-balance-sources');
 process.env.DATABASE_PATH = databasePath;
 process.env.ADMIN_USERNAME = 'balance-owner';
-process.env.ADMIN_PASSWORD = randomBytes(24).toString('base64url');
+process.env.ADMIN_PASSWORD = `a1${randomBytes(24).toString('base64url')}`;
 const database = await import(`../server/db.js?account-balance-sources=${process.pid}`);
 const store = await import('../server/financialEventStore.js');
 const { resolveEventRole } = await import('../server/roleResolver.js');

@@ -15,7 +15,7 @@ import { convertAmount, normalizeAmountUnit, tomanToLedger, unitLabel } from '..
 const databasePath = tempDatabase('ledger-amount-unit');
 process.env.DATABASE_PATH = databasePath;
 process.env.ADMIN_USERNAME = 'unit-owner';
-process.env.ADMIN_PASSWORD = randomBytes(24).toString('base64url');
+process.env.ADMIN_PASSWORD = `a1${randomBytes(24).toString('base64url')}`;
 const database = await import(`../server/db.js?ledger-amount-unit=${process.pid}`);
 database.ensureAdmin();
 const owner = database.authenticateUser('unit-owner', process.env.ADMIN_PASSWORD);

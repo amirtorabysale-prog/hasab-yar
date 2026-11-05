@@ -139,7 +139,7 @@ test('دسترسی: هر نقش و هر دو تجربه گزارش می‌فرس
 test('از راه HTTP: فرستادن با صدا و تصویر، صندوق مدیر، و مرز کاربر دیگر', async () => {
   const databasePath = tempDatabase('problem-reports');
   const username = 'reports-admin';
-  const password = randomBytes(24).toString('base64url');
+  const password = `a1${randomBytes(24).toString('base64url')}`;
   const child = spawn(process.execPath, ['server/index.js'], {
     env: { ...process.env, PORT: '0', NODE_ENV: 'test', DATABASE_PATH: databasePath, ADMIN_USERNAME: username, ADMIN_PASSWORD: password },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -208,11 +208,11 @@ test('از راه HTTP: فرستادن با صدا و تصویر، صندوق م
     assert.equal(image.type, 'image/png');
 
     // کاربر دوم با نقش «فقط مشاهده»: می‌فرستد، ولی صندوق و پیوست دیگری را نمی‌بیند.
-    const viewerPassword = randomBytes(18).toString('base64url');
+    const viewerPassword = `a1${randomBytes(18).toString('base64url')}`;
     const member = await call(admin, 'POST', '/api/workspace/members', { username: 'report-viewer', displayName: 'بیننده', role: 'viewer', temporaryPassword: viewerPassword });
     assert.equal(member.status, 201, JSON.stringify(member.data));
     let viewer = await signIn('report-viewer', viewerPassword);
-    const newPassword = randomBytes(18).toString('base64url');
+    const newPassword = `a1${randomBytes(18).toString('base64url')}`;
     const changed = await call(viewer, 'POST', '/api/auth/password', { currentPassword: viewerPassword, newPassword });
     assert.ok([200, 204].includes(changed.status), JSON.stringify(changed.data));
     viewer = await signIn('report-viewer', newPassword);

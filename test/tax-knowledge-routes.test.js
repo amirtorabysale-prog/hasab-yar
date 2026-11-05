@@ -15,7 +15,7 @@ import { tempDatabase, removeTempDatabase } from './helpers/tempPath.js';
 
 const databasePath = tempDatabase('tax-knowledge-routes');
 const username = 'tax-routes-owner';
-const password = randomBytes(24).toString('base64url');
+const password = `a1${randomBytes(24).toString('base64url')}`;
 test.after(() => removeTempDatabase(databasePath));
 
 test('همهٔ مسیرهای /api/tax-knowledge جواب می‌دهند و چرخهٔ ثبت، انتشار و رد کار می‌کند', async () => {

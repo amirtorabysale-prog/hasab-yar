@@ -7,7 +7,7 @@ import { FIXTURE_OVERDRAFT } from './helpers/fixtureOverdraft.js';
 const databasePath = tempDatabase('receipts');
 process.env.DATABASE_PATH = databasePath;
 process.env.ADMIN_USERNAME = 'receipt-owner';
-process.env.ADMIN_PASSWORD = randomBytes(24).toString('base64url');
+process.env.ADMIN_PASSWORD = `a1${randomBytes(24).toString('base64url')}`;
 
 const database = await import(`../server/db.js?receipts=${process.pid}`);
 database.ensureAdmin();

@@ -7,7 +7,7 @@ import { tempDatabase, removeTempDatabase } from './helpers/tempPath.js';
 const databasePath = tempDatabase('reconciliation');
 process.env.DATABASE_PATH = databasePath;
 process.env.ADMIN_USERNAME = 'reconciliation-owner';
-process.env.ADMIN_PASSWORD = randomBytes(24).toString('base64url');
+process.env.ADMIN_PASSWORD = `a1${randomBytes(24).toString('base64url')}`;
 
 const database = await import(`../server/db.js?reconciliation=${process.pid}`);
 database.ensureAdmin();

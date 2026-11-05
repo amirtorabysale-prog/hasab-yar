@@ -96,7 +96,7 @@ test('تسویه و پرداخت شریک: مبلغ کارت با ماندهٔ �
 const databasePath = tempDatabase('rial-ledger-boundaries');
 process.env.DATABASE_PATH = databasePath;
 process.env.ADMIN_USERNAME = 'rial-owner';
-process.env.ADMIN_PASSWORD = randomBytes(24).toString('base64url');
+process.env.ADMIN_PASSWORD = `a1${randomBytes(24).toString('base64url')}`;
 const database = await import(`../server/db.js?rial-ledger-boundaries=${process.pid}`);
 database.ensureAdmin();
 const owner = database.authenticateUser('rial-owner', process.env.ADMIN_PASSWORD);

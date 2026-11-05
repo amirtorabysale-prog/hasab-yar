@@ -1101,6 +1101,19 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
       }
     }
   }
+  // نوعِ رویداد از جهتِ درست‌شده پیروی می‌کند: «اقای لرکی راننده ۲ میلیون و ۲۰۰ کرایه گرفت
+  // از آینده» — مدل «درآمد» گفت، جهت به پرداخت برگشت و سند هزینهٔ حمل شد، ولی برچسبِ رویداد
+  // «درآمد» ماند (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A043). فقط درآمد و هزینه، و فقط وقتی همهٔ پول
+  // یک‌سو می‌رود؛ فروش، خرید، وام و پیش‌دریافت/پیش‌پرداخت قاعدهٔ خودشان را دارند.
+  const turned = violations.some((item) => /^movements\.[^:]+:(?:out-from-our-bank|in-to-our-bank|in-by-verb|out-by-verb|paid-from-our-bank)$/.test(item));
+  const ways = new Set(movements.filter((item) => ['in', 'out'].includes(item.direction)).map((item) => item.direction));
+  if (turned && ways.size === 1 && ['income', 'expense'].includes(eventKind)) {
+    const kind = ways.has('out') ? 'expense' : 'income';
+    if (kind !== eventKind) {
+      violations.push(`event:${eventKind}-is-${kind}-by-direction`);
+      eventKind = kind;
+    }
+  }
   // «قهوهٔ دفتر رو ۴۲۰ هزار تومان از ملت گرفتیم»: در خرید و هزینه، «از <حسابِ خودمان>
   // گرفتیم» یعنی بهایش از همان حساب رفت. مدل خودش گفت «هزینه، کالا، مصرف داخلی» ولی پول
   // را «از ملت به ما» نوشت، و برگه می‌پرسید «این پول بابت چه بود؟» با گزینه‌های فروش و وام

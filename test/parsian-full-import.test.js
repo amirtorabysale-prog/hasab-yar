@@ -122,7 +122,7 @@ function companyTables() {
 const databasePath = tempDatabase('parsian-full-import');
 process.env.DATABASE_PATH = databasePath;
 process.env.ADMIN_USERNAME = 'full-import-owner';
-process.env.ADMIN_PASSWORD = randomBytes(24).toString('base64url');
+process.env.ADMIN_PASSWORD = `a1${randomBytes(24).toString('base64url')}`;
 const database = await import(`../server/db.js?parsian-full-import=${process.pid}`);
 const { commitParsianBackup, previewParsianBackup } = await import('../server/parsianImport.js');
 const { completeParsianImport } = await import('../server/parsianPhaseB.js');

@@ -20,7 +20,7 @@ import { tempDatabase, removeTempDatabase } from './helpers/tempPath.js';
 const databasePath = tempDatabase('parsian-rial-ledger');
 process.env.DATABASE_PATH = databasePath;
 process.env.ADMIN_USERNAME = 'rial-owner';
-process.env.ADMIN_PASSWORD = randomBytes(24).toString('base64url');
+process.env.ADMIN_PASSWORD = `a1${randomBytes(24).toString('base64url')}`;
 const database = await import(`../server/db.js?parsian-rial=${process.pid}`);
 database.ensureAdmin();
 const owner = database.authenticateUser('rial-owner', process.env.ADMIN_PASSWORD);

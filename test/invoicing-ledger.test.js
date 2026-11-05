@@ -7,7 +7,7 @@ import { detectVoiceIntent, invoiceDraftPayload } from '../shared/voiceIntent.js
 const databasePath = tempDatabase('invoicing');
 process.env.DATABASE_PATH = databasePath;
 process.env.ADMIN_USERNAME = 'invoice-owner';
-process.env.ADMIN_PASSWORD = randomBytes(24).toString('base64url');
+process.env.ADMIN_PASSWORD = `a1${randomBytes(24).toString('base64url')}`;
 
 const database = await import(`../server/db.js?invoice=${process.pid}`);
 const accounting = await import(`../server/accounting.js?invoice=${process.pid}`);

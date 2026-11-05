@@ -6,7 +6,7 @@ import { tempDatabase, removeTempDatabase } from './helpers/tempPath.js';
 const databasePath = tempDatabase('tax-assistant');
 process.env.DATABASE_PATH = databasePath;
 process.env.ADMIN_USERNAME = 'tax-assistant-owner';
-process.env.ADMIN_PASSWORD = randomBytes(24).toString('base64url');
+process.env.ADMIN_PASSWORD = `a1${randomBytes(24).toString('base64url')}`;
 
 const database = await import(`../server/db.js?tax-assistant=${process.pid}`);
 const { minimumRoleForRequest, roleAllows } = await import('../server/access.js');

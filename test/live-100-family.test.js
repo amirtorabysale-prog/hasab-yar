@@ -641,3 +641,30 @@ test('ریشهٔ ۷ (سایت A013): نفیِ «هنوز پول نداده» ر�
   assert.deepEqual(plan.components.map((item) => [item.kind, item.amount, item.text]), [['obligation', 642_400_000, null]]);
   assert.match(plan.components[0].label, /۵۸۴٬۰۰۰٬۰۰۰ \+ ۵۸٬۴۰۰٬۰۰۰ ارزش افزوده/);
 });
+
+test('سایت A043: نوعِ رویداد از جهتِ درست‌شده پیروی می‌کند — درآمدی که «از آینده» رفت هزینه است، و آینه‌اش', () => {
+  const shape = (text, kind, direction, evidence, what) => ({
+    ...blank(), event: { kind, description: '', status: 'done' },
+    amounts: [amount('a1', 2_200_000, '۲ میلیون و ۲۰۰ ' + what, { role: 'other', currency: 'toman' })],
+    counterparties: [{ id: 'c1', name: 'اقای کاوه', role: 'other', evidence: 'اقای کاوه' }],
+    movements: [{ id: 'm1', amountRef: 'a1', direction,
+      from: direction === 'in' ? { kind: 'counterparty', name: 'اقای کاوه' } : { kind: 'us', name: null },
+      to: direction === 'in' ? { kind: 'us', name: null } : { kind: 'counterparty', name: 'اقای کاوه' }, evidence }],
+    subject: { what, kind: 'service', use: 'unknown', category: 'خدمات', delivered: 'unknown', usefulLifeMonths: null, evidence: what },
+  });
+  // خروجیِ واقعیِ مدل روی سایت: درآمد، پول «از کاوه به ما».
+  const a043 = 'اقای کاوه راننده ۲ میلیون و ۲۰۰ کرایه گرفت از آینده';
+  const paid = validateUnderstanding(shape(a043, 'income', 'in', 'کرایه گرفت از آینده', 'کرایه'), { text: a043, now: NOW, ledgerBanks: ['ayandeh'] }).understanding;
+  assert.equal(paid.movements[0].direction, 'out');
+  assert.equal(paid.event.kind, 'expense');
+  // آینه: مدل «هزینه» گفت و پول «به آینده» آمد.
+  const mirror = 'اقای کاوه ۲ میلیون و ۲۰۰ اجاره انبار ریخت به آینده';
+  const got = validateUnderstanding(shape(mirror, 'expense', 'out', 'ریخت به آینده', 'اجاره انبار'), { text: mirror, now: NOW, ledgerBanks: ['ayandeh'] }).understanding;
+  assert.equal(got.movements[0].direction, 'in');
+  assert.equal(got.event.kind, 'income');
+  // منفی: بی‌جابه‌جاییِ درست‌شده، نوعِ مدل دست نمی‌خورد؛ فروش هم.
+  const plain = 'اقای کاوه ۲ میلیون و ۲۰۰ کرایه داد';
+  assert.equal(validateUnderstanding(shape(plain, 'income', 'in', 'کرایه داد', 'کرایه'), { text: plain, now: NOW, ledgerBanks: ['ayandeh'] }).understanding.event.kind, 'income');
+  const sale = 'اقای کاوه ۲ میلیون و ۲۰۰ کرایه گرفت از آینده';
+  assert.equal(validateUnderstanding(shape(sale, 'sale', 'in', 'کرایه گرفت از آینده', 'کرایه'), { text: sale, now: NOW, ledgerBanks: ['ayandeh'] }).understanding.event.kind, 'sale');
+});

@@ -58,7 +58,7 @@ test('دسترسی مسیر: نقش دفتر مانع نیست؛ مرز در خ�
 test('از راه HTTP: کاربر دیگر بخش خاموش را نمی‌بیند، مدیر سامانه می‌بیند؛ فقط مدیر سامانه تغییر می‌دهد', async () => {
   const databasePath = tempDatabase('site-sections');
   const username = 'sections-admin';
-  const password = randomBytes(24).toString('base64url');
+  const password = `a1${randomBytes(24).toString('base64url')}`;
   const child = spawn(process.execPath, ['server/index.js'], {
     env: { ...process.env, PORT: '0', NODE_ENV: 'test', DATABASE_PATH: databasePath, ADMIN_USERNAME: username, ADMIN_PASSWORD: password },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -91,10 +91,10 @@ test('از راه HTTP: کاربر دیگر بخش خاموش را نمی‌بی
     const screensOf = async (session) => (await call(session, 'GET', '/api/bootstrap')).data.access.screens.map((screen) => screen.id);
 
     const admin = await signIn(username, password);
-    const temporary = randomBytes(18).toString('base64url');
+    const temporary = `a1${randomBytes(18).toString('base64url')}`;
     assert.equal((await call(admin, 'POST', '/api/workspace/members', { username: 'sections-member', role: 'manager', temporaryPassword: temporary })).status, 201);
     let member = await signIn('sections-member', temporary);
-    const changed = randomBytes(18).toString('base64url');
+    const changed = `a1${randomBytes(18).toString('base64url')}`;
     await call(member, 'POST', '/api/auth/password', { currentPassword: temporary, newPassword: changed });
     member = await signIn('sections-member', changed);
 
