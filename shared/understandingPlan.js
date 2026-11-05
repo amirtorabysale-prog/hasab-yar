@@ -734,6 +734,9 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
   const funder = partnerPaid ? fundingOf(facts, said) : null;
   if (partnerPaid && !funder) planPartnerPaid({ facts, said, amounts, retracted, resolution, answers, paymentDate, components, notes, question, toAccountant });
 
+  // «نسیه»ای که ثبت‌کننده در جوابِ «نقد یا نسیه؟» گفته: معاملهٔ انجام‌شده و تحویل‌شده است. بی تاریخ
+  // تحویل، فروشِ نسیهٔ «فروش ۲۰۹ میلیون به …» (بی فعلِ «فروختیم») قاعدهٔ ثبت نمی‌یافت (A014، سایت).
+  const creditAnswered = new Set();
   for (const amount of partnerPaid && !funder ? [] : amounts) {
     const label = amount.evidence || amount.role;
     if (retracted.has(amount.id)) { notes.push({ amountRef: amount.id, kind: 'retracted', text: `«${label}» در همان گفته اصلاح شد و کنار گذاشته شد.` }); continue; }
@@ -794,6 +797,7 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
         }
         if (settled === 'mixed') { toAccountant(`«${label}» بخشی نقد و بخشی نسیه است و سهمِ هرکدام گفته نشده؛ با حسابدار است.`); continue; }
         if (settled === 'credit') {
+          creditAnswered.add(amount.id);
           movement = { id: `${amount.id}-credit`, amountRef: amount.id, direction: 'none', from: { kind: 'unknown', name: null }, to: { kind: 'unknown', name: null } };
         }
       }
@@ -1216,7 +1220,7 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
       servicePeriodStart: periodStart, servicePeriodEnd: periodEnd,
       // فاکتورِ فروشی که زده شده، فروشِ انجام‌شده است: «فاکتور فروش ۲۵ میلیونی ... زدیم» بی
       // تاریخ تحویل به «قاعده‌ای تعریف نشده» می‌خورد و طلبش ثبت نمی‌شد (R026).
-      deliveryDate: deliveryDate || (facts.subject.delivered === 'yes' || (type === 'income' && !SALE_NOT_DONE.test(said) && SALE_DONE.test(said)) || (type === 'income' && INVOICE_ISSUED.test(said)) ? paymentDate : null),
+      deliveryDate: deliveryDate || (facts.subject.delivered === 'yes' || creditAnswered.has(amount.id) || (type === 'income' && !SALE_NOT_DONE.test(said) && SALE_DONE.test(said)) || (type === 'income' && INVOICE_ISSUED.test(said)) ? paymentDate : null),
       amountScaleAmbiguous: Boolean(amount.scaleAmbiguous),
       eventNature: 'new', factSource: 'understanding', userConfirmed: true, needsReview: false, reviewReasons: [],
       confidenceDetails: { amount: { score: 1, reason: amount.provenance === 'user' ? 'مبلغ را ثبت‌کننده تعیین کرد.' : 'مبلغ از شاهدِ جمله خوانده و کنترل شد.' } },
