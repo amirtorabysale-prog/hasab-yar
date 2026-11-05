@@ -17,6 +17,8 @@ export function ensureInventorySchema(database) {
   ensureColumn(database, 'products', 'average_cost INTEGER NOT NULL DEFAULT 0');
   ensureColumn(database, 'products', 'inventory_value INTEGER NOT NULL DEFAULT 0');
   ensureColumn(database, 'products', 'track_inventory INTEGER NOT NULL DEFAULT 1');
+  // گروهِ کالا در پارسیان (`tbl_GoodsGroup`)؛ فقط برای دسته‌بندیِ نمایشی (`shared/productGroups.js`).
+  ensureColumn(database, 'products', "group_name TEXT NOT NULL DEFAULT ''");
   ensureColumn(database, 'stock_movements', "movement_type TEXT NOT NULL DEFAULT 'adjustment'");
   ensureColumn(database, 'stock_movements', 'unit_cost INTEGER NOT NULL DEFAULT 0');
   ensureColumn(database, 'stock_movements', 'value_delta INTEGER NOT NULL DEFAULT 0');
@@ -169,7 +171,7 @@ export function migrateInventory(database, { createdBy = null, timeZone = 'Asia/
 export function inventoryOverview(database) {
   ensureInventorySchema(database);
   const products = database.prepare(`SELECT id,name,stock,unit,low_threshold AS lowThreshold,buy_price AS buyPrice,sale_price AS salePrice,
-    average_cost AS averageCost,inventory_value AS inventoryValue,track_inventory AS trackInventory,
+    average_cost AS averageCost,inventory_value AS inventoryValue,track_inventory AS trackInventory,group_name AS groupName,
     CASE WHEN low_threshold>0 AND stock<=low_threshold THEN 1 ELSE 0 END AS isLow FROM products ORDER BY isLow DESC,name`).all();
   const movements = database.prepare(`SELECT stock_movements.id,stock_movements.product_id AS productId,products.name AS productName,
     stock_movements.quantity,stock_movements.movement_type AS movementType,stock_movements.unit_cost AS unitCost,

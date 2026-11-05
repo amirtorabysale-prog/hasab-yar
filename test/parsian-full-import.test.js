@@ -187,6 +187,9 @@ test('ورود کامل در دفتر ریالی: همهٔ بخش‌ها از ه
 
   run(() => {
     const active = database.activeWorkspaceDatabase();
+    // گروهِ کالای پارسیان برای دسته‌بندیِ برگهٔ کالاها نگه داشته می‌شود (۱۴ آبان ۱۴۰۵).
+    assert.deepEqual(active.prepare('SELECT name,group_name AS groupName FROM products ORDER BY name').all().map((row) => [row.name, row.groupName]),
+      [['خدمت نمونه', 'خدمات'], ['محصول نمونه دو', 'محصول'], ['محصول نمونه یک', 'محصول']]);
     // صندوق و بانک: ماندهٔ فهرست حساب‌ها = کارت حساب = دفتر کل.
     const bank = database.listAccounts().find((account) => account.name === 'بانک نمونه');
     assert.equal(bank.balance, 9_000_000_000 - 12 * 40_000_000 + 12 * 50_000_000);

@@ -27,6 +27,7 @@ export function useListView(items, { query = '', keys, filter = null, step = LIS
   useEffect(() => { setLimit(step); }, [deferred, filter, step]);
   return {
     shown: matched.slice(0, limit),
+    all: matched,
     matched: matched.length,
     total: (items || []).length,
     hasMore: matched.length > limit,

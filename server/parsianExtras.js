@@ -25,6 +25,7 @@ import { convertAmount, unitLabel } from '../shared/amountUnit.js';
 import { persianToISO } from '../shared/persianDate.js';
 import { moadianOverview } from './parsianSideRecords.js';
 import { ensureTaxSchema } from './tax.js';
+import { ensureInventorySchema } from './inventory.js';
 
 const JALALI = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/;
 const dateToISO = (date) => {
@@ -113,15 +114,19 @@ export function importParsianExtras(database, parsed, {
   try {
     // --- کالا ---
     const existingProduct = database.prepare('SELECT id FROM products WHERE name=? COLLATE NOCASE');
-    const insertProduct = database.prepare(`INSERT INTO products (id,name,stock,unit,low_threshold,buy_price,sale_price,average_cost,inventory_value,track_inventory)
-      VALUES (?,?,0,?,0,0,?,0,0,?)`);
+    ensureInventorySchema(database);
+    const insertProduct = database.prepare(`INSERT INTO products (id,name,stock,unit,low_threshold,buy_price,sale_price,average_cost,inventory_value,track_inventory,group_name)
+      VALUES (?,?,0,?,0,0,?,0,0,?,?)`);
+    // گروهِ پارسیان روی کالای موجودِ بی‌گروه هم می‌نشیند (ورودِ دوبارهٔ همان بکاپ)؛ گروهی که هست عوض نمی‌شود.
+    const fillGroup = database.prepare("UPDATE products SET group_name=? WHERE name=? COLLATE NOCASE AND group_name=''");
     for (const item of extras.goods || []) {
       const name = clean(item.name, 100);
       if (!name) continue;
-      if (existingProduct.get(name)) { result.products.existing += 1; continue; }
+      const group = clean(item.group, 60) || '';
+      if (existingProduct.get(name)) { if (group) fillGroup.run(group, name); result.products.existing += 1; continue; }
       const price = item.price > 0 ? toLedger(item.price) : 0;
       if (item.price > 0 && price == null) result.products.withoutPrice += 1;
-      insertProduct.run(randomUUID(), name, clean(item.unit, 30) || 'عدد', price || 0, item.service ? 0 : 1);
+      insertProduct.run(randomUUID(), name, clean(item.unit, 30) || 'عدد', price || 0, item.service ? 0 : 1, group);
       result.products.created += 1;
     }
     if (result.products.withoutPrice) {
