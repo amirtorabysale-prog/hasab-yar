@@ -126,7 +126,8 @@ export function listTransactions({ query = '', type = '', category = '', from = 
   if (category) { clauses.push('transactions.category=?'); values.push(String(category).slice(0, 80)); }
   if (from) { clauses.push('transactions.occurred_at>=?'); values.push(String(from)); }
   if (to) { clauses.push('transactions.occurred_at<=?'); values.push(String(to)); }
-  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 30));
+  // «نمایش بیشتر» در برگهٔ تراکنش‌ها سقف را ۵۰تا‌۵۰تا بالا می‌برد (دفترِ پرتراکنشِ بکاپ پارسیان).
+  const safeLimit = Math.min(1000, Math.max(1, Number(limit) || 30));
   const safePage = Math.max(1, Number(page) || 1);
   const where = clauses.join(' AND ');
   const total = db.prepare(`SELECT COUNT(*) AS count FROM transactions LEFT JOIN contacts ON contacts.id=transactions.contact_id WHERE ${where}`).get(...values).count;

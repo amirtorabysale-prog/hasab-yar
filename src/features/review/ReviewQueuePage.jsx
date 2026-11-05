@@ -12,6 +12,7 @@ import { formatAmount, persianDate, toPersianDigits, unitLabel } from '../../lib
 import { DecisionQuestionCard, questionCardKey } from '../../components/DecisionQuestionCard.jsx';
 import { periodKeyLabel } from '../../components/RecognitionNote.jsx';
 import { PersianDateInput } from '../../components/common.jsx';
+import { SearchPicker, ledgerAccountOptions } from '../../components/LongList.jsx';
 
 
 /**
@@ -74,14 +75,11 @@ function ReviewedCompositeEditor({ item, ai, onSaved, notify }) {
       {item.event?.utterance && <blockquote className="rounded border border-line bg-paper p-2">«{item.event.utterance}»</blockquote>}
       {ai?.state === 'proposed' && <button disabled={saving || ai.missingFacts?.length > 0} onClick={useSuggestion} className="tap rounded border border-accent px-2 py-1 text-accent disabled:opacity-40">برداشتن مبالغ پیشنهاد AI برای بازبینی</button>}
       {lines.map((line, index) => <div key={index} className="flex flex-wrap gap-1.5">
-        <select aria-label={`حساب سطر ${index + 1}`} value={line.accountId} onChange={(event) => {
-          const selected = accounts.find((account) => account.id === event.target.value);
+        <SearchPicker className="min-w-[160px] flex-1" ariaLabel={`حساب سطر ${index + 1}`} value={line.accountId} onChange={(accountId) => {
+          const selected = accounts.find((account) => account.id === accountId);
           const analytic = analytics.find((entry) => entry.sourceKind === 'contact' && entry.sourceKey === selected?.sourceKey);
-          updateLine(index, { accountId: event.target.value, analyticId: analytic?.id || '' });
-        }} className="min-w-[160px] flex-1 rounded border border-line bg-paper p-2">
-          <option value="">انتخاب سرفصل سطر {toPersianDigits(index + 1)}</option>
-          {accounts.map((account) => <option key={account.id} value={account.id}>{account.code} · {account.name}</option>)}
-        </select>
+          updateLine(index, { accountId, analyticId: analytic?.id || '' });
+        }} options={ledgerAccountOptions(accounts)} emptyLabel={`انتخاب سرفصل سطر ${toPersianDigits(index + 1)}`} placeholder="کد یا نام سرفصل" />
         <input aria-label={`بدهکار سطر ${index + 1} به ${unitLabel()}`} inputMode="numeric" placeholder={`بدهکار (${unitLabel()})`} value={line.debit} onChange={(event) => updateLine(index, { debit: event.target.value, credit: '' })} className="w-32 rounded border border-line bg-paper p-2" />
         <input aria-label={`بستانکار سطر ${index + 1} به ${unitLabel()}`} inputMode="numeric" placeholder={`بستانکار (${unitLabel()})`} value={line.credit} onChange={(event) => updateLine(index, { credit: event.target.value, debit: '' })} className="w-32 rounded border border-line bg-paper p-2" />
         <select aria-label={`تفصیلی سطر ${index + 1}`} value={line.analyticId || ''} onChange={(event) => updateLine(index, { analyticId: event.target.value })} className="min-w-[110px] rounded border border-line bg-paper p-2">

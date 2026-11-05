@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { QuickDateInput } from '../../components/QuickDateInput.jsx';
 import { api } from '../../lib/api.js';
 import { formatAmount, persianDate, toPersianDigits, unitLabel } from '../../lib/format.js';
+import { SearchPicker, contactOptions } from '../../components/LongList.jsx';
 
 /**
  * وجوه ناشناس — تعیین تکلیف پولی که منشأش بعداً معلوم شد.
@@ -39,10 +40,7 @@ function ResolveForm({ hold, targets, invoices, contacts, notify, onDone }) {
       <option value="">انتخاب کن</option>
       {invoices.map((invoice) => <option key={invoice.id} value={invoice.id}>{invoice.number} — {invoice.contactName || invoice.customerName} — مانده {formatAmount(invoice.balanceDue)}</option>)}
     </select></label>}
-    {['partner', 'advance'].includes(form.target) && <label className="sm:col-span-2">شخص<select required value={form.contactId} onChange={set('contactId')} className={field}>
-      <option value="">انتخاب کن</option>
-      {contacts.map((contact) => <option key={contact.id} value={contact.id}>{contact.name}</option>)}
-    </select></label>}
+    {['partner', 'advance'].includes(form.target) && <label className="sm:col-span-2">شخص<SearchPicker value={form.contactId} onChange={(contactId) => set('contactId')({ target: { value: contactId } })} options={contactOptions(contacts)} placeholder="جست‌وجوی نام شخص" ariaLabel="شخص" /></label>}
     {form.target === 'income' && <>
       <label>دستهٔ درآمد<input required value={form.category} onChange={set('category')} placeholder="مثلاً فروش خدمات" className={field} /></label>
       <label>ارزش افزودهٔ داخل مبلغ<input inputMode="numeric" value={form.vatAmount} onChange={set('vatAmount')} placeholder="۰" className={`${field} numbers`} /></label>

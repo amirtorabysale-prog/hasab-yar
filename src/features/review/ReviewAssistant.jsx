@@ -7,6 +7,7 @@ import { proposalBrief, remainingBlockers } from './reviewCase.js';
 import { reviewQuestions, reviewSavedAnswers } from '../../../shared/reviewQuestions.js';
 import { api } from '../../lib/api.js';
 import { formatAmount, persianDate, toPersianDigits, unitLabel } from '../../lib/format.js';
+import { SearchPicker, contactOptions } from '../../components/LongList.jsx';
 
 /**
  * «تحلیل کن» در صف حسابدار — بازطراحی پس از بازخورد مالک محصول (۲۹ مهر ۱۴۰۵):
@@ -229,7 +230,7 @@ export function ReviewAssistant({ item, ai, setAi, onSaved, notify, busy }) {
       <details className="rounded-lg border border-line p-2.5"><summary className="cursor-pointer font-bold">تاریخ، طرف‌حساب و بانک</summary><p className="mt-1 text-muted">فقط اگر اطلاعات ثبت اشتباه است عوضش کن؛ جواب سؤال‌ها کافی است.</p><div className="mt-2 grid gap-2 sm:grid-cols-2">
         <label>تاریخ رویداد<QuickDateInput format="date" direction="past" aria-label="تاریخ رویداد" value={facts.occurredAt || ''} onChange={(occurredAt) => setFacts({ ...facts, occurredAt })} /></label>
         {ai?.lines?.some((l) => ['cheque-payable', 'cheque-receivable'].includes(l.role)) && <label>سررسید چک<QuickDateInput format="date" aria-label="سررسید" value={facts.dueAt || ''} onChange={(dueAt) => setFacts({ ...facts, dueAt })} /></label>}
-        <label>طرف حساب موجود<select value={facts.counterpartyId || ''} onChange={(e) => setFacts({ ...facts, counterpartyId: e.target.value })} className="block w-full rounded-lg border border-line p-2"><option value="">انتخاب شخص</option>{contacts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label>طرف حساب موجود<SearchPicker value={facts.counterpartyId || ''} onChange={(counterpartyId) => setFacts({ ...facts, counterpartyId })} options={contactOptions(contacts)} emptyLabel="انتخاب شخص" placeholder="جست‌وجوی نام شخص" ariaLabel="طرف حساب موجود" /></label>
         {ai?.lines?.some((l) => l.role === 'cash') && <label>بانک یا صندوق<select value={facts.accountId || ''} onChange={(e) => setFacts({ ...facts, accountId: e.target.value })} className="block w-full rounded-lg border border-line p-2"><option value="">انتخاب حساب</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
         {!facts.counterpartyId && <label>نام طرف‌حساب تازه<input value={facts.counterpartyName || ai?.newCounterparty?.name || ''} onChange={(e) => setFacts({ ...facts, counterpartyName: e.target.value })} placeholder="نام واقعی؛ همراه تأیید ساخته می‌شود" className="block w-full rounded-lg border border-line p-2" /></label>}
       </div></details>

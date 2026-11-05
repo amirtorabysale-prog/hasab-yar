@@ -1,8 +1,9 @@
-import { ArrowRight, Search, TriangleAlert, Wallet } from 'lucide-react';
+import { ArrowRight, TriangleAlert, Wallet } from 'lucide-react';
 import { JournalEntrySheet } from '../accounting/JournalEntrySheet.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { formatAmount, toPersianDigits, unitLabel } from '../../lib/format.js';
+import { FilterChips, ListCount, ListEmpty, MoreRows, SearchField, ShowMore, useListView, useRowWindow } from '../../components/LongList.jsx';
 
 /**
  * تاریخ کوتاه، بدون نام روز هفته.
@@ -135,34 +136,34 @@ function UnexplainedNotice({ reconciliation }) {
   );
 }
 
+const contactKeys = (contact) => [contact.name, contact.phone];
+const CONTACT_FILTERS = {
+  receivable: (contact) => Number(contact.balance) > 0,
+  payable: (contact) => Number(contact.balance) < 0,
+  open: (contact) => Number(contact.openCount) > 0,
+};
+
 function ContactList({ contacts, onOpen }) {
   const [query, setQuery] = useState('');
-  const filtered = useMemo(() => {
-    const needle = query.trim();
-    if (!needle) return contacts;
-    return contacts.filter((contact) => contact.name.includes(needle) || String(contact.phone || '').includes(needle));
-  }, [contacts, query]);
+  const [listFilter, setListFilter] = useState('');
+  const view = useListView(contacts, { query, keys: contactKeys, filter: CONTACT_FILTERS[listFilter] || null });
+  const counts = useMemo(() => Object.fromEntries(Object.entries(CONTACT_FILTERS).map(([key, test]) => [key, contacts.filter(test).length])), [contacts]);
 
   return (
     <section className="mt-5">
-      <label className="flex min-h-12 items-center gap-2 rounded-lg border border-line bg-surface px-3 hover:bg-paper hover:text-ink">
-        <Search size={18} className="text-muted" />
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="جست‌وجوی نام یا شماره"
-          className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-        />
-      </label>
-      <p className="mt-3 text-xs text-muted">{toPersianDigits(filtered.length)} طرف حساب</p>
+      <div className="space-y-2">
+        <SearchField value={query} onChange={setQuery} placeholder="جست‌وجوی نام یا شماره" />
+        {contacts.length > 0 && <FilterChips label="فیلتر طرف حساب" value={listFilter} onChange={setListFilter}
+          options={[['', 'همه'], ['receivable', 'بدهکار به ما', counts.receivable], ['payable', 'طلبکار از ما', counts.payable], ['open', 'سند باز', counts.open]]} />}
+      </div>
+      <ListCount view={view} noun="طرف حساب" />
 
-      {filtered.length === 0 ? (
-        <p className="mt-6 rounded-xl border border-dashed border-line px-4 py-8 text-center text-[13px] leading-7 text-muted">
-          {contacts.length ? 'با این جست‌وجو چیزی پیدا نشد.' : 'هنوز طرف حسابی ثبت نشده است. با اولین فاکتور یا طلب، خودش ساخته می‌شود.'}
-        </p>
+      {view.shown.length === 0 ? (
+        <ListEmpty view={view} query={query} onClear={() => { setQuery(''); setListFilter(''); }}
+          empty="هنوز طرف حسابی ثبت نشده است. با اولین فاکتور یا طلب، خودش ساخته می‌شود." />
       ) : (
         <div className="mt-2 divide-y divide-line border-y border-line">
-          {filtered.map((contact) => (
+          {view.shown.map((contact) => (
             <button
               key={contact.id}
               onClick={() => onOpen(contact)}
@@ -183,12 +184,17 @@ function ContactList({ contacts, onOpen }) {
           ))}
         </div>
       )}
+      <ShowMore view={view} />
     </section>
   );
 }
 
+const NO_LINES = [];
+
 function Card({ contact, onBack, notify }) {
   const [card, setCard] = useState(null);
+  // گردشِ زمانی با ماندهٔ جاری: تازه‌ترین ۵۰ ردیف، قدیمی‌ترها با دکمه.
+  const rows = useRowWindow(card?.lines || NO_LINES, { fromEnd: true });
   const [openLine, setOpenLine] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -278,7 +284,8 @@ function Card({ contact, onBack, notify }) {
             <span className="text-right">بدهکار</span><span className="text-right">بستانکار</span><span className="text-right">مانده</span>
           </div>
           <div className="divide-y divide-line border-b border-line sm:border-t-0">
-            {card.lines.map((line) => <StatementRow key={line.id} line={line} showAccount={manyAccounts} open={setOpenLine} />)}
+            <MoreRows window={rows} />
+            {rows.shown.map((line) => <StatementRow key={line.id} line={line} showAccount={manyAccounts} open={setOpenLine} />)}
           </div>
         </>
       )}

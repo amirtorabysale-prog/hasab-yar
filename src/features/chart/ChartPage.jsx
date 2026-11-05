@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import ExcelImportPanel from '../accounting/ExcelImportPanel.jsx';
 import ParsianBackupPanel from './ParsianBackupPanel.jsx';
 import { FirmSummaryTile } from '../firm/FirmConsolePage.jsx';
 import { api } from '../../lib/api.js';
 import { digitsOnly } from '../../components/common.jsx';
 import { formatAmount, toPersianDigits } from '../../lib/format.js';
+import { SearchPicker, ledgerAccountOptions } from '../../components/LongList.jsx';
+import { FilterChips, ListCount, ListEmpty, SearchField, ShowMore, useListView } from '../../components/LongList.jsx';
 
 const CHART_LEVEL_STYLE = { group: 'font-extrabold', general: 'font-bold pr-4', subsidiary: 'pr-8 text-muted' };
 
@@ -30,9 +32,12 @@ function RequiresAnalyticToggle({ item, canManage, notify, onSaved }) {
   </label>;
 }
 
+const mappingKeys = (item) => [item.code, item.name, item.typeLabel];
+const MAPPING_FILTERS = { unmapped: (item) => !item.mapped, mapped: (item) => Boolean(item.mapped) };
+
 function ChartMappingRow({ item, chartAccounts, notify, onChanged }) {
   const [saving, setSaving] = useState(false);
-  const options = chartAccounts.filter((account) => account.postable && account.active && account.type === item.type);
+  const options = useMemo(() => chartAccounts.filter((account) => account.postable && account.active && account.type === item.type), [chartAccounts, item.type]);
   const choose = async (chartAccountId) => {
     setSaving(true);
     try { await api.mapLedgerAccount(item.id, chartAccountId || null); await onChanged(); }
@@ -43,14 +48,9 @@ function ChartMappingRow({ item, chartAccounts, notify, onChanged }) {
     <td className="py-2 pl-3"><span className="numbers text-muted">{toPersianDigits(item.code)}</span></td>
     <td className="py-2 pl-3"><p className="truncate font-bold">{item.name}</p><p className="text-xs text-muted">{item.typeLabel}</p></td>
     <td className="py-2 pl-3">
-      <select
-        value={item.chartAccountId || ''} disabled={saving || !options.length}
-        onChange={(event) => choose(event.target.value)}
-        className={`tap w-full rounded-lg border px-2 text-[13px] ${item.mapped ? 'border-line bg-surface' : 'border-expense/50 bg-expense/5'}`}
-      >
-        <option value="">— بدون نگاشت —</option>
-        {options.map((account) => <option key={account.id} value={account.id}>{account.code} · {account.name}</option>)}
-      </select>
+      <SearchPicker value={item.chartAccountId || ''} disabled={saving || !options.length} onChange={(value) => choose(value)}
+        options={ledgerAccountOptions(options)} emptyLabel="— بدون نگاشت —" placeholder="کد یا نام معین" ariaLabel="معین مقصد"
+        className={item.mapped ? '' : 'rounded-lg ring-1 ring-expense/50'} />
       {!item.mapped && item.suggestion && <p className="mt-1 text-xs text-accent">پیشنهاد: {item.suggestion.code} · {item.suggestion.name}</p>}
       {!options.length && <p className="mt-1 text-xs text-expense">هیچ معین هم‌نوعی در کدینگ نیست.</p>}
     </td>
@@ -97,10 +97,8 @@ function BulkMappingBar({ mapping, chartAccounts, notify, onChanged }) {
       <select value={activeType} onChange={(event) => { setType(event.target.value); setChartAccountId(''); }} className="tap rounded-lg border border-line bg-paper px-2">
         {types.map(([id, label]) => <option key={id} value={id}>{label} ({toPersianDigits(unmapped.filter((item) => item.type === id).length)})</option>)}
       </select>
-      <select value={chartAccountId} onChange={(event) => setChartAccountId(event.target.value)} className="tap min-w-[220px] rounded-lg border border-line bg-paper px-2">
-        <option value="">— معین مقصد را انتخاب کن —</option>
-        {options.map((account) => <option key={account.id} value={account.id}>{account.code} · {account.name}</option>)}
-      </select>
+      <SearchPicker className="min-w-[220px] flex-1" value={chartAccountId} onChange={setChartAccountId} options={ledgerAccountOptions(options)}
+        emptyLabel="— معین مقصد را انتخاب کن —" placeholder="کد یا نام معین" ariaLabel="معین مقصد" />
       <button
         disabled={!chartAccountId || busy || !targets.length}
         onClick={apply}
@@ -120,6 +118,8 @@ export function ChartPage({ access, notify, initialTab = '', onTabChange, refres
   const [loading, setLoading] = useState(true);
   const [csv, setCsv] = useState('');
   const [tab, setTab] = useState(CHART_TABS.includes(initialTab) ? initialTab : 'mapping');
+  const [mappingQuery, setMappingQuery] = useState('');
+  const [mappingFilter, setMappingFilter] = useState('');
   useEffect(() => { if (CHART_TABS.includes(initialTab)) setTab(initialTab); }, [initialTab]);
   const [dimension, setDimension] = useState(null);
   const canManage = ['owner', 'manager'].includes(access?.workspace?.role);
@@ -142,6 +142,8 @@ export function ChartPage({ access, notify, initialTab = '', onTabChange, refres
 
   const mapping = overview?.mapping;
   const accounts = overview?.accounts || [];
+  // کدینگِ بزرگِ بکاپ پارسیان: صدها حساب در جدول نگاشت؛ جست‌وجو، فیلتر بی‌نگاشت و ۵۰تا‌۵۰تا.
+  const mappingView = useListView(mapping?.items, { query: mappingQuery, keys: mappingKeys, filter: MAPPING_FILTERS[mappingFilter] || null });
 
   return <section className="mx-auto w-full max-w-[980px] px-4 py-6">
     <div>
@@ -212,12 +214,20 @@ export function ChartPage({ access, notify, initialTab = '', onTabChange, refres
         </div>
       </div>
       {canManage && <BulkMappingBar mapping={mapping} chartAccounts={accounts} notify={notify} onChanged={load} />}
-      <div className="mt-3 overflow-x-auto">
+      <div className="mt-3 space-y-2">
+        <SearchField value={mappingQuery} onChange={setMappingQuery} placeholder="کد یا نام حساب حساب‌یار" />
+        <FilterChips label="فیلتر نگاشت" value={mappingFilter} onChange={setMappingFilter}
+          options={[['', 'همه'], ['unmapped', 'بی‌نگاشت', mapping.items.filter(MAPPING_FILTERS.unmapped).length], ['mapped', 'نگاشته‌شده', mapping.items.filter(MAPPING_FILTERS.mapped).length]]} />
+      </div>
+      <ListCount view={mappingView} noun="حساب" />
+      {mappingView.shown.length === 0 && <ListEmpty view={mappingView} query={mappingQuery} onClear={() => { setMappingQuery(''); setMappingFilter(''); }} empty="حسابی برای نگاشت نیست." />}
+      {mappingView.shown.length > 0 && <div className="mt-2 overflow-x-auto">
         <table className="w-full min-w-[640px] text-right text-[13px]">
           <thead className="border-b border-line text-[12px] text-muted"><tr><th className="pb-2 pl-3 font-bold">کد داخلی</th><th className="pb-2 pl-3 font-bold">حساب حساب‌یار</th><th className="pb-2 pl-3 font-bold">معین کدینگ دفتر</th></tr></thead>
-          <tbody>{mapping.items.map((item) => <ChartMappingRow key={item.id} item={item} chartAccounts={accounts} notify={notify} onChanged={load} />)}</tbody>
+          <tbody>{mappingView.shown.map((item) => <ChartMappingRow key={item.id} item={item} chartAccounts={accounts} notify={notify} onChanged={load} />)}</tbody>
         </table>
-      </div>
+      </div>}
+      <ShowMore view={mappingView} />
     </div>}
 
     {tab === 'chart' && <div className="mt-4 overflow-x-auto">

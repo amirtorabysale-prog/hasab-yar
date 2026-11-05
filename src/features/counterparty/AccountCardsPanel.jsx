@@ -6,6 +6,7 @@ import { digitsOnly } from '../../components/common.jsx';
 import { formatAmount, toPersianDigits, unitLabel } from '../../lib/format.js';
 import { CounterpartyCardPanel } from './CounterpartyCardPanel.jsx';
 import { JournalEntrySheet } from '../accounting/JournalEntrySheet.jsx';
+import { MoreRows, useRowWindow } from '../../components/LongList.jsx';
 
 /**
  * کارت حساب برای همهٔ حساب‌ها — بانک، صندوق و تنخواه، اشخاص و شرکت‌ها.
@@ -62,6 +63,9 @@ function MoneyRow({ line, open }) {
 function MoneyCard({ account, onBack, notify }) {
   const [openLine, setOpenLine] = useState(null);
   const [card, setCard] = useState(null);
+  // تازه‌ترین ۵۰ ردیف اول؛ قدیمی‌ترها با دکمه (بانکِ پرگردشِ بکاپ پارسیان).
+  const newestFirst = useMemo(() => (card?.lines ? [...card.lines].reverse() : null), [card]);
+  const rows = useRowWindow(newestFirst);
   const [loading, setLoading] = useState(true);
   const load = useCallback(async () => {
     setLoading(true);
@@ -120,8 +124,9 @@ function MoneyCard({ account, onBack, notify }) {
             <p className="text-xs text-muted">{toPersianDigits(card.lines.length)} ردیف از {toPersianDigits(card.totals.documents)} سند</p>
           </div>
           <div className="mt-2 divide-y divide-line border-y border-line">
-            {[...card.lines].reverse().map((line) => <MoneyRow key={line.id} line={line} open={setOpenLine} />)}
+            {rows.shown.map((line) => <MoneyRow key={line.id} line={line} open={setOpenLine} />)}
           </div>
+          <MoreRows window={rows} />
         </>
       )}
       {openLine && <JournalEntrySheet line={openLine} close={() => setOpenLine(null)} />}

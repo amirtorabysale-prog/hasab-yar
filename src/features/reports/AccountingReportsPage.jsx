@@ -1,3 +1,4 @@
+import { SearchPicker } from '../../components/LongList.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Download, FileSpreadsheet, Printer, Scale, ShieldCheck, Users, X } from 'lucide-react';
 import { PersianDateInput } from '../../components/common.jsx';
@@ -285,11 +286,10 @@ export function AccountingReportsPage({ access, notify }) {
           <Segmented label="تعداد ستون" options={[[2, '۲ ستونی'], [4, '۴ ستونی'], [6, '۶ ستونی'], [8, '۸ ستونی']]} value={columns} onChange={setColumns} /></>}
         {reportId === 'ledger' && <><Segmented label="نوع دفتر" options={[['group', 'گروه'], ['general', 'دفتر کل'], ['subsidiary', 'دفتر معین'], ['account', 'حساب'], ['analytic', 'تفصیلی']]} value={ledgerLevel} onChange={setLedgerLevel} />
           <label className="min-w-[220px] flex-1 text-xs font-bold text-muted"><span className="sr-only">حساب</span>
-            <select value={ledgerTarget?.key || ''} onChange={(event) => { const row = ledgerOptions.find((item) => item.key === event.target.value); if (row) setLedgerTarget({ level: ledgerLevel, key: row.key, title: row.name }); }}
-              className="tap w-full rounded-lg border border-line px-3 text-sm text-ink">
-              {!ledgerOptions.length && <option value="">حسابی با گردش نیست</option>}
-              {ledgerOptions.map((row) => <option key={row.key} value={row.key}>{row.code ? `${toPersianDigits(row.code)} — ` : ''}{row.name}</option>)}
-            </select></label></>}
+            <SearchPicker value={ledgerTarget?.key || ''} disabled={!ledgerOptions.length} ariaLabel="حساب"
+              onChange={(key) => { const row = ledgerOptions.find((item) => item.key === key); if (row) setLedgerTarget({ level: ledgerLevel, key: row.key, title: row.name }); }}
+              options={ledgerOptions.map((row) => ({ value: row.key, label: row.code ? `${toPersianDigits(row.code)} — ${row.name}` : row.name }))}
+              placeholder={ledgerOptions.length ? 'کد یا نام حساب' : 'حسابی با گردش نیست'} /></label></>}
         {meta.comparable && <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-[13px] font-bold text-muted hover:text-ink">
           <input type="checkbox" checked={compare} onChange={(event) => setCompare(event.target.checked)} className="h-4 w-4 accent-[rgb(var(--c-accent))]" />
           {reportId === 'balance-sheet' ? 'مقایسه با پایان سال قبل' : 'مقایسه با دورهٔ هم‌طول قبل'}</label>}

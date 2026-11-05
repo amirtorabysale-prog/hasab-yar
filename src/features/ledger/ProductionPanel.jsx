@@ -2,10 +2,11 @@
 // تولیدهای حساب‌یار، و فرمول و تاریخچهٔ تولیدِ بکاپ پارسیان که فقط خواندنی است.
 
 import { Factory } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { PersianDateInput } from '../../components/common.jsx';
 import { formatAmount, persianDate, toPersianDigits, unitLabel } from '../../lib/format.js';
+import { SearchPicker, productOptions } from '../../components/LongList.jsx';
 
 const quantityText = (value) => toPersianDigits(Math.round(Number(value) * 1000) / 1000);
 
@@ -16,7 +17,7 @@ export function ProductionPanel({ products = [], notify, onChange }) {
   const [planNote, setPlanNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [openFormula, setOpenFormula] = useState('');
-  const tracked = products.filter((product) => product.trackInventory !== 0);
+  const tracked = useMemo(() => products.filter((product) => product.trackInventory !== 0), [products]);
 
   const load = useCallback(() => api.production().then(setData).catch((error) => notify(error.message)), [notify]);
   useEffect(() => { load(); }, [load]);
@@ -38,6 +39,7 @@ export function ProductionPanel({ products = [], notify, onChange }) {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (!draft.productId) { notify('محصولِ تولیدشده را انتخاب کن.'); return; }
     setBusy(true);
     try {
       const { item } = await api.recordProduction({
@@ -60,10 +62,7 @@ export function ProductionPanel({ products = [], notify, onChange }) {
         <p className="mt-1 text-xs leading-5 text-muted">مواد به بهای میانگین موزون از انبار کم می‌شوند و محصول با همان ارزش وارد می‌شود. پول جابه‌جا نمی‌شود و درآمد یا هزینه‌ای ساخته نمی‌شود؛ دستمزد و سربار را اگر باید جذب شوند، حسابدار جدا ثبت می‌کند.</p>
       </div></div>
       <div className="grid gap-2 sm:grid-cols-2">
-        <select required value={draft.productId} onChange={(event) => setDraft({ ...draft, productId: event.target.value })} className={field} aria-label="محصول">
-          <option value="">چه چیزی تولید شد؟</option>
-          {tracked.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
-        </select>
+        <SearchPicker value={draft.productId} onChange={(productId) => setDraft({ ...draft, productId })} options={productOptions(tracked)} placeholder="چه چیزی تولید شد؟ نامش را بنویس" ariaLabel="محصول" />
         <input required inputMode="decimal" value={draft.quantity} onChange={(event) => setDraft({ ...draft, quantity: event.target.value.replace(/[^\d.]/g, '') })} placeholder="تعداد تولید" className={`${field} numbers`} />
         <label className="text-xs text-muted">تاریخ<PersianDateInput direction="past" aria-label="تاریخ تولید" value={draft.occurredAt} onChange={(iso) => setDraft({ ...draft, occurredAt: iso })} /></label>
         <input value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} placeholder="شرح (اختیاری)" className={field} />
@@ -73,12 +72,10 @@ export function ProductionPanel({ products = [], notify, onChange }) {
         {components.map((item, index) => {
           const short = Number(item.quantity) > Number(item.stock ?? Infinity);
           return <div key={index} className="flex flex-wrap items-center gap-2">
-            <select value={item.productId} onChange={(event) => {
-              const chosen = tracked.find((product) => product.id === event.target.value);
-              setComponents(components.map((row, at) => (at === index ? { ...row, productId: event.target.value, stock: chosen?.stock, unit: chosen?.unit } : row)));
-            }} className={`${field} min-w-0 flex-1`} aria-label="جزء مصرفی">
-              {tracked.filter((product) => product.id !== draft.productId).map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
-            </select>
+            <SearchPicker className="flex-1" value={item.productId} onChange={(productId) => {
+              const chosen = tracked.find((product) => product.id === productId);
+              setComponents(components.map((row, at) => (at === index ? { ...row, productId, stock: chosen?.stock, unit: chosen?.unit } : row)));
+            }} options={productOptions(tracked).filter((option) => option.value !== draft.productId)} placeholder="جست‌وجوی مادهٔ مصرفی" ariaLabel="جزء مصرفی" />
             <input inputMode="decimal" value={item.quantity} onChange={(event) => setComponents(components.map((row, at) => (at === index ? { ...row, quantity: event.target.value.replace(/[^\d.]/g, '') } : row)))}
               className={`${field} numbers w-28`} aria-label="مقدار مصرف" />
             <span className={`text-xs ${short ? 'font-bold text-expense' : 'text-muted'}`}>موجودی {quantityText(item.stock ?? 0)} {item.unit}</span>

@@ -3,6 +3,9 @@ import { ReceiptText } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { PersianDateInput } from '../../components/common.jsx';
 import { formatAmount, persianDate, toPersianDigits, unitLabel } from '../../lib/format.js';
+import { ListCount, ListEmpty, SearchField, SearchPicker, ShowMore, contactOptions, useListView } from '../../components/LongList.jsx';
+
+const chequeKeys = (cheque) => [cheque.counterpartyName, cheque.serial, cheque.sayad, cheque.bankName, cheque.amount, cheque.statusLabel];
 
 /**
  * دفتر چک.
@@ -18,6 +21,8 @@ const EMPTY = {
 
 export default function ChequesPanel({ contacts = [], notify, refresh }) {
   const [state, setState] = useState({ items: [], summary: {} });
+  const [query, setQuery] = useState('');
+  const view = useListView(state.items, { query, keys: chequeKeys });
   const [status, setStatus] = useState('open');
   const [draft, setDraft] = useState(EMPTY);
   const [busy, setBusy] = useState('');
@@ -107,13 +112,8 @@ export default function ChequesPanel({ contacts = [], notify, refresh }) {
           <option value="receivable">چک دریافتی</option>
           <option value="payable">چک پرداختی</option>
         </select>
-        <select value={draft.contactId} onChange={(event) => {
-          const contact = contacts.find((item) => item.id === event.target.value);
-          setDraft({ ...draft, contactId: event.target.value, counterpartyName: contact?.name || draft.counterpartyName });
-        }} className="tap rounded-lg border border-line bg-paper px-3 text-[13px]">
-          <option value="">شخص را انتخاب کن یا نامش را بنویس</option>
-          {contacts.map((contact) => <option key={contact.id} value={contact.id}>{contact.name}</option>)}
-        </select>
+        <SearchPicker value={draft.contactId} onChange={(contactId, option) => setDraft({ ...draft, contactId, counterpartyName: option?.label || draft.counterpartyName })}
+          options={contactOptions(contacts)} emptyLabel="شخص را انتخاب کن یا نامش را بنویس" placeholder="جست‌وجوی نام شخص" ariaLabel="شخص" />
         <input value={draft.counterpartyName} onChange={(event) => setDraft({ ...draft, counterpartyName: event.target.value })}
           placeholder="نام صاحب چک" className="tap rounded-lg border border-line px-3 text-[13px]" />
         <input inputMode="numeric" value={draft.amount} onChange={(event) => setDraft({ ...draft, amount: event.target.value.replace(/\D/g, '') })}
@@ -140,9 +140,11 @@ export default function ChequesPanel({ contacts = [], notify, refresh }) {
       </button>
     </form>
 
-    <div className="mt-3 divide-y divide-line border-y border-line">
-      {state.items.length === 0 && <p className="py-8 text-center text-sm text-muted">چکی در این وضعیت نیست.</p>}
-      {state.items.map((cheque) => <article key={cheque.id} className="flex min-h-[72px] flex-wrap items-center gap-3 py-3">
+    {state.items.length > 0 && <SearchField className="mt-3" value={query} onChange={setQuery} placeholder="نام، شمارهٔ چک، صیادی یا بانک" />}
+    {state.items.length > 0 && <ListCount view={view} noun="چک" />}
+    {view.shown.length === 0 && <ListEmpty view={view} query={query} onClear={() => setQuery('')} empty="چکی در این وضعیت نیست." />}
+    {view.shown.length > 0 && <div className="mt-2 divide-y divide-line border-y border-line">
+      {view.shown.map((cheque) => <article key={cheque.id} className="flex min-h-[72px] flex-wrap items-center gap-3 py-3">
         <ReceiptText size={20} className={cheque.direction === 'receivable' ? 'text-income' : 'text-expense'} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-bold">{cheque.counterpartyName}</p>
@@ -179,8 +181,9 @@ export default function ChequesPanel({ contacts = [], notify, refresh }) {
         </div>
         {open.id === cheque.id && <ChequeForm key={`${cheque.id}:${open.kind}`} kind={open.kind} cheque={cheque} accounts={accounts} contacts={contacts} history={open.history}
           busy={busy === cheque.id} onSubmit={(action, payload, label) => act(cheque, () => api.chequeAction(cheque.id, action, payload), label)} />}
-      </article>)}
-    </div>
+       </article>)}
+    </div>}
+    <ShowMore view={view} />
   </section>;
 }
 
@@ -245,13 +248,9 @@ function ChequeForm({ kind, cheque, accounts, contacts, history, busy, onSubmit 
     </select>}
     {kind === 'deposit' && banks.length === 0 && <p className="text-xs text-warn sm:col-span-3">هنوز حساب بانکی نساخته‌ای؛ اول از «حساب‌ها» بانک را بساز.</p>}
     {kind === 'transfer' && <>
-      <select value={values.contactId} onChange={(event) => {
-        const contact = contacts.find((item) => item.id === event.target.value);
-        set({ contactId: event.target.value, counterpartyName: contact?.name || values.counterpartyName });
-      }} className={field} aria-label="گیرنده">
-        <option value="">گیرنده را انتخاب کن</option>
-        {contacts.map((contact) => <option key={contact.id} value={contact.id}>{contact.name}</option>)}
-      </select>
+      <SearchPicker value={values.contactId} onChange={(contactId, option) => {
+        set({ contactId, counterpartyName: option?.label || values.counterpartyName });
+      }} options={contactOptions(contacts)} emptyLabel="گیرنده را انتخاب کن" placeholder="جست‌وجوی نام گیرنده" ariaLabel="گیرنده" />
       <input value={values.counterpartyName} onChange={(event) => set({ counterpartyName: event.target.value, contactId: '' })} placeholder="یا نام گیرنده" className={field} />
     </>}
     {kind === 'resolve' && <>

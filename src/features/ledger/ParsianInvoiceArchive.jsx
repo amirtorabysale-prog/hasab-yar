@@ -7,8 +7,11 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { formatAmount, toPersianDigits, unitLabel } from '../../lib/format.js';
+import { FilterChips, ListCount, ListEmpty, SearchField, ShowMore, useListView } from '../../components/LongList.jsx';
 
 const FILTERS = [['', 'همه'], ['sales', 'فروش'], ['purchase', 'خرید']];
+// شماره، طرف حساب، تاریخ و نام کالاهای هر فاکتور جست‌وجو می‌شوند.
+const archiveKeys = (item) => [item.number, item.counterpartyName, item.jalaliDate, item.sanad, ...(item.lines || []).map((line) => line.title)];
 const MOADIAN_LABELS = { success: 'ارسال شد', failed: 'خطای سامانه', pending: 'بی‌نتیجه' };
 const MOADIAN_TONES = { success: 'border-income/40 text-income', failed: 'border-expense/40 text-expense', pending: 'border-line text-muted' };
 
@@ -35,6 +38,8 @@ function MoadianSummary({ moadian }) {
 export function ParsianInvoiceArchive({ notify }) {
   const [data, setData] = useState(null);
   const [kind, setKind] = useState('');
+  const [query, setQuery] = useState('');
+  const view = useListView(data?.items, { query, keys: archiveKeys });
   useEffect(() => {
     let alive = true;
     api.parsianInvoiceArchive(kind).then((response) => { if (alive) setData(response); }).catch((error) => { if (alive) notify?.(error.message); });
@@ -51,10 +56,7 @@ export function ParsianInvoiceArchive({ notify }) {
         <h2 id="parsian-archive-title" className="font-extrabold">فاکتورهای بکاپ پارسیان</h2>
         <p className="mt-1 text-xs leading-5 text-muted">بایگانی فقط‌خواندنی؛ مبلغ هر کدام با سند پارسیانِ خودش در دفتر کل نشسته و طلب و بدهی از ماندهٔ طرف حساب خوانده می‌شود، نه از این فهرست.</p>
       </div>
-      <div className="flex gap-1" role="group" aria-label="نوع فاکتور">
-        {FILTERS.map(([value, label]) => <button key={value || 'all'} type="button" onClick={() => setKind(value)} aria-pressed={kind === value}
-          className={`tap rounded-lg border px-3 text-xs font-bold ${kind === value ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-paper'}`}>{label}</button>)}
-      </div>
+      <FilterChips label="نوع فاکتور" value={kind} onChange={setKind} options={FILTERS} />
     </div>
     <div className="mt-3 grid grid-cols-2 gap-2">
       {[['sales', 'فروش'], ['purchase', 'خرید']].map(([name, label]) => <div key={name} className="rounded-lg border border-line bg-paper p-3">
@@ -64,8 +66,11 @@ export function ParsianInvoiceArchive({ notify }) {
       </div>)}
     </div>
     <MoadianSummary moadian={data.moadian} />
-    <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-paper">
-      {data.items.map((item) => <li key={item.id}>
+    <SearchField className="mt-3" value={query} onChange={setQuery} placeholder="شماره، طرف حساب، تاریخ یا نام کالا" />
+    <ListCount view={view} noun="فاکتور" />
+    {view.shown.length === 0 && <ListEmpty view={view} query={query} onClear={() => setQuery('')} empty="فاکتوری از این نوع نیست." />}
+    {view.shown.length > 0 && <ul className="mt-2 divide-y divide-line rounded-lg border border-line bg-paper">
+      {view.shown.map((item) => <li key={item.id}>
         <details className="group px-3 py-2">
           <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-[13px]">
             <span className="min-w-0">
@@ -99,7 +104,7 @@ export function ParsianInvoiceArchive({ notify }) {
           {item.moadian?.messages?.length > 0 && <p className="mt-1 text-[11px] leading-5 text-expense">پیام سامانهٔ مؤدیان: {item.moadian.messages.join(' — ')}</p>}
         </details>
       </li>)}
-      {!data.items.length && <li className="px-3 py-3 text-xs text-muted">فاکتوری از این نوع در بکاپ نیست.</li>}
-    </ul>
+    </ul>}
+    <ShowMore view={view} />
   </section>;
 }
