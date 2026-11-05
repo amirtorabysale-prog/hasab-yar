@@ -7,7 +7,9 @@ import { queueUnderstoodIntake } from './reviewIntakes.js';
 import { ledgerSideBalances, openDocumentsFor } from './counterpartyCard.js';
 import { settleLedgerBalance, settleObligation } from './obligations.js';
 import { recordInvoicePayment } from './invoices.js';
-import { postAccountTransferJournal } from '../accounting.js';
+import { postAccountTransferJournal, postPayrollPaymentJournal } from '../accounting.js';
+import { payrollLedgerFacts, payrollPaymentTarget } from './payrollTarget.js';
+import { readPayrollPayment } from '../../shared/payrollPlan.js';
 import { recordFinancialEvent } from '../financialEventStore.js';
 import { understandText, understandingProvider } from '../eventUnderstandingAi.js';
 import { resolveUnderstanding } from '../understandingResolve.js';
@@ -235,6 +237,9 @@ function planCase(understanding, answers, row, now = new Date(), { strict = new 
     if (uncoveredReceivable > 0) documents.push({ kind: 'ledger-balance', id: contactId, direction: 'receivable', remaining: uncoveredReceivable, reference: 'ماندهٔ طلب در دفتر کل (بدون سند باز)' });
     return [contactId, documents];
   }));
+  // بدهی‌های حقوقِ همین دفتر (پرسنل، بیمه، مالیات حقوق): مسیرِ پرداختِ حقوق فقط روی همین‌ها (`planPayroll`).
+  const allCandidates = Object.values(resolution.counterparties).flatMap((item) => [item.contactId, ...(item.candidates || []).map((candidate) => candidate.id)]);
+  resolution.payroll = readPayrollPayment(row.transcript) ? payrollLedgerFacts([...contactIds, ...allCandidates]) : null;
   const plan = buildUnderstandingPlan(understanding, { resolution, answers, transcript: row.transcript, source: row.source, now });
   const today = now.toISOString();
   for (const component of plan.components) {
@@ -256,6 +261,15 @@ function planCase(understanding, answers, row, now = new Date(), { strict = new 
       continue;
     }
     if (component.kind === 'cheque') { planChequeComponent(component, plan, answers); continue; }
+    // پرداختِ بدهیِ حقوق: بدهکارِ حسابی که لیست حقوق ساخته، بستانکارِ بانک (`server/db/payrollTarget.js`).
+    if (component.kind === 'payroll-payment') {
+      const target = payrollPaymentTarget(component.payrollKind, { contactId: component.contactId, personName: component.personName });
+      if (!target.accountId) { plan.route = 'accountant'; plan.reasons.push(target.reason); continue; }
+      Object.assign(component, { liabilityAccountId: target.accountId, analyticId: target.analyticId, label: `${component.label} — بستنِ «${target.name}»` });
+      component.preview = { route: ROUTES.CONFIRM, decisionStatus: 'decided', treatment: 'payroll-payment', eventKind: 'payroll-payment',
+        lines: [{ role: 'payroll-liability', key: target.name, debit: component.amount, credit: 0 }, { role: 'cash', key: component.accountId, debit: 0, credit: component.amount }] };
+      continue;
+    }
     // انتقال بین حساب‌های خودِ شرکت: نه درآمد، نه هزینه؛ سندش همان سند کارت انتقال است.
     if (component.kind === 'transfer') {
       component.preview = { route: ROUTES.CONFIRM, eventKind: 'transfer', decisionStatus: 'decided', treatment: 'account-transfer',
@@ -556,6 +570,14 @@ export function commitUnderstandingCase(id, { now } = {}) {
           amount: component.amount, occurredAt: component.occurredAt || new Date().toISOString(), memo: row.transcript.slice(0, 200),
         }, { createdBy: currentWorkspace()?.userId || null, timeZone: currentTimeZone() });
         results.push({ component: component.id, kind: 'transfer', journalEntryId: transfer?.id || null });
+        continue;
+      }
+      if (component.kind === 'payroll-payment') {
+        const posted = postPayrollPaymentJournal(db, {
+          paymentId: `understanding-${id}-${component.id}`, occurredAt: component.occurredAt || new Date().toISOString(), memo: row.transcript.slice(0, 200),
+          cashAccountId: component.accountId, entries: [{ accountId: component.liabilityAccountId, amount: component.amount, analyticId: component.analyticId || null, description: component.label }],
+        }, { createdBy: currentWorkspace()?.userId || null, timeZone: currentTimeZone() });
+        results.push({ component: component.id, kind: 'payroll-payment', journalEntryId: posted?.id || null, status: 'posted' });
         continue;
       }
       // چک از همان کارهای دفتر چک‌ها، در همین تراکنش: چک تازه، وصول، سپردن، برگشت، واگذاری.

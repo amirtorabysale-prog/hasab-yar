@@ -327,3 +327,9 @@ export function openDocumentsFor(contactId) {
     })),
   ].sort((left, right) => String(left.occurredAt).localeCompare(String(right.occurredAt)));
 }
+
+/** حساب‌های دفتر کلِ یک طرف حساب (طلب، بدهی، اسناد) — برای مسیرهایی که باید بدانند کدام حساب مالِ اوست. */
+export function contactLedgerAccounts(contactId) {
+  const contact = db.prepare('SELECT id,name FROM contacts WHERE id=?').get(String(contactId || ''));
+  return contact ? counterpartyAccounts(contact) : [];
+}

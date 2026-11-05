@@ -35,6 +35,7 @@ import { unitLabel } from './amountUnit.js';
 import { statedVatTotal, unpaidVatTotal } from './unpaidVatTotal.js';
 import { readChequeAction } from './chequeSpeech.js';
 import { planCheque } from './chequePlan.js';
+import { planPayroll, readPayrollPayment } from './payrollPlan.js';
 
 const SUBJECT_USE_TO_INTENT = Object.freeze({
   resale: 'resale', production: 'production', 'long-term': 'long-term-use', internal: 'current-consumption',
@@ -567,8 +568,11 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
   // چک با دفتر چک‌ها ثبت می‌شود (`planCheque`): چک تازه، وصول، سپردن، برگشت، واگذاری.
   // پیش از ۱۴ آبان ۱۴۰۵ همه به حسابدار می‌رفتند (آزمون زندهٔ ۱۰۰، A022 تا A031).
   const chequeRead = CHEQUE_CUE.test(spokenForCheque) ? readChequeAction(spokenForCheque) : null;
+  // پرداختِ بدهیِ حقوق (خالصِ یک نفر، بیمه، مالیات حقوق) روی حسابی که لیست حقوق ساخته (`planPayroll`).
+  const payrollRead = chequeRead ? null : readPayrollPayment(spokenForCheque);
+  const payrollPath = Boolean(payrollRead) && payrollRead !== 'whole';
   const kindReason = ACCOUNTANT_KINDS[facts.event.kind];
-  if (kindReason && !(chequeRead && facts.event.kind === 'cheque')) toAccountant(kindReason);
+  if (kindReason && !(chequeRead && facts.event.kind === 'cheque') && !(payrollPath && facts.event.kind === 'payroll')) toAccountant(kindReason);
   // هر نوعی که مدل گفته باشد: چکِ وصول‌نشده پول نیست، واریزِ بی‌نام درآمد نیست، و
   // اظهارنامه و تهاتر مالیات قضاوت است. آزمون زنده: «چک ۲۵ میلیونی از آقای نادری
   // گرفتیم» پرسید «پول به کدام حساب آمد؟» و با جوابش دریافت وجه ثبت می‌شد.
@@ -580,7 +584,7 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
   // بیمهٔ تأمین اجتماعی هزینه شد، «سرمایه از ۵۰۰ به یک میلیارد» یک میلیارد سرمایه
   // شد، و پولِ سهامدار سرمایه و برداشتِ شریک برداشتِ مالک.
   if (PURPOSE_UNSAID.test(said)) toAccountant('بابتِ این پول گفته نشده؛ بی‌بابت سندی ساخته نمی‌شود.');
-  if (PAYROLL_CUE.test(said)) toAccountant(ACCOUNTANT_KINDS.payroll);
+  if (PAYROLL_CUE.test(said) && !payrollPath) toAccountant(ACCOUNTANT_KINDS.payroll);
   if (CAPITAL_CHANGE.test(said)) toAccountant('تغییرِ سرمایهٔ ثبت‌شده سند حقوقی دارد و مبلغش تفاوتِ دو عدد است؛ با حسابدار است.');
   // بدهیِ شرکت که شریک از پول شخصی‌اش داد مسیر خودش را دارد (پایین)؛ بقیهٔ
   // جابه‌جایی‌های جاری شریک همچنان با حسابدار است.
@@ -616,14 +620,20 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
   // `correction`) همچنان با حسابدار است.
   const retracted = new Set((facts.conditions || []).filter((condition) => condition.kind === 'correction').flatMap((condition) => condition.affects));
 
-  if (chequeRead) {
-    const cheque = planCheque(facts, { transcript, answers, resolution, now, question, toAccountant, bankName });
+  if (chequeRead || payrollPath) {
+    const cheque = chequeRead
+      ? planCheque(facts, { transcript, answers, resolution, now, question, toAccountant, bankName })
+      : planPayroll(facts, { transcript, answers, resolution, now, question, toAccountant, bankName });
     if (cheque) {
       components.push(...cheque.components);
       if (accountantReasons.length) reasons.push(...accountantReasons);
       const open = questions.filter((item) => !answers[item.id]);
       const route = accountantReasons.length ? 'accountant' : open.length ? 'needs-answers' : components.length ? 'ready' : 'no-entry';
       return { route, components: accountantReasons.length ? [] : components, notes, questions: accountantReasons.length ? [] : open, reasons, facts };
+    }
+    // دفتری که لیست حقوق ندارد: همان قاعده‌های پیشین، که بالا به خاطرِ مسیرِ حقوق کنار رفته بودند.
+    if (payrollPath && !chequeRead) {
+      if (facts.event.kind === 'payroll' || PAYROLL_CUE.test(said)) toAccountant(ACCOUNTANT_KINDS.payroll);
     }
   }
 
