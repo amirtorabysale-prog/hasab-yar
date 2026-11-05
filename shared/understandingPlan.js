@@ -24,7 +24,7 @@ import { CATEGORY_DEFINITIONS, classifyCategory } from './categoryRules.js';
 import { PRIOR_DOCUMENT } from './priorDocument.js';
 import { TIME_BOUND_SERVICE_CATEGORIES } from './economicFamily.js';
 import { incomeTwin } from './parser.js';
-import { detectBank } from './banks.js';
+import { bankPartyName } from './banks.js';
 import { normalizePersian } from './normalize.js';
 import { persianMonthRange, persianToISO, todayPersian } from './persianDate.js';
 import { detectPartnerFundedSpend, detectPartnerPaidDebt } from './partnerPaidSpeech.js';
@@ -114,7 +114,7 @@ const SALE_NOT_DONE = /تحویل\s*ن(?:دادیم|دادم|داده|شده)|ه
 const FIRST_PERSON_DRAWING = /(?:^|\s)(?:خودم|خودمون|خودمان|برداشتم|برداشتیم)(?=$|[\s.،؛!؟])/;
 const genericParty = (name) => GENERIC_PARTY.test(normalizePersian(name || '').replace(/[«»"]/g, '').trim());
 /** «شرکت آریا تجارت» طرف حساب است، نه بانک تجارت؛ همان قاعدهٔ اعتبارسنجی فهم. */
-const bankName = (name) => Boolean(name) && !(PARTY_TITLE.test(name) && !/بانک/.test(name)) && Boolean(detectBank(name));
+const bankName = (name) => Boolean(name) && !(PARTY_TITLE.test(name) && !/بانک/.test(name)) && Boolean(bankPartyName(name));
 /** نوع‌هایی که ماهیتِ یک مبلغ‌اند، نه کل گفته؛ در گفتهٔ چندمبلغی به همه نمی‌رسند. */
 const PER_AMOUNT_KINDS = new Set(['advance-paid', 'advance-received', 'deposit']);
 

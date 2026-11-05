@@ -102,8 +102,44 @@ const STRONG_ALIASES = BANKS.flatMap((bank) => bank.strong).map(normalizePersian
   .map((alias) => alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'));
 const NON_BANK_NAME = new RegExp(`${BOUNDARY_BEFORE}${NON_BANK_TITLE}(?:\\s+${NON_BANK_TITLE_NEXT})*\\s+(?:${STRONG_ALIASES.join('|')})${BOUNDARY_AFTER}`, 'g');
 
+// واژهٔ بانکی میانِ دو واژهٔ نام، بخشی از نامِ یک شرکت است: «از هومان تجارت ماندگار … خریدیم»،
+// «پارس ملت پلاست … واریز کرد» (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A017). همسایه‌ای که حرف اضافه،
+// عدد، واحد پول، فعلِ پول، «حساب/بانک/کارت» یا اسمِ پولی (قسط، وام، چک) است نام نیست؛
+// «از ملت قسط دادیم»، «حساب ملت»، «۵۰ میلیون ملت واریز» بانک می‌مانند.
+const NOT_NAME_NEIGHBOR = new RegExp('^(?:از|به|با|برای|تو|توی|در|و|یا|را|رو|که|هم|این|اون|آن|حساب|بانک|کارت|شعبه|جاری|سپرده|شبا|ایران'
+  + '|میلیون|میلیارد|هزار|تومان|تومن|ریال|صد|پول|قسط|وام|چک|کارمزد|سود|اقساط|نقد|نقدی'
+  + '|دادیم|دادم|داد|دادن|دادند|ریختیم|ریختم|ریخت|ریختن|زدیم|زدم|زد|زدن|واریز|پرداخت|برداشت|انتقال|منتقل|کردیم|کردم|کرد|کردن|شد|شده|کم|کسر|رفت|اومد|آمد|گرفتیم|گرفتم|گرفت|خریدیم|خریدم|فروختیم)$');
+const NAME_WORD = (word) => Boolean(word) && /^[آ-ی‌]{2,}$/.test(word) && !NOT_NAME_NEIGHBOR.test(word);
+const SANDWICHED = new RegExp(`(?<=(?:^|\\s)(\\S+)\\s+)(?:${STRONG_ALIASES.join('|')})(?=\\s+(\\S+))`, 'g');
+
 export function maskNonBankNames(normalized) {
-  return String(normalized || '').replace(NON_BANK_NAME, (match) => ' '.repeat(match.length));
+  return String(normalized || '').replace(NON_BANK_NAME, (match) => ' '.repeat(match.length))
+    .replace(SANDWICHED, (match, left, right) => (NAME_WORD(left) && NAME_WORD(right) ? ' '.repeat(match.length) : match));
+}
+
+/**
+ * نامِ یک طرف حساب که درونش واژهٔ بانکی هست: خودِ بانک است یا نامِ یک شرکت؟
+ *
+ * «هومان تجارت ماندگار»، «پارس ملت پلاست»، «صادرات گستر» شرکت‌اند؛ «تجارت» در
+ * دلِ نام بانکِ تجارت نیست. آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A017: تأمین‌کننده بانک
+ * خوانده شد و از طرف‌حساب‌ها بیرون رفت، و کارت بی‌گزینه پرسید «طرف حساب چه کسی است؟».
+ *
+ * بانک است وقتی واژهٔ «بانک» در نام هست، یا پس از برداشتنِ نامِ بانک چیزی جز
+ * شماره، «ایران»، «حساب/جاری/سپرده/کارت» و «شعبهٔ …» نمی‌ماند. «ملت»، «ملت 9614525051»،
+ * «حساب جاری ملت» و «صادرات ایران» بانک‌اند.
+ *
+ * برمی‌گرداند: همان خروجیِ `detectBank` یا null.
+ */
+const BANK_NAME_FILLER = /^(?:از|به|تو|توی|در|ایران|حساب|جاری|سپرده|کارت|کوتاه|مدت|بلند|قرض|الحسنه|پس|انداز|شرکت|ما|مون|خودمون|خودمان|و|-)$/;
+export function bankPartyName(name) {
+  const text = normalizePersian(name);
+  const hit = detectBank(text);
+  if (!hit) return null;
+  if (/بانک/.test(text)) return hit;
+  const rest = `${text.slice(0, hit.index)} ${text.slice(hit.index + hit.matchedText.length)}`
+    .replace(/(?<![آ-ی])شعبه(?![آ-ی]).*$/, ' ')
+    .replace(/[\d۰-۹\-_/.]+/g, ' ');
+  return rest.split(/\s+/).filter(Boolean).every((word) => BANK_NAME_FILLER.test(word)) ? hit : null;
 }
 
 export function bankById(id) {

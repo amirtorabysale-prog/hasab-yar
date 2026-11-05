@@ -18,7 +18,9 @@ test('جملهٔ واقعی کاربر: ۵۰۰ کیلو × ۱۸۰ هزار = ۹�
   assert.deepEqual(amounts(sentence), [90_000_000]);
   const result = runVoice(sentence);
   assert.ok(result.items.every((item) => item.amount === 90_000_000), JSON.stringify(result.items));
-  assert.ok(result.items.every((item) => item.outcome !== 'post' || item.noCashRow), 'خرید نسیه ردیف نقدی نمی‌سازد');
+  // از ۱۴ آبان ۱۴۰۵ «نسیه خریدیم» کارت فاکتور خریدِ نسیه است (A017) — آن هم بی‌سطر نقدی.
+  assert.equal(result.path, 'invoice');
+  assert.ok(result.items.every((item) => item.outcome !== 'post' || item.noCashRow || result.path === 'invoice'), 'خرید نسیه ردیف نقدی نمی‌سازد');
 });
 
 test('خانوادهٔ نرخ واحد', () => {

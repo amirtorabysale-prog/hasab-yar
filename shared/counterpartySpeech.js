@@ -13,7 +13,7 @@
  */
 
 import { normalizePersian } from './normalize.js';
-import { detectBank } from './banks.js';
+import { bankPartyName } from './banks.js';
 
 export const CONTACT_STOP_WORDS = new Set([
   'آقای', 'اقای', 'خانم', 'جناب', 'شرکت', 'مهندس', 'دکتر', 'حاج', 'حاجی', 'سرکار',
@@ -155,14 +155,15 @@ function bareContactName(text) {
     // «قبل از فسخ»، «بعد از تمدید»: «از» زمانی است، نه مبدأ پول.
     if (words[index] === 'از' && ['قبل', 'بعد', 'پیش', 'پس', 'غیر', 'بیش', 'بیشتر', 'کمتر'].includes(words[index - 1])) continue;
     const picked = [];
-    for (let ahead = index + 1; ahead < words.length && picked.length < 2; ahead += 1) {
+    // نام شرکت اغلب سه‌واژه‌ای است: «از هومان تجارت ماندگار»، «از پلی اکریل ایران» (A017).
+    for (let ahead = index + 1; ahead < words.length && picked.length < 3; ahead += 1) {
       if (!usable(words[ahead])) break;
       if (picked.length && isRoleOrSubjectWord(words[ahead], words[ahead + 1])) break;
       picked.push(words[ahead]);
     }
     // «از ملت دادیم»: نام بانک حسابِ پرداخت است، نه طرف حساب.
     const name = bareName(picked);
-    if (name && !detectBank(name)) return name;
+    if (name && !bankPartyName(name)) return name;
   }
   for (let index = 0; index < words.length; index += 1) {
     if (!DIRECTION_WORDS.has(words[index])) continue;

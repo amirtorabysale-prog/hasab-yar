@@ -117,3 +117,39 @@ test('کارت فاکتور: مبلغِ «شامل ارزش افزوده» با 
   const stated = detectVoiceIntent('پودرهای میکرونیزه ایران ۱۲۱ میلیون جنس فرستاد با ارزش افزوده ۱۲ و ۱۰۰', { now: NOW });
   assert.equal(invoiceDraftPayload({ ...stated, taxRatePercent: 10 }, { taxRateId: 't10' }).items[0].unitPrice, 121_000_000);
 });
+
+test('A017 (سایت): واژهٔ بانکی در دلِ نامِ شرکت بانک نیست — طرف حساب می‌ماند، هر نقشی که مدل داده باشد', async () => {
+  const { bankPartyName, detectBank } = await import('../shared/banks.js');
+  for (const name of ['هومان تجارت ماندگار', 'پارس ملت پلاست', 'صادرات گستر', 'سپه سالار پخش', 'شرکت ملت']) assert.equal(bankPartyName(name), null, name);
+  for (const [name, bankId] of [['تجارت', 'tejarat'], ['ملت', 'mellat'], ['بانک ملت', 'mellat'], ['ملت 9614525051', 'mellat'], ['حساب جاری ملت', 'mellat'],
+    ['ملت شعبه ونک', 'mellat'], ['صادرات ایران', 'saderat'], ['بانک اينده 0101219326003', 'ayandeh']]) assert.equal(bankPartyName(name)?.bankId, bankId, name);
+  // در جمله: میانِ دو واژهٔ نام، نامِ شرکت است؛ کنارِ حرف اضافه، عدد، «حساب» یا فعل، بانک.
+  for (const text of ['از هومان تجارت ماندگار ۴۰۰ میلیون مواد خریدیم', 'پارس ملت پلاست ۵۰ میلیون واریز کرد']) assert.equal(detectBank(text), null, text);
+  for (const [text, bankId] of [['از ملت قسط وام دادیم', 'mellat'], ['از ملت ۵ میلیون به نوین دادیم', 'mellat'], ['۵۰ میلیون ملت واریز شد', 'mellat'],
+    ['از حساب ملت به سامان منتقل کردیم', 'mellat'], ['نوین ۵ میلیون به ملت ریخت', 'mellat'], ['از تجارت ۴۰۰ میلیون به نوین دادیم', 'tejarat']]) assert.equal(detectBank(text)?.bankId, bankId, text);
+
+  const text = 'از هومان تجارت ماندگار ۴۰۰ میلیون مواد خریدیم با ۱۰ درصد ارزش افزوده، نسیه';
+  for (const role of ['supplier', 'bank']) {
+    const raw = reading(text, 'purchase', 400_000_000, '۴۰۰ میلیون', 'in', 'هومان تجارت ماندگار',
+      { amounts: [amount('a2', null, '۱۰ درصد ارزش افزوده', { role: 'tax', partOf: 'a1' })] });
+    raw.counterparties[0].role = role;
+    const { understanding, plan } = run(text, raw);
+    assert.notEqual(understanding.counterparties[0].role, 'bank', role);
+    assert.ok(!plan.questions.some((item) => /طرف حساب چه کسی/.test(item.text)), role);
+    assert.deepEqual(plan.components.map((item) => [item.kind, item.amount, item.item.contactName]), [['obligation', 440_000_000, 'هومان تجارت ماندگار']], role);
+  }
+});
+
+test('A017 مسیر بی‌AI: «خریدیم/فروختیم … نسیه» کارت فاکتورِ صادرشونده با نامِ سه‌واژه‌ای است؛ تسویهٔ ترکیبی و بانکِ گفته‌شده نه', async () => {
+  const { runVoice } = await import('./helpers/voicePipeline.js');
+  const { detectVoiceIntent } = await import('../shared/voiceIntent.js');
+  for (const [text, documentType] of [
+    ['از هومان تجارت ماندگار ۴۰۰ میلیون مواد خریدیم با ۱۰ درصد ارزش افزوده، نسیه', 'purchase'],
+    ['به هومان تجارت ماندگار ۴۰۰ میلیون فروختیم نسیه', 'sales'],
+  ]) {
+    const result = runVoice(text);
+    assert.deepEqual([result.path, result.items[0].outcome, result.items[0].documentType, result.items[0].amount], ['invoice', 'post', documentType, 400_000_000], text);
+    assert.equal(detectVoiceIntent(text, { now: NOW }).contactName, 'هومان تجارت ماندگار', text);
+  }
+  for (const text of ['از نوین ۴۰۰ میلیون خریدیم نصفش نقد بقیه نسیه', 'از ملت ۴۰۰ میلیون خریدیم نسیه', 'از نوین ۴۰۰ میلیون خریدیم']) assert.notEqual(runVoice(text).path, 'invoice', text);
+});

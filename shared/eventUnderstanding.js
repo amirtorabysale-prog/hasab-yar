@@ -28,7 +28,7 @@ import { extractAmounts, withoutRateAmounts } from './parser.js';
 import { normalizePersian } from './normalize.js';
 import { extractDateMention, persianToISO, readJalaliExpression, todayPersian } from './persianDate.js';
 import { FORBIDDEN_FACT_FIELDS } from './aiFactContract.js';
-import { detectBank } from './banks.js';
+import { bankPartyName, detectBank } from './banks.js';
 import { readUnpaidSignal } from './accrualSpeech.js';
 import { readDelivery } from './deliverySpeech.js';
 import { mentionsPersonalMoney } from './partnerPaidSpeech.js';
@@ -1029,7 +1029,8 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
     // نیست، مگر خودِ واژهٔ «بانک» را هم داشته باشد. بی‌این، مشتری بانکِ ما می‌شد و
     // طلبش بی‌طرف‌حساب ثبت می‌شد (آزمون ۱۰۰ سناریو، R002 و R026).
     if (PARTY_TITLE.test(name) && !/بانک/.test(name)) return false;
-    if (detectBank(name)) return true;
+    // «هومان تجارت ماندگار»: واژهٔ بانکی در دلِ نامِ یک شرکت (A017).
+    if (detectBank(name)) return Boolean(bankPartyName(name));
     const cued = detectBank(`بانک ${name}`);
     return Boolean(cued && ledgerBanks.includes(cued.bankId));
   };
@@ -1039,6 +1040,11 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
       party.role = 'bank';
       violations.push(`counterparties.${party.id}:our-bank`);
     }
+  }
+  // آینه: مدل خودش شرکتی را که واژهٔ بانکی در نامش دارد «بانک» نامید.
+  for (const party of counterparties.filter((item) => item.role === 'bank' && item.name && normalizePersian(item.name).split(/\s+/).some((word) => detectBank(word)) && !bankPartyName(item.name))) {
+    party.role = 'other';
+    violations.push(`counterparties.${party.id}:bank-word-in-company-name`);
   }
   // جهت از فعلِ جمله. «شرکت آفتاب ۶ میلیون به ملت واریز کرد»: مدل نوشت پول از
   // شرکت آفتاب «رفت» به ملت. فعلِ سوم‌شخصِ واریز با مقصدِ بانکِ ما یعنی پول آمد؛

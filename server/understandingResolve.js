@@ -2,7 +2,7 @@ import { matchCounterparty } from './counterparties.js';
 import { counterpartyLedgerBalance } from './db/counterpartyCard.js';
 import { listAccounts } from './db/accounts.js';
 import { db } from './db/core.js';
-import { detectBank } from '../shared/banks.js';
+import { bankPartyName, detectBank } from '../shared/banks.js';
 import { canonicalCounterpartyName } from '../shared/counterpartyIdentity.js';
 import { pickPettyCashAccount } from '../shared/pettyCashSpeech.js';
 import { topicParts } from '../shared/topicParts.js';
@@ -50,7 +50,7 @@ export function resolveUnderstanding(understanding) {
     // «شرکت اميد گستر جونقان». بی‌این، طرف حسابِ مانده‌دار پیدا نمی‌شد و دریافت یا پرداخت
     // درآمد یا هزینه می‌شد (آزمون زندهٔ ۱۲ آبان ۱۴۰۵: A010، A011، A087، A093). فقط واژهٔ
     // کامل («مجیر» با «مجيري» جور نیست) و همیشه پرسیده می‌شود؛ مانده‌دارها اول.
-    const containing = !exact && !similar && party.role !== 'bank' && !detectBank(party.name) ? namesContaining(canonical) : [];
+    const containing = !exact && !similar && party.role !== 'bank' && !bankPartyName(party.name) ? namesContaining(canonical) : [];
     counterparties[party.id] = sameCanonical.length > 1
       ? { status: 'similar', contactId: null, name: party.name, candidates: sameCanonical.slice(0, 6), balance: null }
       : exact
@@ -115,7 +115,7 @@ function resolveEndpoint(endpoint, accounts) {
   }
   if (endpoint.kind === 'bank') {
     // مدل خودش گفته این سمت بانک است؛ همان نشانه برای نامِ کوتاهی مثل «سامان» کافی است.
-    const bank = endpoint.name ? detectBank(endpoint.name) || detectBank(`بانک ${endpoint.name}`) : null;
+    const bank = endpoint.name ? bankPartyName(endpoint.name) || (detectBank(endpoint.name) ? null : detectBank(`بانک ${endpoint.name}`)) : null;
     const banks = operational.filter((account) => account.kind === 'bank');
     if (bank) {
       const matches = banks.filter((account) => account.bankId === bank.bankId);
