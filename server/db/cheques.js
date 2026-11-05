@@ -22,6 +22,8 @@ import { ROUTES } from '../../shared/confidenceEngine.js';
 import { ADVANCE_TREATMENTS, ENGINE_POSTED_TREATMENTS, documentAdvanceDecision, documentRouting, documentServiceDecision, readDocumentService } from '../../shared/documentService.js';
 import { readPrepaymentMention } from '../../shared/prepaymentSpeech.js';
 import { unitLabel } from '../../shared/amountUnit.js';
+import { canonicalCounterpartyName } from '../../shared/counterpartyIdentity.js';
+import { matchOpenCheques } from '../../shared/chequeSpeech.js';
 
 export const CHEQUE_STATUSES = Object.freeze({
   open: 'در جریان', cleared: 'وصول‌شده', bounced: 'برگشتی', cancelled: 'ابطال‌شده',
@@ -121,6 +123,16 @@ export function logChequeEvent(database, chequeId, { at, status, entryId = null,
 
 const database = () => ensureChequeSchema(activeWorkspaceDatabase());
 
+/**
+ * یک کارِ چک، در تراکنشِ خودش یا در تراکنشِ فراخوان. پروندهٔ فهم (`commitUnderstandingCase`)
+ * همهٔ جزءها را همه‌یا‌هیچ ثبت می‌کند و تراکنشِ تودرتو در SQLite ممکن نیست.
+ */
+function atomic(db_, withinTransaction, work) {
+  if (withinTransaction) return work();
+  db_.exec('BEGIN IMMEDIATE');
+  try { const result = work(); db_.exec('COMMIT'); return result; } catch (error) { db_.exec('ROLLBACK'); throw error; }
+}
+
 const COLUMNS = `id,direction,contact_id AS contactId,counterparty_name AS counterpartyName,amount,
   due_at AS dueAt,occurred_at AS occurredAt,serial,bank_name AS bankName,status,against,
   obligation_id AS obligationId,analytic_id AS analyticId,note,journal_entry_id AS journalEntryId,
@@ -129,6 +141,25 @@ const COLUMNS = `id,direction,contact_id AS contactId,counterparty_name AS count
   bank_account_id AS bankAccountId,bank_chart_id AS bankChartId,bank_analytic_id AS bankAnalyticId`;
 
 const hydrate = (row) => (row ? { ...row, statusLabel: CHEQUE_STATUSES[row.status] || row.status } : null);
+
+/**
+ * چکِ بازِ همان‌که جمله می‌گوید: «چک ۱۶۰ میلیونی تابان بافت وصول شد».
+ *
+ * نام با واژه‌های کامل سنجیده می‌شود («تابان بافت» در «الیاف تابان بافت دلیجان»)، مبلغ دقیق
+ * و جهت اگر گفته شده. `exact` نام و مبلغ هر دو؛ `sameParty` همان نام با مبلغ دیگر — فقط برای
+ * گفتنِ اینکه چه هست، هرگز برای انتخاب. حدسی در کار نیست: انتخاب با ثبت‌کننده است.
+ */
+export function openChequeCandidates({ direction = null, amount = null, name = '', statuses = LIVE_STATUSES } = {}) {
+  const db_ = database();
+  const allowed = statuses.filter((status) => Object.hasOwn(CHEQUE_STATUSES, status));
+  if (!allowed.length) return { exact: [], sameParty: [] };
+  const args = [...allowed];
+  let where = `status IN (${allowed.map(() => '?').join(',')})`;
+  if (['receivable', 'payable'].includes(direction)) { where += ' AND direction=?'; args.push(direction); }
+  const rows = db_.prepare(`SELECT ${COLUMNS} FROM cheques WHERE ${where} ORDER BY CASE WHEN due_at IS NULL THEN 1 ELSE 0 END,due_at,created_at`).all(...args).map(hydrate);
+  // همان قاعدهٔ کارت چکِ مسیر بی‌AI (`shared/chequeSpeech.js`)، تا هر دو یک انتخاب نشان دهند.
+  return matchOpenCheques(rows, { direction, amount, name, canonical: canonicalCounterpartyName });
+}
 
 export function listCheques({ status = 'open', direction = '' } = {}) {
   const db_ = database();
@@ -154,7 +185,7 @@ export function listCheques({ status = 'open', direction = '' } = {}) {
  *   در مالیات. اینجا فقط شکل طلب عوض می‌شود: از حساب دریافتنی به اسناد
  *   دریافتنی.
  */
-export function recordCheque(values = {}) {
+export function recordCheque(values = {}, { withinTransaction = false } = {}) {
   const db_ = database();
   const direction = ['receivable', 'payable'].includes(values.direction) ? values.direction : null;
   if (!direction) throw invalidInput('نوع چک (دریافتی یا پرداختی) مشخص نیست.');
@@ -169,7 +200,7 @@ export function recordCheque(values = {}) {
       evidence,utterance:evidence,counterparty:values.counterpartyName,counterpartyId:values.contactId,
       category:values.category || 'مواد و کالا',source:'text'}),{
       sourceEventId:`inventory-cheque:${randomUUID()}`,decision:{route:'accountant-review',guardBlocked:true,reasons:[reason]},
-      actor:currentWorkspace()?.userId || null,transcript:evidence,rawInput:evidence,timeZone:currentTimeZone(),
+      actor:currentWorkspace()?.userId || null,transcript:evidence,rawInput:evidence,timeZone:currentTimeZone(),withinTransaction,
     });
     return {...item,queuedForAccountant:true,queuedReason:reason};
   }
@@ -185,7 +216,7 @@ export function recordCheque(values = {}) {
       evidence, utterance: evidence, counterparty: values.counterpartyName, counterpartyId: values.contactId,
       category: values.category || (direction === 'payable' ? 'مواد و کالا' : 'فروش'), source: 'text' }), {
       sourceEventId: `vat-cheque:${randomUUID()}`, decision: { route: 'accountant-review', guardBlocked: true, reasons: [reason] },
-      actor: currentWorkspace()?.userId || null, transcript: evidence, rawInput: evidence, timeZone: currentTimeZone(),
+      actor: currentWorkspace()?.userId || null, transcript: evidence, rawInput: evidence, timeZone: currentTimeZone(), withinTransaction,
     });
     return { ...item, queuedForAccountant: true, queuedReason: reason };
   }
@@ -200,7 +231,7 @@ export function recordCheque(values = {}) {
   }
   const against = values.against;
   const occurredAt = values.occurredAt || new Date().toISOString();
-  const party = { values, direction, amount, occurredAt, evidence, contactId, counterpartyName, against };
+  const party = { values, direction, amount, occurredAt, evidence, contactId, counterpartyName, against, withinTransaction };
   // «۱۲ تا چک ۱۰ میلیونی»: یک سری، نه یک چک. هر برگ سررسید خودش را دارد و
   // جمله آن‌ها را نگفته؛ ثبت تک‌چکی یا ساختن سررسیدِ حدسی هر دو غلط است. کل سری
   // با جمع کاملش به حسابدار می‌رود.
@@ -254,8 +285,7 @@ export function recordCheque(values = {}) {
   }
   const id = randomUUID();
 
-  db_.exec('BEGIN IMMEDIATE');
-  try {
+  atomic(db_, withinTransaction, () => {
     const analyticId = chequeAnalytic(db_, contactId, counterpartyName);
     const posted = postChequeJournal(db_, {
       chequeId: id, direction, against, amount, occurredAt, category, inventory,
@@ -263,8 +293,7 @@ export function recordCheque(values = {}) {
       memo: `چک ${direction === 'receivable' ? 'دریافتی از' : 'پرداختی به'} ${counterpartyName}`,
     }, { createdBy: currentWorkspace()?.userId || null, timeZone: currentTimeZone() });
     insertChequeRow(db_, id, party, analyticId, posted.id);
-    db_.exec('COMMIT');
-  } catch (error) { db_.exec('ROLLBACK'); throw error; }
+  });
 
   audit('create', 'cheque', id, { direction, amount, against, counterpartyName });
   return hydrate(db_.prepare(`SELECT ${COLUMNS} FROM cheques WHERE id=?`).get(id));
@@ -314,6 +343,7 @@ function queueChequeForAccountant(db_, party, { prefix, category, reason, event 
     decision: { route: ROUTES.ACCOUNTANT_REVIEW, guardBlocked: true, reasons: [reason] },
     accountingDecision,
     actor: currentWorkspace()?.userId || null, transcript: party.evidence, rawInput: party.evidence, timeZone: currentTimeZone(),
+    withinTransaction: Boolean(party.withinTransaction),
   });
   return { ...item, queuedForAccountant: true, queuedReason: reason };
 }
@@ -331,8 +361,8 @@ function recordEngineCheque(db_, party, { event, decision, routing }) {
   const { direction, amount, contactId, counterpartyName, against } = party;
   const id = randomUUID();
   let result;
-  db_.exec('BEGIN IMMEDIATE');
-  try {
+  let queued = null;
+  atomic(db_, Boolean(party.withinTransaction), () => {
     const analyticId = chequeAnalytic(db_, contactId, counterpartyName);
     // حساب اسناد با همان نام و کلیدی ساخته می‌شود که وصول و برگشت می‌خوانند.
     chequeLedgerAccounts(db_, { contactId, name: counterpartyName });
@@ -349,16 +379,16 @@ function recordEngineCheque(db_, party, { event, decision, routing }) {
       db_.prepare('DELETE FROM cheques WHERE id=?').run(id);
       db_.prepare('DELETE FROM cheque_events WHERE cheque_id=?').run(id);
       db_.prepare('UPDATE financial_events SET journal_source=NULL WHERE id=?').run(result.id);
-      db_.exec('COMMIT');
       const reason = result.guards?.find?.((check) => check.verdict === 'block')?.reason || routing.reasons[0] || 'این چک قضاوت حسابدار لازم دارد.';
-      return { ...result, queuedForAccountant: true, queuedReason: reason };
+      queued = { ...result, queuedForAccountant: true, queuedReason: reason };
+      return;
     }
     if (result.journalEntryId) {
       db_.prepare('UPDATE cheques SET journal_entry_id=? WHERE id=?').run(result.journalEntryId, id);
       db_.prepare('UPDATE cheque_events SET entry_id=? WHERE cheque_id=? AND entry_id IS NULL').run(result.journalEntryId, id);
     }
-    db_.exec('COMMIT');
-  } catch (error) { db_.exec('ROLLBACK'); throw error; }
+  });
+  if (queued) return queued;
   audit('create', 'cheque', id, { direction, amount, against, counterpartyName, eventId: result.id, treatment: decision.treatment });
   const row = hydrate(db_.prepare(`SELECT ${COLUMNS} FROM cheques WHERE id=?`).get(id));
   return {
@@ -414,15 +444,14 @@ function openCheque(db_, id, allowed = LIVE_STATUSES) {
  * وصول، آن حق را به موجودی بانک تبدیل می‌کند و نه درآمدی می‌سازد و نه
  * هزینه‌ای — درآمدش موقع ثبت چک شناسایی شده بود.
  */
-export function clearCheque(id, { accountId, account = '', occurredAt = '' } = {}) {
+export function clearCheque(id, { accountId, account = '', occurredAt = '' } = {}, { withinTransaction = false } = {}) {
   const db_ = database();
   const cheque = openCheque(db_, id);
   const settledAt = occurredAt || new Date().toISOString();
   // بی‌انتخاب صریح، وصول به بانکِ خود چک می‌نشیند (بانکی که چک به آن سپرده شد یا چک
   // پرداختی از آن کشیده شده)، نه صندوق پیش‌فرض.
   const cashAccountId = accountId || account ? resolveAccountId({ account, accountId }) : chequeBankAccount(db_, cheque) || resolveAccountId({});
-  db_.exec('BEGIN IMMEDIATE');
-  try {
+  atomic(db_, withinTransaction, () => {
     const posted = postChequeJournal(db_, {
       chequeId: cheque.id, stage: 'clear', direction: cheque.direction, amount: cheque.amount,
       occurredAt: settledAt, cashAccountId,
@@ -433,8 +462,7 @@ export function clearCheque(id, { accountId, account = '', occurredAt = '' } = {
     db_.prepare("UPDATE cheques SET status='cleared',settled_entry_id=?,settled_at=?,bank_account_id=? WHERE id=? AND status IN ('open','deposited')")
       .run(posted.id, settledAt, cashAccountId, cheque.id);
     logChequeEvent(db_, cheque.id, { at: settledAt, status: 'cleared', entryId: posted.id, note: `${cheque.direction === 'payable' ? 'پاس' : 'وصول'} به ${accountName(db_, cashAccountId)}` });
-    db_.exec('COMMIT');
-  } catch (error) { db_.exec('ROLLBACK'); throw error; }
+  });
   audit('clear', 'cheque', cheque.id, { amount: cheque.amount, accountId: cashAccountId });
   return hydrate(db_.prepare(`SELECT ${COLUMNS} FROM cheques WHERE id=?`).get(cheque.id));
 }
@@ -468,19 +496,17 @@ export function chequeBankAccount(db_, cheque) {
  * سپردن چک دریافتی به بانک برای وصول. پولی هنوز نیامده و چک همچنان «اسناد دریافتنی»
  * است؛ پس سندی نمی‌خورد. فقط بانک به یاد می‌ماند تا وصول بعدی همان‌جا بنشیند.
  */
-export function depositCheque(id, { accountId, account = '', occurredAt = '' } = {}) {
+export function depositCheque(id, { accountId, account = '', occurredAt = '' } = {}, { withinTransaction = false } = {}) {
   const db_ = database();
   assertReceivable(db_, id, 'فقط چک دریافتی به بانک سپرده می‌شود.');
   const cheque = openCheque(db_, id, ['open']);
   if (!accountId && !account) throw invalidInput('بانکی که چک به آن سپرده شد را انتخاب کن.');
   const bankAccountId = resolveAccountId({ account, accountId });
   const at = occurredAt || new Date().toISOString();
-  db_.exec('BEGIN IMMEDIATE');
-  try {
+  atomic(db_, withinTransaction, () => {
     db_.prepare("UPDATE cheques SET status='deposited',bank_account_id=? WHERE id=? AND status='open'").run(bankAccountId, cheque.id);
     logChequeEvent(db_, cheque.id, { at, status: 'deposited', note: `سپرده به ${accountName(db_, bankAccountId)} برای وصول` });
-    db_.exec('COMMIT');
-  } catch (error) { db_.exec('ROLLBACK'); throw error; }
+  });
   audit('deposit', 'cheque', cheque.id, { accountId: bankAccountId });
   return hydrate(db_.prepare(`SELECT ${COLUMNS} FROM cheques WHERE id=?`).get(cheque.id));
 }
@@ -518,7 +544,7 @@ function endorseeAccount(db_, contactId, name) {
  * واگذاری چک دریافتی به تأمین‌کننده (پشت‌نویسی). پولی از حساب شرکت بیرون نمی‌رود؛
  * بدهی ما به گیرنده به اندازهٔ چک کم می‌شود و اسناد دریافتنی بسته می‌شود.
  */
-export function transferCheque(id, { contactId = '', counterpartyName = '', occurredAt = '' } = {}) {
+export function transferCheque(id, { contactId = '', counterpartyName = '', occurredAt = '' } = {}, { withinTransaction = false } = {}) {
   const db_ = database();
   assertReceivable(db_, id, 'فقط چک دریافتی به دیگری واگذار می‌شود؛ چک پرداختی را خودمان کشیده‌ایم.');
   const cheque = openCheque(db_, id, ['open']);
@@ -526,8 +552,7 @@ export function transferCheque(id, { contactId = '', counterpartyName = '', occu
   if (!name) throw invalidInput('چک به چه کسی واگذار شد؟ گیرنده را انتخاب کن.');
   const resolvedContact = contactId || contactIdForName(name);
   const at = occurredAt || new Date().toISOString();
-  db_.exec('BEGIN IMMEDIATE');
-  try {
+  atomic(db_, withinTransaction, () => {
     const endorsee = endorseeAccount(db_, resolvedContact, name);
     const posted = postChequeJournal(db_, {
       chequeId: cheque.id, stage: 'transfer', direction: 'receivable', amount: cheque.amount, occurredAt: at,
@@ -538,8 +563,7 @@ export function transferCheque(id, { contactId = '', counterpartyName = '', occu
     db_.prepare("UPDATE cheques SET status='transferred',transferred_to=?,settled_entry_id=?,settled_at=? WHERE id=? AND status='open'")
       .run(name, posted.id, at, cheque.id);
     logChequeEvent(db_, cheque.id, { at, status: 'transferred', entryId: posted.id, note: `واگذار به ${name}` });
-    db_.exec('COMMIT');
-  } catch (error) { db_.exec('ROLLBACK'); throw error; }
+  });
   audit('transfer', 'cheque', cheque.id, { amount: cheque.amount, to: name });
   return hydrate(db_.prepare(`SELECT ${COLUMNS} FROM cheques WHERE id=?`).get(cheque.id));
 }
@@ -633,12 +657,11 @@ function dayKey(date) {
  * دریافتنی به حساب دریافتنیِ همان شخص برمی‌گردد و او دوباره بدهکار می‌شود.
  * پاک‌کردن چک به‌جای این کار، طلب را از دفتر حذف می‌کرد.
  */
-export function bounceCheque(id, { occurredAt = '' } = {}) {
+export function bounceCheque(id, { occurredAt = '' } = {}, { withinTransaction = false } = {}) {
   const db_ = database();
   const cheque = openCheque(db_, id);
   const bouncedAt = occurredAt || new Date().toISOString();
-  db_.exec('BEGIN IMMEDIATE');
-  try {
+  atomic(db_, withinTransaction, () => {
     const posted = postChequeJournal(db_, {
       chequeId: cheque.id, stage: 'bounce', direction: cheque.direction, amount: cheque.amount,
       occurredAt: bouncedAt,
@@ -649,8 +672,7 @@ export function bounceCheque(id, { occurredAt = '' } = {}) {
     db_.prepare("UPDATE cheques SET status='bounced',settled_entry_id=?,settled_at=? WHERE id=? AND status IN ('open','deposited')")
       .run(posted.id, bouncedAt, cheque.id);
     logChequeEvent(db_, cheque.id, { at: bouncedAt, status: 'bounced', entryId: posted.id, note: 'برگشت چک' });
-    db_.exec('COMMIT');
-  } catch (error) { db_.exec('ROLLBACK'); throw error; }
+  });
   audit('bounce', 'cheque', cheque.id, { amount: cheque.amount });
   return hydrate(db_.prepare(`SELECT ${COLUMNS} FROM cheques WHERE id=?`).get(cheque.id));
 }

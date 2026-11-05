@@ -64,7 +64,8 @@ const EXPECTED = {
   // ---- چک
   T023: { allow: [ask('chequeAgainst')], amountAsked: true },
   T041: { allow: [ask('chequeAgainst')] },
-  T042: { allow: [ask('bounce')] },
+  // از ۱۴ آبان ۱۴۰۵ برگشت با کارتِ چکِ دفتر است: همان چکِ باز را پیدا و برگشتی ثبت می‌کند.
+  T042: { allow: [ask('bounce', 'cheque-target')] },
   T050: { allow: [ACCOUNTANT], noCashRow: true },
   T099: { allow: [ask('chequeAgainst')] },
   // ---- ارزش افزوده

@@ -13,6 +13,7 @@ import CounterpartyMatchSheet from './features/counterparty/CounterpartyMatchShe
 import { ProblemReportButton } from './features/support/ProblemReportButton.jsx';
 import { EMPTY_SUMMARY } from './components/common.jsx';
 import { IntentSheet, SettleSheet } from './features/capture/IntentSheets.jsx';
+import { ChequeActionSheet } from './features/capture/ChequeActionSheet.jsx';
 import { inUnderstandingScope } from '../shared/understandingScope.js';
 import { LoginPage, Onboarding } from './features/auth/AuthScreens.jsx';
 import { api, queueTransactions, setDuplicateConfirmer, setOverdraftApprover } from './lib/api.js';
@@ -22,6 +23,7 @@ import { mascotAlert, mascotMood } from './lib/mascotMood.js';
 import { detectVoiceIntent } from '../shared/voiceIntent.js';
 import { countOfflineAudio, releaseOfflineAudio, removeOfflineAudio } from './lib/offlineAudio.js';
 import { detectSettleIntent } from '../shared/settleSpeech.js';
+import { chequeActionDraft } from '../shared/chequeActionDraft.js';
 import { detectPartnerPaidDebt } from '../shared/partnerPaidSpeech.js';
 import { COMPOSITE_AMOUNT_MESSAGE, hasCompositeAmounts, inferLearningKeyword, parseFinancialText } from '../shared/parser.js';
 import { isCorrectionCommand, previewCorrection } from '../shared/correction.js';
@@ -135,6 +137,7 @@ export default function App() {
   const [manualText, setManualText] = useState('');
   const [parseResult, setParseResult] = useState(null);
   const [failure, setFailure] = useState(null);
+  const [chequeDraft, setChequeDraft] = useState(null);
   const [pendingAudioCount, setPendingAudioCount] = useState(0);
   const [closeDayOpen, setCloseDayOpen] = useState(false);
   const [undoSave, setUndoSave] = useState(null);
@@ -356,6 +359,10 @@ export default function App() {
     // طلب موجود.
     const transfer = detectCaptureTransfer(transcript, { accounts: data.accounts || [] });
     if (transfer) { setIntentDraft(draftInLedgerUnit(transfer)); return true; }
+    // وصول، پاس، سپردن، برگشت و واگذاریِ چکی که در دفتر چک‌ها هست — پیش از کارت تسویه، که
+    // دفتر چک‌ها را نمی‌دید و برگشت را به حسابدار می‌داد (آزمون زندهٔ ۱۰۰، ۱۴ آبان ۱۴۰۵).
+    const chequeAction = chequeActionDraft(transcript);
+    if (chequeAction) { setChequeDraft(draftInLedgerUnit(chequeAction)); return true; }
     const settle = detectSettleIntent(transcript);
     if (settle) { setSettleDraft(draftInLedgerUnit(settle)); return true; }
     const found = detectVoiceIntent(transcript);
@@ -680,6 +687,8 @@ export default function App() {
       {intentDraft && <IntentSheet draft={intentDraft} setDraft={setIntentDraft} accounts={data.accounts || []} close={() => setIntentDraft(null)} confirm={saveIntentDraft} />}
       {understandingDraft && <Suspense fallback={null}><UnderstandingSheet draft={understandingDraft} setDraft={setUnderstandingDraft} close={() => setUnderstandingDraft(null)} notify={notify}
         onPosted={() => { notify('پرونده ثبت شد؛ فقط اجزای انجام‌شده سند خوردند.'); void load(); }} /></Suspense>}
+      {chequeDraft && <ChequeActionSheet draft={chequeDraft} accounts={data.accounts || []} close={() => setChequeDraft(null)} notify={notify} onDone={load}
+        queueReview={async (draft) => { await queueSettlementReview(draft); setChequeDraft(null); }} />}
       {settleDraft && <SettleSheet draft={settleDraft} obligations={data.obligations || []} contacts={data.contacts || []} close={() => setSettleDraft(null)} confirm={applySettlement} queueReview={queueSettlementReview} />}
       {selectedDecision && <DecisionDetailsSheet access={access} navigate={navigate} item={selectedDecision} close={() => setSelectedDecision(null)} />}
       {closeDayOpen && <CloseDaySheet data={data} close={() => setCloseDayOpen(false)} onComplete={async () => { setCloseDayOpen(false); await load(); notify('امروز بسته شد و نتیجه در سابقهٔ صندوق ماند.'); }} />}

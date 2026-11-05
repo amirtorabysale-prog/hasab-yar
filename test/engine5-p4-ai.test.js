@@ -720,7 +720,10 @@ test('چکِ پیش‌پرداخت یا پیش‌دریافت که به حساب
   ]) {
     await inFreshWorkspace(async () => {
       const { item } = await understandCase(text, said, { commit: false });
-      assert.equal(item.status, 'needs-accountant', `${text}: ${JSON.stringify(item.plan?.questions)}`);
+      // از ۱۴ آبان ۱۴۰۵ چک با دفتر چک‌ها ثبت می‌شود و اول «بابت چه؟» پرسیده می‌شود (خانوادهٔ
+      // چک، `test/cheque-understanding-family.test.js`). ثبت‌کننده‌ای که «نمی‌دانم — به حسابدار
+      // بسپار» را بزند، همان واقعیت‌ها را روی ردیف صف می‌بیند.
+      assert.deepEqual(item.plan?.questions.map((question) => question.id), ['cheque.against'], `${text}: ${JSON.stringify(item.plan?.questions)}`);
       database.sendUnderstandingToAccountant(item.id);
       const row = database.activeWorkspaceDatabase().prepare('SELECT payload FROM financial_events WHERE source_event_id=?').get(`understanding:${item.id}`);
       const payload = JSON.parse(row.payload);

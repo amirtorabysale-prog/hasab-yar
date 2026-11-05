@@ -1,4 +1,5 @@
 import { extractAmounts, hasCompositeAmounts, parseFinancialText } from '../../shared/parser.js';
+import { chequeActionDraft } from '../../shared/chequeActionDraft.js';
 import { detectVoiceIntent, intentToFinancialEvent } from '../../shared/voiceIntent.js';
 import { detectSettleIntent } from '../../shared/settleSpeech.js';
 import { asFundedSpend, detectPartnerFundedSpend, detectPartnerPaidDebt } from '../../shared/partnerPaidSpeech.js';
@@ -42,6 +43,11 @@ export function runVoice(text, {
   const partnerPaid = detectPartnerPaidDebt(text, { now });
   if (partnerPaid) {
     return { path: 'partner-settle', items: [{ outcome: 'ask', fact: 'settlement-target', amount: partnerPaid.amount, noCashRow: true, paidBy: partnerPaid.paidBy, contactName: partnerPaid.contactName }] };
+  }
+  // وصول، پاس، سپردن، برگشت و واگذاریِ چکی که در دفتر هست: کارت چکِ دفتر (همان `routeIntent`).
+  const chequeAction = chequeActionDraft(text, { now });
+  if (chequeAction) {
+    return { path: 'cheque-action', items: [{ outcome: 'ask', fact: 'cheque-target', action: chequeAction.action, amount: chequeAction.amount, direction: chequeAction.direction, contactName: chequeAction.name }] };
   }
   const settle = detectSettleIntent(text, { now });
   if (settle) {

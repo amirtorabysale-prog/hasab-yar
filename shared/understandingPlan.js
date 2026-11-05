@@ -33,6 +33,8 @@ import { mentionsPropertyDeposit, paymentPurposeFromSpeech, receiptPurposeFromSp
 import { evidenceKey } from './eventUnderstanding.js';
 import { unitLabel } from './amountUnit.js';
 import { statedVatTotal, unpaidVatTotal } from './unpaidVatTotal.js';
+import { readChequeAction } from './chequeSpeech.js';
+import { planCheque } from './chequePlan.js';
 
 const SUBJECT_USE_TO_INTENT = Object.freeze({
   resale: 'resale', production: 'production', 'long-term': 'long-term-use', internal: 'current-consumption',
@@ -561,13 +563,17 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
     });
   }
 
+  const spokenForCheque = normalizePersian(transcript || '');
+  // چک با دفتر چک‌ها ثبت می‌شود (`planCheque`): چک تازه، وصول، سپردن، برگشت، واگذاری.
+  // پیش از ۱۴ آبان ۱۴۰۵ همه به حسابدار می‌رفتند (آزمون زندهٔ ۱۰۰، A022 تا A031).
+  const chequeRead = CHEQUE_CUE.test(spokenForCheque) ? readChequeAction(spokenForCheque) : null;
   const kindReason = ACCOUNTANT_KINDS[facts.event.kind];
-  if (kindReason) toAccountant(kindReason);
+  if (kindReason && !(chequeRead && facts.event.kind === 'cheque')) toAccountant(kindReason);
   // هر نوعی که مدل گفته باشد: چکِ وصول‌نشده پول نیست، واریزِ بی‌نام درآمد نیست، و
   // اظهارنامه و تهاتر مالیات قضاوت است. آزمون زنده: «چک ۲۵ میلیونی از آقای نادری
   // گرفتیم» پرسید «پول به کدام حساب آمد؟» و با جوابش دریافت وجه ثبت می‌شد.
   const said = normalizePersian(transcript || '');
-  if (CHEQUE_CUE.test(said) && !CHEQUE_CLEARED.test(said)) toAccountant(ACCOUNTANT_KINDS.cheque);
+  if (CHEQUE_CUE.test(said) && !CHEQUE_CLEARED.test(said) && !chequeRead) toAccountant(ACCOUNTANT_KINDS.cheque);
   if (UNIDENTIFIED_DEPOSIT.test(said)) toAccountant('واریزِ بی‌نام یا مشکوک درآمد نیست؛ تا شناختنِ واریزکننده، ثبتش با حسابدار است.');
   if (TAX_RETURN.test(said)) toAccountant('اظهارنامه و تهاتر مالیات با حسابدار است.');
   // آزمون زنده با پاسخِ سادهٔ «کدام حساب»: «بعداً می‌گم چی بود» هزینهٔ بی‌بابت شد،
@@ -609,6 +615,17 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
   // مبلغِ پس‌گرفته‌شده کنار می‌رود و یادداشت می‌شود؛ اصلاح سند قبلی (نوع رویداد
   // `correction`) همچنان با حسابدار است.
   const retracted = new Set((facts.conditions || []).filter((condition) => condition.kind === 'correction').flatMap((condition) => condition.affects));
+
+  if (chequeRead) {
+    const cheque = planCheque(facts, { transcript, answers, resolution, now, question, toAccountant, bankName });
+    if (cheque) {
+      components.push(...cheque.components);
+      if (accountantReasons.length) reasons.push(...accountantReasons);
+      const open = questions.filter((item) => !answers[item.id]);
+      const route = accountantReasons.length ? 'accountant' : open.length ? 'needs-answers' : components.length ? 'ready' : 'no-entry';
+      return { route, components: accountantReasons.length ? [] : components, notes, questions: accountantReasons.length ? [] : open, reasons, facts };
+    }
+  }
 
   const occurredAt = dateFor(facts, ['payment', 'occurrence']);
   const coverageStart = dateFor(facts, ['coverage-start']);

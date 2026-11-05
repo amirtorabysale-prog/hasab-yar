@@ -20,6 +20,11 @@ import { classifyCategory } from '../../shared/categoryRules.js';
 import { EVENT_KINDS, normalizeFinancialEvent } from '../../shared/financialEvent.js';
 import { ROUTES } from '../../shared/confidenceEngine.js';
 import { recordAiLessons } from './aiLessons.js';
+import { bounceCheque, chequeBankAccount, clearCheque, depositCheque, openChequeCandidates, recordCheque, transferCheque } from './cheques.js';
+import { listAccounts } from './accounts.js';
+import { pickBankAccount } from '../../shared/banks.js';
+import { todayPersian } from '../../shared/persianDate.js';
+import { unitLabel } from '../../shared/amountUnit.js';
 
 /**
  * پروندهٔ «فهم رویداد» — هر گفته یک پرونده، هر استخراج یا پاسخ یک نسخه.
@@ -137,6 +142,69 @@ function applyEngineAnswers(component, answers, today, { strict = new Set(), rej
 
 const ENGINE_PICKER = { 'free-input': 'text', options: 'options' };
 
+const CHEQUE_ACTION_STATUSES = Object.freeze({ clear: ['open', 'deposited'], bounce: ['open', 'deposited'], deposit: ['open'], endorse: ['open'] });
+const chequeMoney = (value) => Number(value || 0).toLocaleString('fa-IR');
+const chequeDate = (iso) => {
+  if (!iso) return 'بی‌سررسید';
+  const { year, month, day } = todayPersian(new Date(iso));
+  return `${year}/${month}/${day}`.replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[digit]);
+};
+
+/**
+ * جزءِ چکِ پرونده با دفتر چک‌ها (`shared/chequePlan.js` کار و مبلغ و نام را خوانده است).
+ *
+ * وصول، سپردن، برگشت و واگذاری روی یک چکِ بازِ همین دفتر انجام می‌شوند: «چک ۱۶۰ میلیونی
+ * تابان بافت وصول شد» در دفتر اتیه سه چکِ ۱۶۰ میلیونیِ تابان بافت با سه سررسید دارد —
+ * انتخاب با ثبت‌کننده است، هرگز حدس. چکی که در دفتر نیست به حسابدار می‌رود، با نامِ آنچه
+ * از همان طرف هست؛ سندِ وصولِ چکی که ثبت نشده، اسناد دریافتنی را منفی می‌کرد.
+ */
+function planChequeComponent(component, plan, answers) {
+  if (component.action === 'record') return;
+  const { exact, sameParty } = openChequeCandidates({ direction: component.direction, amount: component.amount, name: component.searchName, statuses: CHEQUE_ACTION_STATUSES[component.action] || ['open'] });
+  const describe = (cheque) => `${cheque.direction === 'receivable' ? 'دریافتی از' : 'پرداختی به'} ${cheque.counterpartyName} — ${chequeMoney(cheque.amount)} ${unitLabel()} — سررسید ${chequeDate(cheque.dueAt)}${cheque.status === 'deposited' ? ' — نزد بانک' : ''}`;
+  const chosen = answers['cheque.target']?.valueId;
+  if (chosen === 'none' || !exact.length) {
+    plan.route = 'accountant';
+    const what = `چکِ باز${component.amount ? ` ${chequeMoney(component.amount)} ${unitLabel()}ی` : ''}${component.searchName ? ` «${component.searchName}»` : ''}`;
+    plan.reasons.push(chosen === 'none'
+      ? `${what} هیچ‌کدام از چک‌های بازِ دفتر نیست؛ ثبتش با حسابدار است.`
+      : `${what} در دفتر چک‌ها پیدا نشد${sameParty.length ? ` (چک‌های بازِ همین طرف: ${sameParty.slice(0, 4).map(describe).join('؛ ')})` : ''}؛ چکی که در دفتر نیست وصول، برگشت یا واگذار نمی‌شود و ثبتش با حسابدار است.`);
+    return;
+  }
+  const picked = exact.find((cheque) => cheque.id === chosen);
+  if (!picked) {
+    plan.questions.push({
+      id: 'cheque.target', kind: 'information', picker: 'document',
+      text: exact.length === 1 ? 'همین چکِ دفتر است؟' : `${chequeMoney(exact.length)} چکِ باز با این مشخصات در دفتر هست؛ کدام؟`,
+      options: [...exact.map((cheque) => ({ value: cheque.id, label: describe(cheque) })), { value: 'none', label: 'هیچ‌کدام' }],
+    });
+    return;
+  }
+  Object.assign(component, { chequeId: picked.id, direction: picked.direction, amount: picked.amount });
+  component.label = `${component.action === 'clear' ? (picked.direction === 'payable' ? 'پاس' : 'وصول') : component.action === 'bounce' ? 'برگشت' : component.action === 'deposit' ? 'سپردن به بانک' : 'واگذاری'} چک ${describe(picked)}${component.endorsee ? ` به ${component.endorsee.name}` : ''}`;
+  if (['clear', 'deposit'].includes(component.action)) {
+    const accounts = listAccounts().filter((account) => account.active !== false && account.kind === 'bank');
+    const named = component.bankId ? pickBankAccount(accounts, component.bankId) : null;
+    const accountId = answers['cheque.account']?.valueId || named?.id || (component.action === 'clear' ? chequeBankAccount(db, picked) : null);
+    if (!accountId) {
+      plan.questions.push({ id: 'cheque.account', kind: 'information', picker: 'account', options: [],
+        text: component.action === 'deposit' ? 'چک به کدام حساب بانکی سپرده شد؟' : picked.direction === 'payable' ? 'چک از کدام حساب پاس شد؟' : 'چک به کدام حساب وصول شد؟' });
+      return;
+    }
+    component.accountId = accountId;
+  }
+  const amount = picked.amount;
+  const lines = {
+    'clear:receivable': [{ role: 'cash', key: component.accountId, debit: amount, credit: 0 }, { role: 'notes-receivable', debit: 0, credit: amount }],
+    'clear:payable': [{ role: 'notes-payable', debit: amount, credit: 0 }, { role: 'cash', key: component.accountId, debit: 0, credit: amount }],
+    'bounce:receivable': [{ role: 'receivable', key: picked.counterpartyName, debit: amount, credit: 0 }, { role: 'notes-receivable', debit: 0, credit: amount }],
+    'bounce:payable': [{ role: 'notes-payable', debit: amount, credit: 0 }, { role: 'payable', key: picked.counterpartyName, debit: 0, credit: amount }],
+    'endorse:receivable': [{ role: 'payable', key: component.endorsee?.name || null, debit: amount, credit: 0 }, { role: 'notes-receivable', debit: 0, credit: amount }],
+    'deposit:receivable': [],
+  }[`${component.action}:${picked.direction}`] || [];
+  component.preview = { route: 'confirm', decisionStatus: 'decided', treatment: 'cheque', lines };
+}
+
 /**
  * نقشهٔ کامل پرونده، همیشه از نو.
  *
@@ -187,6 +255,7 @@ function planCase(understanding, answers, row, now = new Date(), { strict = new 
           : [{ role: 'payable', debit: component.amount, credit: 0 }, { role: 'partner-payable', debit: 0, credit: component.amount }] };
       continue;
     }
+    if (component.kind === 'cheque') { planChequeComponent(component, plan, answers); continue; }
     // انتقال بین حساب‌های خودِ شرکت: نه درآمد، نه هزینه؛ سندش همان سند کارت انتقال است.
     if (component.kind === 'transfer') {
       component.preview = { route: ROUTES.CONFIRM, eventKind: 'transfer', decisionStatus: 'decided', treatment: 'account-transfer',
@@ -487,6 +556,27 @@ export function commitUnderstandingCase(id, { now } = {}) {
           amount: component.amount, occurredAt: component.occurredAt || new Date().toISOString(), memo: row.transcript.slice(0, 200),
         }, { createdBy: currentWorkspace()?.userId || null, timeZone: currentTimeZone() });
         results.push({ component: component.id, kind: 'transfer', journalEntryId: transfer?.id || null });
+        continue;
+      }
+      // چک از همان کارهای دفتر چک‌ها، در همین تراکنش: چک تازه، وصول، سپردن، برگشت، واگذاری.
+      if (component.kind === 'cheque') {
+        const within = { withinTransaction: true };
+        const at = component.occurredAt || new Date().toISOString();
+        const contactAnswer = Object.entries(answers).find(([key, answer]) => key.startsWith('counterparties.') && answer.valueId === 'new');
+        const cheque = component.action === 'record'
+          ? recordCheque({
+            direction: component.direction, amount: component.amount, contactId: component.contactId || '', counterpartyName: component.counterpartyName,
+            counterpartyResolution: contactAnswer ? 'separate' : '', against: component.against, occurredAt: at, dueAt: component.dueAt || null,
+            note: component.note || row.transcript, category: component.category || '', servicePeriodStart: component.servicePeriodStart || null,
+            servicePeriodEnd: component.servicePeriodEnd || null, source: row.source === 'voice' ? 'voice' : 'text',
+          }, within)
+          : component.action === 'clear' ? clearCheque(component.chequeId, { accountId: component.accountId, occurredAt: at }, within)
+            : component.action === 'deposit' ? depositCheque(component.chequeId, { accountId: component.accountId, occurredAt: at }, within)
+              : component.action === 'bounce' ? bounceCheque(component.chequeId, { occurredAt: at }, within)
+                : transferCheque(component.chequeId, { contactId: component.endorsee?.contactId || '', counterpartyName: component.endorsee?.name || '', occurredAt: at }, within);
+        results.push({ component: component.id, kind: 'cheque', action: component.action, chequeId: cheque?.queuedForAccountant ? null : cheque?.id || null,
+          eventId: cheque?.eventId || (cheque?.queuedForAccountant ? cheque.id : null), status: cheque?.queuedForAccountant ? 'queued' : cheque?.status || null,
+          ...(cheque?.queuedReason ? { reason: cheque.queuedReason } : {}), ...(cheque?.pendingQuestion ? { pendingQuestion: cheque.pendingQuestion } : {}) });
         continue;
       }
       if (component.kind === 'partner-settlement' && component.target.kind === 'ledger-balance') {
