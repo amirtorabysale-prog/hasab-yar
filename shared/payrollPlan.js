@@ -45,7 +45,8 @@ export function planPayroll(facts, { transcript = '', answers = {}, resolution =
   if (kind === 'whole') { toAccountant('حقوق خالص و ناخالص، بیمه و مالیات دارد؛ ثبتش با حسابدار است.'); return { components }; }
   if ((kind === 'insurance' || kind === 'tax') && !ledger[kind]) return null;
   const said = normalizePersian(transcript);
-  const amounts = facts.amounts.filter((item) => item.accepted !== false && item.status !== 'context' && !['tax', 'rate'].includes(item.role) && Number(item.value) > 0)
+  // در پرداختِ مالیات حقوق یا بیمه، خودِ پرداخت «مالیات» است: مدل نقشِ مبلغ را tax نوشت و کنار رفت (A036).
+  const amounts = facts.amounts.filter((item) => item.accepted !== false && item.status !== 'context' && !(kind === 'salary' && item.role === 'tax') && item.role !== 'rate' && Number(item.value) > 0)
     .sort((a, b) => said.indexOf(normalizePersian(a.evidence || '')) - said.indexOf(normalizePersian(b.evidence || '')));
   if (!amounts.length || amounts.some((item) => item.status === 'future')) return null;
   const movements = facts.movements || [];
@@ -84,8 +85,14 @@ export function planPayroll(facts, { transcript = '', answers = {}, resolution =
     const picked = answers[`counterparties.${person.id}`]?.valueId;
     const contactId = picked && picked !== 'new' ? picked : resolved?.status === 'exact' ? resolved.contactId : null;
     if (picked === 'new') return null;
-    if (contactId) { if (!ledger.contacts?.[contactId]) return null; plans.push({ person, contactId }); continue; }
-    const candidates = (resolved?.candidates || []).filter((item) => ledger.contacts?.[item.id]);
+    // هم‌نامِ دقیقی که حسابِ حقوق ندارد، در حالی که مخاطبِ دیگری با همان نام («… (پرسنل کارمند اداری)») دارد:
+    // «عیدی …» به هم‌نامِ بی‌حساب رسید و هزینه شد (آزمون ۱۰۰، A034). حدس نمی‌زنیم؛ پرسیده می‌شود.
+    const sameNamePayroll = (ledger.byName?.[person.id] || []).filter((item) => item.id !== contactId);
+    if (contactId && ledger.contacts?.[contactId]) { plans.push({ person, contactId }); continue; }
+    if (contactId && !picked && sameNamePayroll.length) { plans.push({ person, candidates: sameNamePayroll }); continue; }
+    if (contactId) return null;
+    const candidates = [...(resolved?.candidates || []).filter((item) => ledger.contacts?.[item.id]), ...sameNamePayroll]
+      .filter((item, index, list) => list.findIndex((other) => other.id === item.id) === index);
     if (!candidates.length) return null;
     plans.push({ person, candidates });
   }

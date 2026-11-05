@@ -65,18 +65,32 @@ export function payrollPaymentTarget(kind, { contactId = null, personName = '' }
  * کدام بدهیِ حقوق در این دفتر هست — پیش از ساختنِ نقشه، تا مسیرِ حقوق فقط جایی جایگزین شود
  * که دفتر خودش لیست حقوق دارد. دفترِ بی‌لیست حقوق همان مسیرِ پیشین را می‌رود (هزینه یا حسابدار).
  */
-export function payrollLedgerFacts(contactIds = []) {
+export function payrollLedgerFacts(contactIds = [], people = []) {
   const credited = payrollCreditedAccounts();
   if (!credited.length) return null;
   const named = (pattern, extra = () => true) => credited.some((account) => { const name = normalizePersian(account.name); return !/مغایرت/.test(name) && pattern.test(name) && extra(name); });
   const ids = new Set(credited.map((account) => account.id));
   const contacts = {};
+  const hasPayroll = (contactId) => contactLedgerAccounts(contactId).some((account) => ids.has(account.id));
   for (const contactId of new Set(contactIds.filter(Boolean))) {
-    if (contactLedgerAccounts(contactId).some((account) => ids.has(account.id))) contacts[contactId] = true;
+    if (hasPayroll(contactId)) contacts[contactId] = true;
+  }
+  // مخاطبانِ حقوق‌دارِ هم‌نام برای هر نامِ جمله، واژه‌به‌واژه: «زهره کاوه» در «زهره کاوه (پرسنل کارمند اداری)».
+  const byName = {};
+  if (people.length) {
+    const all = db.prepare('SELECT id,name FROM contacts').all();
+    for (const person of people) {
+      const words = canonicalCounterpartyName(person.name).split(/\s+/).filter((word) => word.length > 1);
+      if (!words.length) continue;
+      const matches = all.filter((contact) => { const have = canonicalCounterpartyName(contact.name).split(/\s+/); return words.every((word) => have.includes(word)); })
+        .filter((contact) => hasPayroll(contact.id));
+      for (const contact of matches) contacts[contact.id] = true;
+      if (matches.length) byName[person.id] = matches.map(({ id, name }) => ({ id, name }));
+    }
   }
   return {
     insurance: named(/ت[اأ]مین\s*اجتماعی|بیمه/),
     tax: named(/مالیات/, (name) => /حقوق|دستمزد|تکلیفی/.test(name)),
-    contacts,
+    contacts, byName,
   };
 }

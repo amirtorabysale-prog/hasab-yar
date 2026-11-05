@@ -241,7 +241,7 @@ function planCase(understanding, answers, row, now = new Date(), { strict = new 
   }));
   // بدهی‌های حقوقِ همین دفتر (پرسنل، بیمه، مالیات حقوق): مسیرِ پرداختِ حقوق فقط روی همین‌ها (`planPayroll`).
   const allCandidates = Object.values(resolution.counterparties).flatMap((item) => [item.contactId, ...(item.candidates || []).map((candidate) => candidate.id)]);
-  resolution.payroll = readPayrollPayment(row.transcript) ? payrollLedgerFacts([...contactIds, ...allCandidates]) : null;
+  resolution.payroll = readPayrollPayment(row.transcript) ? payrollLedgerFacts([...contactIds, ...allCandidates], (understanding?.counterparties || []).filter((item) => item.role !== 'bank')) : null;
   // وام‌های بازِ دفتر برای «قسطِ کدام وام؟» (`planLoanInstallment`).
   resolution.loans = understanding?.event?.kind === 'loan-repayment' ? openLoanAccounts() : null;
   const plan = buildUnderstandingPlan(understanding, { resolution, answers, transcript: row.transcript, source: row.source, now });

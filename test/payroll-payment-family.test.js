@@ -144,3 +144,35 @@ test('منفی: دفتری که هیچ لیست حقوقی ندارد — هما
     assert.ok(!item.plan.components.some((component) => component.kind === 'payroll-payment'), text);
   }
 }, { payroll: false }));
+
+test('A036: مدل مبلغِ «مالیات حقوق» را نقشِ tax داد — همان پرداختِ بدهیِ مالیات حقوق است، نه کنار گذاشتن', () => inWorkspace(async ({ accounts, db }) => {
+  const text = 'مالیات حقوق آذر ۵ میلیون از ملت پرداخت شد';
+  const said = model('expense', [['a1', 5_000_000, '۵ میلیون']], []);
+  said.amounts[0].role = 'tax';
+  const item = await understand(text, said);
+  assert.equal(item.status, 'ready', `${JSON.stringify(item.plan.questions)} ${item.plan.reasons}`);
+  database.commitUnderstandingCase(item.id, { now: new Date(NOW) });
+  assert.equal(balance(db, accounts.tax), 0);
+}));
+
+test('A034: هم‌نامِ دقیقِ بی‌حسابِ حقوق، در حالی که همان نام با حسابِ حقوق هست — پرسیده می‌شود و به حسابِ پرسنل می‌نشیند', () => inWorkspace(async ({ db }) => {
+  // مخاطبِ تکراری (مثلاً ساختهٔ یک ثبتِ قبلی) کنارِ پرسنلی که لیست حقوق دارد.
+  db.prepare('INSERT INTO contacts (id,name) VALUES (?,?)').run('k-dup', 'سارا کاوه');
+  db.prepare('INSERT INTO contacts (id,name) VALUES (?,?)').run('k-staff', 'سارا کاوه (پرسنل کارمند اداری)');
+  const { ensureCounterpartyIdentitySchema: identity } = await import('../server/counterparties.js');
+  identity(db);
+  const staff = counterpartyLedgerAccount(db, 'k-staff', 'سارا کاوه (پرسنل کارمند اداری)', 'purchase');
+  const salary = db.prepare("SELECT id FROM ledger_accounts WHERE name='حقوق و دستمزد کارخانه'").get().id;
+  postJournalEntry(db, { sourceType: 'test-payroll', sourceId: 'staff', occurredAt: '2026-10-20T09:00:00.000Z', memo: 'لیست حقوق', lines: [
+    { accountId: salary, debit: 30_000_000 }, { accountId: staff, credit: 30_000_000 },
+  ] });
+  const text = 'عیدی سارا کاوه ۱۴ میلیون و ۵۰۰ از ملت';
+  const said = model('expense', [['a1', 14_500_000, '۱۴ میلیون و ۵۰۰']], ['سارا کاوه']);
+  const asked = await understand(text, said);
+  const question = asked.plan.questions.find((item) => item.id === 'counterparties.c1');
+  assert.deepEqual(question?.options.map((option) => option.value), ['k-staff', 'new'], JSON.stringify(asked.plan));
+  const item = await understand(text, said, [{ 'counterparties.c1': { valueId: 'k-staff' } }]);
+  assert.equal(item.status, 'ready', `${JSON.stringify(item.plan.questions)} ${item.plan.reasons}`);
+  database.commitUnderstandingCase(item.id, { now: new Date(NOW) });
+  assert.equal(balance(db, staff), -30_000_000 + 14_500_000);
+}));
