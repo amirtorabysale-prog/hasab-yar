@@ -641,7 +641,14 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
         : planLoanInstallment(facts, { transcript, answers, resolution, now, question });
     if (cheque?.accountant) toAccountant(cheque.accountant);
     // «بقیه چک داد»: مسیرِ اصلی ادامه می‌یابد و چکِ مانده پس از آن کنار طلب یا بدهی‌اش می‌نشیند.
-    if (cheque?.remainder) remainderCheque = cheque.remainder;
+    // مبلغی که شاهدش خودِ چک است («بقیه چک» = ۱٫۵ میلیارد) پول نیست: اعتبارسنج آن را «پرداخت‌شده» با
+    // جابه‌جاییِ بانک کرد و ۱٫۵ میلیارد هم نقد شد، هم بدهی، هم چک (A079). مانده یک بار، از کل منهای نقد.
+    if (cheque?.remainder) {
+      remainderCheque = cheque.remainder;
+      for (const amount of facts.amounts) {
+        if (amount.role !== 'total' && /(?<![آ-ی])چک/.test(normalizePersian(amount.evidence || ''))) Object.assign(amount, { status: 'context' });
+      }
+    }
     else if (cheque) {
       components.push(...cheque.components);
       if (accountantReasons.length) reasons.push(...accountantReasons);

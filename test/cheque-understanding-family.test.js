@@ -272,3 +272,24 @@ test('A089: فروش با بخشی نقد و «بقیه چک داد» — نقد
   assert.equal(net(/فروش/), -300_000_000);
   assert.deepEqual(chequeRows().map((row) => [row.direction, row.amount, row.status]), [['receivable', 200_000_000, 'open']]);
 }));
+
+test('A079: وقتی مدل به «بقیه چک» عدد داده، همان مبلغ نقد نمی‌شود — نقد، یک بدهیِ مانده، یک چک', async () => {
+  const { validateUnderstanding } = await import('../shared/eventUnderstanding.js');
+  const { buildUnderstandingPlan } = await import('../shared/understandingPlan.js');
+  const am = (id, value, role, status, partOf, evidence) => ({ id, value, currency: 'toman', role, status, partOf, basis: 'explicit', computedFrom: none, evidence });
+  const text = 'مواد اولیه ۲ میلیارد تومن از نوین خریدیم، ۵۰۰ میلیون نقد از تجارت بقیه چک';
+  const { understanding } = validateUnderstanding({
+    event: { kind: 'purchase', description: '', status: 'mixed' },
+    amounts: [am('a1', 2_000_000_000, 'total', 'done', null, '۲ میلیارد تومن'), am('a2', 500_000_000, 'paid-now', 'done', 'a1', '۵۰۰ میلیون نقد'), am('a3', 1_500_000_000, 'future-payment', 'future', 'a1', 'بقیه چک')],
+    nonAmountNumbers: [], dates: [], counterparties: [{ id: 'c1', name: 'نوین', role: 'supplier', evidence: 'نوین' }],
+    movements: [
+      { id: 'm2', amountRef: 'a2', direction: 'out', from: { kind: 'us', name: null }, to: { kind: 'counterparty', name: 'نوین' }, evidence: '۵۰۰ میلیون نقد' },
+      { id: 'm3', amountRef: 'a3', direction: 'out', from: { kind: 'us', name: null }, to: { kind: 'counterparty', name: 'نوین' }, evidence: 'بقیه چک' },
+    ],
+    subject: { what: 'مواد اولیه', kind: 'goods', use: 'production', delivered: 'yes', usefulLifeMonths: null, evidence: 'مواد اولیه' }, conditions: [], ambiguities: [],
+  }, { text, now: new Date(NOW), ledgerBanks: ['tejarat'] });
+  const plan = buildUnderstandingPlan(understanding, { transcript: text, now: new Date(NOW),
+    resolution: { counterparties: { c1: { status: 'exact', contactId: 'k', name: 'نوین' } }, endpoints: { 'm2.from': { status: 'resolved', accountId: 'b' }, 'm3.from': { status: 'resolved', accountId: 'b' } }, documents: {} } });
+  assert.deepEqual(plan.components.map((item) => [item.kind, item.amount]), [['cash', 500_000_000], ['obligation', 1_500_000_000], ['cheque', 1_500_000_000]]);
+  assert.equal(plan.components[2].direction, 'payable');
+});
