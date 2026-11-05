@@ -54,6 +54,10 @@ const WITH_STATED_RATE = new RegExp(String.raw`(?:^|\s)با\s*(?:ی\s*)?(?:\d{1,
 // عددِ مالیات یا جمع پس از واژهٔ ارزش افزوده: «ارزش افزوده ۲۸ میلیون و ۷۰۰ جدا»، «با ارزش
 // افزوده ۱۲ و ۱۰۰»، «با ارزش افزوده میشه ۶۴۲ میلیون» (A013، A016، A021). مبلغ گفته‌شده پایه است.
 export const STATED_TAX_OR_GROSS = new RegExp(String.raw`${VAT_TERM}\s*(?:ش|اش|هم|رو|را)?\s*(?:(?:میشه|می\s*شه|میشود|می\s*شود|شد|جمعا|جمعاً|جمعش|کلا|کلاً)\s*)?(?=\d)`);
+// عددِ مالیات پیش از واژه، با ضمیرِ «ـش»: «۹۰ میلیون خریدیم ۹ میلیون مالیاتش» (A019)، «۹ میلیون
+// ارزش افزوده‌اش». ضمیر می‌گوید این مالیاتِ همان خرید است، نه پرداختی به سازمان.
+const TAX_BEFORE_SOURCE = String.raw`(\d[\d.,]*)\s*(?:(?:میلیون|میلیارد|هزار)\s*(?:و\s*\d[\d.,]*\s*)?)?(?:(?:تومن|تومان|ریال)\s*)?(?:مالیات\s*(?:بر\s*)?ارزش\s*افزوده|ارزش\s*افزوده|مالیات)[\s‌]*(?:ش|اش)(?![آ-ی])`;
+export const STATED_TAX_BEFORE = new RegExp(TAX_BEFORE_SOURCE);
 const INCLUSIVE = new RegExp(String.raw`(?:^|\s)(?:با\s*احتساب|احتساب|شامل|همراه\s*با|به\s*همراه|با)\s*(?:ی\s*)?${RATE}${VAT_TERM}`);
 // «مالیات ارزش افزوده نگرفته» هم یعنی مالیاتی در کار نیست: فروشنده نگرفته،
 // پس اعتباری هم برای ما نیست و کل مبلغ بهای خرید است.
@@ -105,7 +109,7 @@ export function readVatMention(input) {
   // ترتیب مهم است: «بدون احتساب مالیات» با «بدون مالیات» شروع می‌شود ولی
   // معنایش برعکس است — مالیات هست، فقط در مبلغ نیست.
   // «ارزش افزوده ۲۰ میلیون دادم» پرداخت به سازمان است؛ دو الگوی تازه فقط در داد و ستد.
-  if (vatMeant && (EXCLUSIVE.test(text) || EXCLUSIVE_AFTER.test(text) || (base.trade && (WITH_STATED_RATE.test(text) || STATED_TAX_OR_GROSS.test(text))))) return { ...base, form: VAT_FORMS.EXCLUSIVE, ratePercent: statedRate(text) };
+  if (vatMeant && (EXCLUSIVE.test(text) || EXCLUSIVE_AFTER.test(text) || (base.trade && (WITH_STATED_RATE.test(text) || STATED_TAX_OR_GROSS.test(text) || STATED_TAX_BEFORE.test(text))))) return { ...base, form: VAT_FORMS.EXCLUSIVE, ratePercent: statedRate(text) };
   if (EXEMPT.test(text)) return { ...base, form: VAT_FORMS.EXEMPT };
   if (vatMeant && INCLUSIVE.test(text)) return { ...base, form: VAT_FORMS.INCLUSIVE, ratePercent: statedRate(text) };
   if (base.explicitVat) return { ...base, form: VAT_FORMS.BARE, ratePercent: statedRate(text) };
@@ -127,6 +131,8 @@ const PRICE_QUALIFIERS = [
   new RegExp(EXCLUSIVE.source, 'g'),
   new RegExp(EXCLUSIVE_AFTER.source, 'g'),
   new RegExp(INCLUSIVE.source, 'g'),
+  // «۹ میلیون مالیاتش»: فقط واژهٔ مالیات کنار می‌رود؛ عدد برای خواندنِ مبلغ می‌ماند.
+  /(?<=(?:\d|میلیون|میلیارد|هزار|تومن|تومان|ریال)\s*)(?:مالیات\s*(?:بر\s*)?ارزش\s*افزوده|ارزش\s*افزوده|مالیات)[\s‌]*(?:ش|اش)(?![آ-ی])/g,
   /بدون\s*(?:مالیات|ارزش\s*افزوده)/g,
   /(?:مالیات\s*)?(?:ارزش\s*افزوده|مالیات)\s*(?:رو\s*|را\s*)?(?:نگرفته|نگرفت|نگرفتن|نداده|نداد)/g,
 ];
@@ -190,8 +196,17 @@ const VAT_WORD = new RegExp(VAT_TERM);
  */
 export function statedVatSplit(read, spans) {
   const said = String(read || '');
-  if (readVatMention(said).form !== VAT_FORMS.EXCLUSIVE || !STATED_TAX_OR_GROSS.test(said)) return null;
+  if (readVatMention(said).form !== VAT_FORMS.EXCLUSIVE) return null;
   const money = (spans || []).filter((span) => !span.bareScale && span.amount > 0);
+  // «۹۰ میلیون خریدیم ۹ میلیون مالیاتش»: مالیات همان عددِ پیش از واژه است و خالص عددِ پیش از آن.
+  const taxBefore = STATED_TAX_BEFORE.exec(said);
+  if (taxBefore && !STATED_TAX_OR_GROSS.test(said)) {
+    const taxSpan = money.find((span) => span.start === taxBefore.index);
+    const net = taxSpan ? money.filter((span) => span.end <= taxSpan.start).at(-1) : null;
+    if (!taxSpan || !net || !(taxSpan.amount < net.amount)) return null;
+    return { net: net.amount, tax: taxSpan.amount, gross: net.amount + taxSpan.amount, rateBps: Math.round(taxSpan.amount * 10_000 / net.amount), statedStart: taxSpan.start };
+  }
+  if (!STATED_TAX_OR_GROSS.test(said)) return null;
   const vat = VAT_WORD.exec(said);
   if (!vat) return null;
   const before = money.filter((span) => span.end <= vat.index);

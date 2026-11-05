@@ -712,3 +712,38 @@ test('ریشهٔ ۸ (A066، A088): «فقط همین یک ماه» اجارهٔ 
   assert.equal(treatment('expense', 'this-month', 'one-year', { paymentPurpose: 'expense' })[1], 'prepaid-expense');
   assert.equal(treatment('expense', 'next-month', 'one-month', { paymentPurpose: 'expense' })[1], 'prepaid-expense', 'اجارهٔ آذر که آبان پرداخت شد');
 });
+
+test('A019: «۹ میلیون مالیاتش» مالیاتِ همان خرید است — یک بدهیِ جمع، نه بدهیِ دوم؛ مسیر بی‌AI یک ردیف و دستهٔ کالا', async () => {
+  const { readVatMention, VAT_FORMS } = await import('../shared/vatSpeech.js');
+  const { statedVatTotal } = await import('../shared/unpaidVatTotal.js');
+  const { parseFinancialText } = await import('../shared/parser.js');
+  for (const text of [
+    'از نوین کالا مستربچ قرمز ۹۰ میلیون خریدیم ۹ میلیون مالیاتش، پولشو بعدا میدیم',
+    'از نوین ۹۰ میلیون خریدیم ۹ میلیون ارزش افزوده‌اش',
+    'به نوین ۹۰ میلیون فروختیم ۹ میلیون مالیاتش هنوز پول نداده',
+  ]) {
+    assert.equal(readVatMention(text).form, VAT_FORMS.EXCLUSIVE, text);
+    assert.deepEqual(statedVatTotal(text), { net: 90_000_000, tax: 9_000_000, gross: 99_000_000, rateBps: 1000 }, text);
+  }
+  // منفی: بی‌داد و ستد، بی‌عددِ پیش از واژه، یا مالیاتِ بزرگ‌تر از پایه.
+  assert.equal(readVatMention('۹ میلیون مالیاتش رو دادیم').form, VAT_FORMS.NONE);
+  assert.equal(readVatMention('حقوق پرسنل ۹۰ میلیون ۹ میلیون مالیاتش').form, VAT_FORMS.NONE);
+  assert.equal(statedVatTotal('از نوین ۹۰ میلیون خریدیم ۹۵ میلیون مالیاتش'), null);
+  assert.equal(parseFinancialText('مالیاتش رو ۵ میلیون دادیم', { source: 'voice', now: NOW }).transactions[0].category, 'مالیات و عوارض');
+
+  // خروجیِ واقعیِ مدل روی سایت: مالیات با نقشِ tax ولی بی‌partOf، و هر دو «بعدا میدیم».
+  const text = 'از نوین کالا مستربچ قرمز ۹۰ میلیون خریدیم ۹ میلیون مالیاتش، پولشو بعدا میدیم';
+  const later = 'پولشو بعدا میدیم';
+  const raw = {
+    ...blank(), event: { kind: 'purchase', description: '', status: 'future' },
+    amounts: [amount('a1', 90_000_000, '۹۰ میلیون', { currency: 'toman' }), amount('a2', 9_000_000, '۹ میلیون مالیاتش', { currency: 'toman', role: 'tax' })],
+    counterparties: [{ id: 'c1', name: 'نوین کالا', role: 'supplier', evidence: 'نوین کالا' }],
+    movements: ['a1', 'a2'].map((ref, index) => ({ id: `m${index + 1}`, amountRef: ref, direction: 'none', from: { kind: 'us', name: null }, to: { kind: 'counterparty', name: 'نوین کالا' }, evidence: later })),
+    subject: { what: 'مستربچ قرمز', kind: 'goods', use: 'unknown', delivered: 'unknown', usefulLifeMonths: null, evidence: 'مستربچ قرمز' },
+    conditions: [{ kind: 'promise', text: later, affects: ['a1', 'a2'], evidence: later }],
+  };
+  const { understanding } = validateUnderstanding(raw, { text, now: NOW });
+  const plan = buildUnderstandingPlan(understanding, { transcript: text, now: NOW, resolution: { counterparties: { c1: { status: 'exact', contactId: 'k1', name: 'نوین کالا' } } } });
+  assert.deepEqual(plan.components.map((item) => [item.kind, item.amount]), [['obligation', 99_000_000]]);
+  assert.deepEqual(parseFinancialText(text, { source: 'voice', now: NOW }).transactions.map((item) => [item.amount, item.category]), [[90_000_000, 'مواد و کالا']]);
+});
