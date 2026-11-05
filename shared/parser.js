@@ -264,6 +264,17 @@ export function withUnitPriceTotals(text, spans) {
     return { unit: unit === 'دونه' ? 'دانه' : unit };
   });
   if (!perUnit.some(Boolean)) return spans;
+  // «۱۰۰ کیلو مستربچ ۳۰۶۰ کیلویی ۱۵۰ هزار تومن» (آزمون زندهٔ ۱۰۰، A015): «۳۰۶۰» کدِ کالاست، نه پول —
+  // عددِ خالی (بی «هزار/میلیون/تومن/ریال») درست پیش از «<واحد>یی»ای که نرخِ پولی پشتش آمده. بی‌این، کلِ
+  // ۳۰۶۰ نرخ را کنار می‌زد و فروش ۱۵ میلیونی ۳۰۶۰ تومان ثبت می‌شد.
+  // همان خانواده: «۲۰ عدد لامپ ۱۲۰ وات … عددی ۱۵۰ هزار تومن» — وقتی نرخِ پولی هست، عددِ خالی مشخصهٔ کالاست
+  // (کد، وات، قطر)، مگر واژهٔ کل پیش از آن آمده باشد («جمعا 90000000»).
+  const MONEY_WORD = /میلیون|میلیارد|هزار|تومن|تومان|ریال|تومنی|میلیونی/;
+  const isMoney = (span) => MONEY_WORD.test(text.slice(span.start, span.end + 12));
+  const moneyRate = spans.some((span, index) => perUnit[index] && isMoney(span));
+  const productCode = spans.map((span, index) => moneyRate && !perUnit[index] && !isMoney(span)
+    && !/(?:جمع|جمعا|جمعاً|کل|کلش|مجموع|مجموعا|روی\s*هم)\s*$/.test(text.slice(Math.max(0, span.start - 14), span.start)));
+  if (productCode.some(Boolean)) return withUnitPriceTotals(text, spans.filter((_, index) => !productCode[index]));
   const totals = spans.filter((_, index) => !perUnit[index]);
   return spans.flatMap((span, index) => {
     const rate = perUnit[index];

@@ -633,13 +633,16 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
   // `correction`) همچنان با حسابدار است.
   const retracted = new Set((facts.conditions || []).filter((condition) => condition.kind === 'correction').flatMap((condition) => condition.affects));
 
+  let remainderCheque = null;
   if (chequeRead || payrollPath || loanPath) {
     const cheque = chequeRead
       ? planCheque(facts, { transcript, answers, resolution, now, question, toAccountant, bankName })
       : payrollPath ? planPayroll(facts, { transcript, answers, resolution, now, question, toAccountant, bankName })
         : planLoanInstallment(facts, { transcript, answers, resolution, now, question });
     if (cheque?.accountant) toAccountant(cheque.accountant);
-    if (cheque) {
+    // «بقیه چک داد»: مسیرِ اصلی ادامه می‌یابد و چکِ مانده پس از آن کنار طلب یا بدهی‌اش می‌نشیند.
+    if (cheque?.remainder) remainderCheque = cheque.remainder;
+    else if (cheque) {
       components.push(...cheque.components);
       if (accountantReasons.length) reasons.push(...accountantReasons);
       const open = questions.filter((item) => !answers[item.id]);
@@ -1199,6 +1202,28 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
     });
   }
 
+  // «… ۱۰۰ میلیون نقد به آینده ریخت بقیه چک داد»: مسیرِ اصلی نقد و طلبِ مانده را ساخته؛ چکِ همان مانده
+  // «بابت طلب» ثبت می‌شود — بدهکار اسناد دریافتنی، بستانکار همان طلب (آزمون ۱۰۰، A089). بی یک طلب یا بدهیِ
+  // ماندهٔ روشن، حسابدار.
+  if (remainderCheque) {
+    const owed = components.filter((item) => item.kind === 'obligation');
+    const direction = remainderCheque.direction || (owed[0]?.item?.type === 'income' ? 'receivable' : 'payable');
+    const fits = owed.length === 1 && (owed[0].item.type === 'income' ? 'receivable' : 'payable') === direction;
+    if (!fits) {
+      toAccountant(ACCOUNTANT_KINDS.cheque);
+    } else {
+      const [credit] = owed;
+      const name = credit.item.contactName || '';
+      components.push({
+        id: 'cheque', kind: 'cheque', action: 'record', direction, amount: credit.amount, against: 'receivable', contactId: credit.item.contactId || null,
+        counterpartyName: name, occurredAt: credit.item.occurredAt || null, dueAt: null, note: String(transcript || '').slice(0, 300), item: null,
+        label: `چک ${direction === 'receivable' ? 'دریافتی از' : 'پرداختی به'} ${name} — ${money(credit.amount)} ${unitLabel()} (بقیهٔ همین معامله)`,
+        preview: { route: 'confirm', decisionStatus: 'decided', treatment: 'cheque', lines: direction === 'receivable'
+          ? [{ role: 'notes-receivable', debit: credit.amount, credit: 0 }, { role: 'receivable', key: name, debit: 0, credit: credit.amount }]
+          : [{ role: 'payable', key: name, debit: credit.amount, credit: 0 }, { role: 'notes-payable', debit: 0, credit: credit.amount }] },
+      });
+    }
+  }
   // «تنخواه صابری رو شارژ کردیم»: پول جابه‌جا شده و فقط مبلغش گفته نشده — «هیچ دریافت یا پرداختی
   // نیست» غلط بود (آزمون ۱۰۰، A047). همان راهِ «قسط وام از آینده کم شد» (A071): حسابدار، بی‌سند حدسی.
   if (!components.length && !questions.length && !accountantReasons.length && !facts.amounts.some((item) => item.accepted)

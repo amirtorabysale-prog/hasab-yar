@@ -240,3 +240,35 @@ test('مسیر بی‌AI: وصول، پاس، برگشت، سپردن و واگ�
   assert.deepEqual(found.exact.map((row) => row.id), ['x1', 'x2']);
   assert.deepEqual(matchOpenCheques(register, { direction: 'receivable', amount: 60_000_000, name: 'نوین بافت' }).sameParty.map((row) => row.id), ['x1', 'x2']);
 });
+
+test('A089: فروش با بخشی نقد و «بقیه چک داد» — نقد به بانک، مانده اسناد دریافتنی، فروش کامل؛ طلبِ باز صفر', () => inWorkspace(async (accounts) => {
+  const text = 'به کاوه پلاست ۳۰۰ میلیون جنس فروختیم، ۱۰۰ میلیون نقد به تجارت ریخت بقیه چک داد';
+  const am = (id, value, role, status, partOf, evidence) => ({ id, value, currency: 'toman', role, status, partOf, basis: 'explicit', computedFrom: none, evidence });
+  // شکلِ خروجیِ واقعیِ مدل روی سایت.
+  const said = {
+    event: { kind: 'sale', description: '', status: 'mixed' },
+    amounts: [am('a1', 300_000_000, 'total', 'done', null, '۳۰۰ میلیون'), am('a2', 100_000_000, 'received-now', 'future', null, '۱۰۰ میلیون نقد به تجارت ریخت'), am('a3', 200_000_000, 'future-payment', 'future', 'a1', 'بقیه چک داد')],
+    nonAmountNumbers: [], dates: [], counterparties: [{ id: 'c1', name: 'کاوه پلاست', role: 'customer', evidence: 'کاوه پلاست' }],
+    movements: [
+      { id: 'm2', amountRef: 'a2', direction: 'in', from: { kind: 'counterparty', name: 'کاوه پلاست' }, to: { kind: 'us', name: null }, evidence: '۱۰۰ میلیون نقد به تجارت ریخت' },
+      { id: 'm3', amountRef: 'a3', direction: 'in', from: { kind: 'counterparty', name: 'کاوه پلاست' }, to: { kind: 'us', name: null }, evidence: 'بقیه چک داد' },
+    ],
+    subject: { what: 'جنس', kind: 'goods', use: 'resale', delivered: 'yes', usefulLifeMonths: null, evidence: 'جنس' }, conditions: [], ambiguities: [],
+  };
+  let item = await understand(text, said);
+  for (let step = 0; step < 4 && item.status === 'needs-answers'; step += 1) {
+    const question = item.plan.questions[0];
+    const answer = question.picker === 'account' ? { valueId: accounts.tejarat.id } : question.options?.find((option) => option.value === 'new') ? { valueId: 'new' } : { value: question.options?.[0]?.value, valueId: question.options?.[0]?.value };
+    item = await database.answerUnderstandingCase(item.id, { [question.id]: answer }, options(said));
+  }
+  assert.equal(item.status, 'ready', `${JSON.stringify(item.plan.questions)} ${item.plan.reasons}`);
+  assert.deepEqual(item.plan.components.map((component) => [component.kind, component.amount]), [['cash', 100_000_000], ['obligation', 200_000_000], ['cheque', 200_000_000]]);
+  database.commitUnderstandingCase(item.id, { now: new Date(NOW) });
+  const lines = allLines();
+  const net = (pattern) => lines.filter(([name]) => pattern.test(name)).reduce((sum, [, value]) => sum + value, 0);
+  assert.equal(net(/^جاری تجارت$/), 900_000_000 + 100_000_000);
+  assert.equal(net(/^اسناد دریافتنی \(چک\) — کاوه پلاست$/), 200_000_000);
+  assert.equal(net(/^حساب دریافتنی — کاوه پلاست$/), 0, 'طلبِ مانده با چک بسته شد');
+  assert.equal(net(/فروش/), -300_000_000);
+  assert.deepEqual(chequeRows().map((row) => [row.direction, row.amount, row.status]), [['receivable', 200_000_000, 'open']]);
+}));

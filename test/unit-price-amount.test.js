@@ -43,3 +43,34 @@ test('منفی: کلِ صریح کنار نرخ همان کل است؛ جمله�
   assert.deepEqual(amounts('۵ میلیون تومن قبض برق دادیم'), [5_000_000]);
   assert.deepEqual(amounts('حقوق ماهیانه ۱۰ میلیون تومن دادیم'), [10_000_000]);
 });
+
+test('A015 و خانواده: کدِ کالا یا مشخصهٔ عددی کنارِ نرخِ پولی مبلغ نیست؛ تعداد × نرخ', () => {
+  for (const [text, value] of [
+    ['۱۰۰ کیلو مستربچ ۳۰۶۰ کیلویی ۱۵۰ هزار تومن به الیاف نمونه فروختیم، نقد به ملت', 15_000_000],
+    ['۲۰ عدد لامپ ۱۲۰ وات خریدم عددی ۱۵۰ هزار تومن', 3_000_000],
+    ['۵۰ متر لوله ۱۱۰ متری ۸۰ هزار تومن خریدیم', 4_000_000],
+    // کلِ صریحِ رقمی پس از واژهٔ کل، کل می‌ماند.
+    ['۵۰۰ کیلو مستربچ خریدیم کیلویی ۱۸۰ هزار، جمعا 90000000 تومن', 90_000_000],
+  ]) assert.deepEqual(amounts(text), [value], text);
+});
+
+test('A015 مسیر فهم: نرخِ واحدِ مدل با تعدادِ گفته‌شده کل می‌شود، نه زمینه', async () => {
+  const { validateUnderstanding } = await import('../shared/eventUnderstanding.js');
+  const none = { op: null, of: [] };
+  const text = '۱۰۰ کیلو مستربچ ۳۰۶۰ کیلویی ۱۵۰ هزار تومن به الیاف نمونه فروختیم، نقد به ملت';
+  const { understanding } = validateUnderstanding({
+    event: { kind: 'sale', description: '', status: 'done' },
+    amounts: [{ id: 'a1', value: 150_000, currency: 'toman', role: 'unit-price', status: 'done', partOf: null, basis: 'explicit', computedFrom: none, evidence: '۱۵۰ هزار تومن' }],
+    nonAmountNumbers: [{ value: '۱۰۰', role: 'quantity', evidence: '۱۰۰ کیلو' }, { value: '۳۰۶۰', role: 'other', evidence: '۳۰۶۰ کیلویی' }], dates: [],
+    counterparties: [{ id: 'c1', name: 'الیاف نمونه', role: 'customer', evidence: 'الیاف نمونه' }],
+    movements: [{ id: 'm1', amountRef: 'a1', direction: 'in', from: { kind: 'counterparty', name: 'الیاف نمونه' }, to: { kind: 'us', name: null }, evidence: 'نقد به ملت' }],
+    subject: { what: 'مستربچ', kind: 'goods', use: 'resale', delivered: 'unknown', usefulLifeMonths: null, evidence: 'مستربچ' }, conditions: [], ambiguities: [],
+  }, { text, now: new Date('2026-11-05T09:00:00Z'), ledgerBanks: ['mellat'] });
+  assert.deepEqual(understanding.amounts.map((item) => [item.value, item.role, item.status]), [[15_000_000, 'total', 'done']]);
+  // منفی: نرخِ بی‌تعداد زمینه می‌ماند.
+  const bare = validateUnderstanding({ event: { kind: 'purchase', description: '', status: 'done' },
+    amounts: [{ id: 'a1', value: 180_000, currency: 'toman', role: 'unit-price', status: 'done', partOf: null, basis: 'explicit', computedFrom: none, evidence: '۱۸۰ هزار تومن' }],
+    nonAmountNumbers: [], dates: [], counterparties: [], movements: [], subject: { what: null, kind: null, use: 'unknown', delivered: 'unknown', usefulLifeMonths: null, evidence: null }, conditions: [], ambiguities: [] },
+  { text: 'کیلویی ۱۸۰ هزار تومن مستربچ خریدیم', now: new Date('2026-11-05T09:00:00Z') }).understanding;
+  assert.equal(bare.amounts[0].status, 'context');
+});

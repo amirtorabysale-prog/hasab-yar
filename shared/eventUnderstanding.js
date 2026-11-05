@@ -24,7 +24,7 @@
  *
  * این ماژول وابستگی شبکه یا دیتابیس ندارد و در مرورگر هم اجرا می‌شود.
  */
-import { extractAmounts, withoutRateAmounts } from './parser.js';
+import { extractAmounts, withUnitPriceTotals, withoutRateAmounts } from './parser.js';
 import { normalizePersian } from './normalize.js';
 import { extractDateMention, persianToISO, readJalaliExpression, todayPersian } from './persianDate.js';
 import { FORBIDDEN_FACT_FIELDS } from './aiFactContract.js';
@@ -720,6 +720,20 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
       const verified = segments(amount.evidence).map((part) => verifyExplicitAmount(amount.raw, part, unitHintFor(part, amount.raw))).find(Boolean) || null;
       if (!verified) { amount.issue = amount.raw.value == null ? 'value-missing' : 'not-in-evidence'; continue; }
       Object.assign(amount, { value: verified.value, scaleAmbiguous: verified.scaleAmbiguous, accepted: true, provenance: 'explicit' });
+    }
+  }
+  // نرخِ واحد × تعدادی که همان جمله گفته = مبلغ: «۱۰۰ کیلو مستربچ ۳۰۶۰ کیلویی ۱۵۰ هزار تومن … فروختیم» را
+  // مدل «نرخ ۱۵۰ هزار» و «تعداد ۱۰۰» خواند، نرخ زمینه شد و هیچ سندی ساخته نشد (آزمون ۱۰۰، A015). همان
+  // قاعدهٔ پارسر (`withUnitPriceTotals`): هر دو عدد را کاربر گفته؛ ضرب حدس نیست. کلِ صریحِ کنارِ نرخ، کل می‌ماند.
+  if (amounts.some((item) => item.accepted && item.role === 'unit-price') && !amounts.some((item) => item.accepted && item.role === 'total')) {
+    const read = extractAmounts(text);
+    const priced = withUnitPriceTotals(read.text, read.spans).filter((span) => span.quantity && span.unitPrice);
+    for (const amount of amounts.filter((item) => item.accepted && item.role === 'unit-price')) {
+      const span = priced.find((item) => item.unitPrice === amount.value || item.unitPrice === amount.value * 10);
+      if (!span) continue;
+      const total = span.unitPrice === amount.value ? span.amount : Math.round(span.amount / 10);
+      Object.assign(amount, { value: total, role: 'total', status: 'done', provenance: 'computed', basis: 'computed', unitPrice: amount.value, quantity: span.quantity });
+      violations.push(`amounts.${amount.id}:unit-price-times-quantity`);
     }
   }
   // مالیاتِ ارزش افزوده و جمعِ فاکتور جزءِ پولیِ جدا نیستند: «۲۸۷ میلیون، ارزش افزوده ۲۸ میلیون و

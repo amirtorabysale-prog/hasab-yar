@@ -28,6 +28,8 @@ import { unitLabel } from './amountUnit.js';
 const PRIOR_BALANCE = /بابت\s*(?:بدهی|طلب|فاکتور|حساب|مانده|باقیمانده|قبلی)|(?:بدهی|طلب)(?:مون|مان|ش|شون)(?![آ-ی])|از\s*طلب|تسویه|علی\s*الحساب/;
 const MIXED = /(?<![آ-ی])(?:بقیه|بقیش|بقیه‌اش|مابقی|باقیش|باقیشو|نصفش|نصف)(?![آ-ی])/;
 const VAT = /ارزش\s*افزوده|مالیات\s*بر\s*ارزش/;
+// چک همان «بقیه»ی مبلغ است: «بقیه چک داد»، «باقیشو چک دادیم»، «مابقی رو با چک».
+const REMAINDER_CHEQUE = /(?<![آ-ی])(?:بقیه|بقیش|بقیشو|بقیه‌اش|مابقی|باقیش|باقیشو|باقی)(?:\s*(?:رو|را|شو))?\s*(?:هم\s*)?(?:با\s*|یه\s*)?چک/;
 const ACTION_WORD = { clear: { receivable: 'وصول', payable: 'پاس' }, bounce: 'برگشت', deposit: 'سپردن به بانک برای وصول', endorse: 'واگذاری' };
 
 const money = (value) => Number(value || 0).toLocaleString('fa-IR');
@@ -55,6 +57,9 @@ export function planCheque(facts, { transcript = '', answers = {}, resolution = 
   const values = [...new Set(moneyAmounts.map((item) => Number(item.value)))];
   const components = [];
   // نقد و چک با هم، یا چند مبلغ: کدام بخش چک است، از جمله درنمی‌آید.
+  // «۳۰۰ میلیون فروختیم، ۱۰۰ میلیون نقد … بقیه چک داد» (آزمون ۱۰۰، A089): مسیرِ اصلی فروش، نقد و «بقیه» را
+  // مثل نسیه می‌سازد؛ چک همان مانده را از طلب به اسناد می‌برد (`remainder`، در `buildUnderstandingPlan`).
+  if ((MIXED.test(said) || values.length > 1) && read.action === 'record' && REMAINDER_CHEQUE.test(said)) return { remainder: { direction: read.direction } };
   if (MIXED.test(said) || values.length > 1) { toAccountant(legacy); return { components }; }
   const leaves = chequeLeafCount(said);
   if (leaves) {
