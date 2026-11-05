@@ -194,15 +194,18 @@ export function IntentSheet({ draft, setDraft, accounts = [], close, confirm }) 
         <div className="mt-3">
           <p className="text-xs font-bold text-muted">مالیات</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button onClick={() => setDraft({ ...draft, taxRateId: null })}
+            <button onClick={() => setDraft({ ...draft, taxRateId: null, taxRatePercent: null })}
               className={`tap rounded-lg border px-3 py-2 text-xs font-bold ${!draft.taxRateId ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-muted'}`}>بدون مالیات</button>
             {availableTaxRates.map((rate) => (
-              <button key={rate.id} onClick={() => setDraft({ ...draft, taxRateId: rate.id })}
+              <button key={rate.id} onClick={() => setDraft({ ...draft, taxRateId: rate.id, taxRatePercent: Number(rate.rate) })}
                 className={`tap rounded-lg border px-3 py-2 text-xs font-bold ${draft.taxRateId === rate.id ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-muted'}`}>
                 {rate.name} <span className="numbers">({toPersianDigits(rate.rate)}٪)</span>
               </button>
             ))}
           </div>
+          {draft.tax?.inclusive && draft.taxRateId && !(draft.lines || []).length && <p className="mt-1 text-xs leading-5 text-muted">
+            مبلغ گفته‌شده «شامل» مالیات است؛ مالیات از دلِ همین جمع جدا می‌شود و چیزی به آن اضافه نمی‌شود.
+          </p>}
           {draft.tax?.wanted && !availableTaxRates.length && <p className="mt-1 text-xs leading-5 text-expense">
             در جمله مالیات خواسته شد ولی هیچ نرخ فعالی در این دفتر تعریف نشده است. نرخ را در «مالیات» بساز؛
             حساب‌یار نرخ نمی‌سازد چون سند باید به نرخ واقعی دفتر بخورد.

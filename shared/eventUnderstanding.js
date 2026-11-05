@@ -30,6 +30,7 @@ import { extractDateMention, persianToISO, readJalaliExpression, todayPersian } 
 import { FORBIDDEN_FACT_FIELDS } from './aiFactContract.js';
 import { detectBank } from './banks.js';
 import { readUnpaidSignal } from './accrualSpeech.js';
+import { readDelivery } from './deliverySpeech.js';
 import { mentionsPersonalMoney } from './partnerPaidSpeech.js';
 import { readServicePeriod } from './periodSpeech.js';
 import { CATEGORY_DEFINITIONS, classifyCategory } from './categoryRules.js';
@@ -1421,6 +1422,30 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
       if (!own.length) movements.push({ id: `${target.id}-unpaid`, amountRef: target.id, direction: 'none', from: { kind: 'unknown', name: null }, to: { kind: 'unknown', name: null }, evidence: '' });
       becameObligation.add(target.id);
       violations.push(`amounts.${target.id}:unpaid-receivable`);
+    }
+  }
+  // «فاکتور خرید … رسید»، «X جنس فرستاد»، «جنس برای X فرستادیم»: جنس یا سند جابه‌جا شده و
+  // از پول هیچ حرفی نیست. مدل در A018 پرداخت نوشت و در A021 «جنس فرستاد» را دریافتِ پول
+  // خواند (آزمون زندهٔ ۱۲ آبان ۱۴۰۵)؛ رویدادِ امروز خرید یا فروشِ نسیه است، بی‌سطر نقدی.
+  const delivery = becameObligation.size || notYetReal ? null : readDelivery(text);
+  if (delivery) {
+    const goodsKind = delivery.direction === 'in'
+      ? (['expense', 'purchase', 'asset-purchase'].includes(eventKind) ? eventKind : 'purchase')
+      : (['sale', 'income'].includes(eventKind) ? eventKind : 'sale');
+    const candidates = amounts.filter((item) => item.accepted && !isRetracted(item.id) && ['total', 'other', 'future-payment'].includes(item.role) && ['done', 'future'].includes(item.status));
+    const othersDone = amounts.some((item) => item.accepted && !isRetracted(item.id) && item.status === 'done' && !candidates.includes(item));
+    if (candidates.length === 1 && !othersDone) {
+      if (goodsKind !== eventKind) violations.push(`event:${eventKind}-is-${goodsKind}-delivered`);
+      eventKind = goodsKind;
+      // جنسِ رسیده یا فرستاده، تحویل‌شده است؛ فروشِ بی‌تاریخِ تحویل درآمد نمی‌شناسد.
+      if (delivery.via === 'goods' && subject.delivered === 'unknown') subject.delivered = 'yes';
+      const [target] = candidates;
+      Object.assign(target, { role: target.role === 'future-payment' ? 'total' : target.role, status: 'done' });
+      const own = movements.filter((item) => item.amountRef === target.id);
+      for (const item of own) item.direction = 'none';
+      if (!own.length) movements.push({ id: `${target.id}-unpaid`, amountRef: target.id, direction: 'none', from: { kind: 'unknown', name: null }, to: { kind: 'unknown', name: null }, evidence: '' });
+      becameObligation.add(target.id);
+      violations.push(`amounts.${target.id}:delivered-${delivery.direction === 'in' ? 'unpaid-obligation' : 'unpaid-receivable'}`);
     }
   }
   for (const id of executory) {

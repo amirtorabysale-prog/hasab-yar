@@ -11,6 +11,8 @@ import { CAPITAL_PATTERNS, FIXED_ASSET_PATTERNS } from './capitalSpeech.js';
 import { extractDateMention } from './persianDate.js';
 import { parseFinancialText, wordsToNumber } from './parser.js';
 import { detectTaxMention, parseInvoiceLines, wantsImmediateIssue } from './invoiceSpeech.js';
+import { readDelivery } from './deliverySpeech.js';
+import { VAT_FORMS, readVatMention } from './vatSpeech.js';
 import { EVENT_KINDS, normalizeFinancialEvent } from './financialEvent.js';
 import { EVENT_NATURES, readEventNature } from './eventNature.js';
 import { detectBank } from './banks.js';
@@ -504,21 +506,28 @@ export function detectVoiceIntent(input, { now = new Date(), context = '' } = {}
 
   // پولی که آمده «بابت فاکتور فروش»، وصول همان فاکتور است، نه صدور فاکتور تازه.
   const issuedUnpaid = issuedUnpaidInvoice(text);
-  if (issuedUnpaid || ((matchesAny(text, INVOICE_PURCHASE_PATTERNS) || matchesAny(text, INVOICE_SALES_PATTERNS)) && !PAYMENT_DONE.test(text) && !MONEY_ARRIVED.test(text))) {
+  // «X جنس فرستاد»، «فاکتور خرید … رسید»، «جنس برای X فرستادیم»: جنس یا سند جابه‌جا شده و
+  // از پول حرفی نیست — خرید یا فروشِ نسیهٔ انجام‌شده (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A018 و A021).
+  // بی‌این، «جنس فرستاد» هزینهٔ نقدی خوانده می‌شد و فاکتورِ رسیده پیش‌نویس می‌ماند.
+  // «۵۰ تومن جنس اورد»: مسیر تراکنش «۵۰ هزار یا ۵۰ میلیون؟» را می‌پرسد؛ کارت فاکتور نمی‌پرسد.
+  const delivery = readDelivery(input);
+  if (delivery && parseFinancialText(input, { source: 'voice' }).transactions.some((item) => item.amountScaleAmbiguous)) return null;
+  if (issuedUnpaid || delivery || ((matchesAny(text, INVOICE_PURCHASE_PATTERNS) || matchesAny(text, INVOICE_SALES_PATTERNS)) && !PAYMENT_DONE.test(text) && !MONEY_ARRIVED.test(text))) {
     if (!amount) return null;
-    const documentType = matchesAny(text, INVOICE_PURCHASE_PATTERNS) ? 'purchase' : 'sales';
+    const documentType = delivery ? (delivery.direction === 'in' ? 'purchase' : 'sales') : matchesAny(text, INVOICE_PURCHASE_PATTERNS) ? 'purchase' : 'sales';
     return {
       intent: 'invoice',
       documentType,
       amount,
-      contactName: withoutIssueVerb(contactName),
+      contactName: withoutIssueVerb(contactName) || delivery?.name || withoutIssueVerb(contactName),
       title: documentType === 'purchase' ? 'خرید' : 'فروش',
       occurredAt: extractDateMention(input, { now, preferPast: true })?.iso || null,
       // ردیف‌ها فقط وقتی ساخته می‌شوند که جمله نرخ واحد را صریح گفته باشد؛
       // وگرنه آرایه خالی می‌ماند و رابط همان ردیف تک‌خطی قبلی را می‌سازد.
       lines: parseInvoiceLines(input),
-      tax: detectTaxMention(input),
-      issueNow: wantsImmediateIssue(input),
+      // «شامل ارزش افزوده»: مبلغِ گفته‌شده جمعِ با مالیات است، نه پایه (A018).
+      tax: { ...detectTaxMention(input), inclusive: readVatMention(input).form === VAT_FORMS.INCLUSIVE },
+      issueNow: wantsImmediateIssue(input) || Boolean(delivery),
       transcript: text,
     };
   }
@@ -688,10 +697,14 @@ export function invoiceDraftPayload(intent = {}, { taxRateId = null } = {}) {
   if (!items.length) {
     const amount = Math.round(Number(intent.amount) || 0);
     if (!amount || amount <= 0) return null;
+    // مبلغِ «شامل ارزش افزوده» جمع است؛ با نرخِ انتخاب‌شده، ردیف پایه را می‌گیرد تا سرور
+    // مالیات را دوباره روی جمع نگذارد (۲۸۱٫۲ میلیون → ۳۰۹٫۳ میلیون).
+    const ratePercent = Number(intent.taxRatePercent);
+    const base = taxRateId && intent.tax?.inclusive && ratePercent > 0 ? Math.round(amount * 100 / (100 + ratePercent)) : amount;
     items.push({
       title: documentType === 'purchase' ? 'ردیف خرید — از گفتهٔ صوتی' : 'ردیف فروش — از گفتهٔ صوتی',
       quantity: 1,
-      unitPrice: amount,
+      unitPrice: base,
       ...(taxRateId ? { taxRateId } : {}),
     });
   }
