@@ -62,7 +62,8 @@ export function SearchField({ value, onChange, placeholder, label, className = '
   return (
     <label className={`flex min-h-12 items-center gap-2 rounded-lg border border-line bg-surface px-3 focus-within:border-accent ${className}`}>
       <Search size={18} className="shrink-0 text-muted" aria-hidden="true" />
-      <input type="search" value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder}
+      {/* type=text: «search» دکمهٔ پاک‌کردنِ خودِ مرورگر را هم کنار دکمهٔ ما می‌گذاشت (دو ×). */}
+      <input type="text" inputMode="search" enterKeyHint="search" value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder}
         aria-label={label || placeholder} className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
       {value && <button type="button" onClick={() => onChange('')} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted hover:bg-paper hover:text-ink" aria-label="پاک کردن جست‌وجو"><X size={16} /></button>}
     </label>
@@ -191,7 +192,7 @@ export function SearchPicker({ value, onChange, options, placeholder = 'جست�
         <ChevronDown size={16} className={`shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </div>
       {open && (
-        <ul id={listId} role="listbox" className="absolute inset-x-0 top-full z-40 mt-1 max-h-72 overflow-y-auto rounded-xl border border-line bg-surface py-1 shadow-lg">
+        <ul id={listId} role="listbox" className="absolute right-0 top-full z-40 mt-1 w-[min(88vw,360px)] min-w-full max-h-72 overflow-y-auto rounded-xl border border-line bg-surface py-1 shadow-lg">
           {rows.map((option, index) => {
             const isSelected = !option.empty && String(option.value) === String(value ?? '');
             return (
@@ -199,7 +200,7 @@ export function SearchPicker({ value, onChange, options, placeholder = 'جست�
                 onPointerDown={(event) => event.preventDefault()} onClick={() => choose(option)} onPointerEnter={() => setActive(index)}
                 className={`flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-[13px] ${index === active ? 'bg-paper' : ''} ${option.empty ? 'text-muted' : ''}`}>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-bold">{option.label}</span>
+                  <span className="line-clamp-2 block font-bold leading-5">{option.label}</span>
                   {option.hint && <span className="numbers block truncate text-[11px] text-muted">{option.hint}</span>}
                 </span>
                 {isSelected && <Check size={16} className="shrink-0 text-accent" aria-hidden="true" />}
