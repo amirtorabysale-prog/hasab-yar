@@ -28,3 +28,6 @@ parsian/
 
 # فایل‌های کار موقت، بیرون از تحویل
 .tmpwork/
+
+# تنظیمات شخصی Claude Code (اجازه‌ها) — commit نمی‌شود
+.claude/settings.local.json
