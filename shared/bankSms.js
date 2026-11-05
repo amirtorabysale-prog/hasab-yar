@@ -126,3 +126,15 @@ export function parseBankSms(input, { sender = '', receivedAt = null } = {}) {
 export function smsFingerprint(parsed) {
   return [parsed.bankId, parsed.direction, parsed.amountRial, parsed.balanceRial ?? '', parsed.accountHint || '', parsed.reference || '', String(parsed.occurredAt || '').slice(0, 16)].join('|');
 }
+
+/**
+ * متنی که خودِ پیامکِ بانک است، نه جمله‌ای دربارهٔ بانک: مبلغِ رقمی (دست‌کم چهار رقم، معمولاً با جداکننده)
+ * و بی‌واژهٔ گفتاری («میلیون»، «هزار»، «تومن»). «واریز حقوق … ۵ میلیون … از حساب ملت» برای `parseBankSms`
+ * پیامکِ «۵ ریالی» بود و مسیر فهم آن ۵ را ریال می‌خواند (۱۴ آبان ۱۴۰۵).
+ */
+export function rawBankSms(input) {
+  const text = normalizePersian(String(input || ''));
+  if (/میلیون|میلیارد|هزار|تومن|تومان|(?<![آ-ی])تومنی(?![آ-ی])/.test(text)) return null;
+  const parsed = parseBankSms(input);
+  return parsed.kind === 'transaction' && parsed.amountRial >= 1_000 ? parsed : null;
+}

@@ -7,7 +7,9 @@ import { queueUnderstoodIntake } from './reviewIntakes.js';
 import { ledgerSideBalances, openDocumentsFor } from './counterpartyCard.js';
 import { settleLedgerBalance, settleObligation } from './obligations.js';
 import { recordInvoicePayment } from './invoices.js';
-import { postAccountTransferJournal, postPayrollPaymentJournal } from '../accounting.js';
+import { postAccountTransferJournal, postJournalEntry, postPayrollPaymentJournal } from '../accounting.js';
+import { operationalLedgerAccount } from '../accounting/ledgerAccounts.js';
+import { interestExpenseAccount, openLoanAccounts } from './loanTarget.js';
 import { payrollLedgerFacts, payrollPaymentTarget } from './payrollTarget.js';
 import { readPayrollPayment } from '../../shared/payrollPlan.js';
 import { recordFinancialEvent } from '../financialEventStore.js';
@@ -156,7 +158,7 @@ const chequeDate = (iso) => {
  * جزءِ چکِ پرونده با دفتر چک‌ها (`shared/chequePlan.js` کار و مبلغ و نام را خوانده است).
  *
  * وصول، سپردن، برگشت و واگذاری روی یک چکِ بازِ همین دفتر انجام می‌شوند: «چک ۱۶۰ میلیونی
- * تابان بافت وصول شد» در دفتر اتیه سه چکِ ۱۶۰ میلیونیِ تابان بافت با سه سررسید دارد —
+ * نوین بافت وصول شد» در یک دفتر واقعی سه چکِ ۱۶۰ میلیونیِ نوین بافت با سه سررسید دارد —
  * انتخاب با ثبت‌کننده است، هرگز حدس. چکی که در دفتر نیست به حسابدار می‌رود، با نامِ آنچه
  * از همان طرف هست؛ سندِ وصولِ چکی که ثبت نشده، اسناد دریافتنی را منفی می‌کرد.
  */
@@ -221,7 +223,7 @@ function planCase(understanding, answers, row, now = new Date(), { strict = new 
   const resolution = resolveUnderstanding(applyUnderstandingAnswers(understanding, answers));
   // سندهای بازِ هر طرف حسابی که در نقشه ممکن است لازم شود: هم‌نامِ قطعی، و
   // شخصی که ثبت‌کننده انتخاب کرده.
-  // نامزدِ «شبیه» هم: «آروند پیشه» و «شرکت آروند پيشه» با بدهیِ باز. بی‌آن، پرداخت به همان
+  // نامزدِ «شبیه» هم: «آراد پیشه» و «شرکت آراد پيشه» با بدهیِ باز. بی‌آن، پرداخت به همان
   // تأمین‌کننده خریدِ تازه ثبت می‌شد و بدهی باز می‌ماند (آزمون زندهٔ ۱۲ آبان ۱۴۰۵).
   const contactIds = new Set([
     ...Object.values(resolution.counterparties).map((item) => item.contactId).filter(Boolean),
@@ -240,6 +242,8 @@ function planCase(understanding, answers, row, now = new Date(), { strict = new 
   // بدهی‌های حقوقِ همین دفتر (پرسنل، بیمه، مالیات حقوق): مسیرِ پرداختِ حقوق فقط روی همین‌ها (`planPayroll`).
   const allCandidates = Object.values(resolution.counterparties).flatMap((item) => [item.contactId, ...(item.candidates || []).map((candidate) => candidate.id)]);
   resolution.payroll = readPayrollPayment(row.transcript) ? payrollLedgerFacts([...contactIds, ...allCandidates]) : null;
+  // وام‌های بازِ دفتر برای «قسطِ کدام وام؟» (`planLoanInstallment`).
+  resolution.loans = understanding?.event?.kind === 'loan-repayment' ? openLoanAccounts() : null;
   const plan = buildUnderstandingPlan(understanding, { resolution, answers, transcript: row.transcript, source: row.source, now });
   const today = now.toISOString();
   for (const component of plan.components) {
@@ -261,6 +265,12 @@ function planCase(understanding, answers, row, now = new Date(), { strict = new 
       continue;
     }
     if (component.kind === 'cheque') { planChequeComponent(component, plan, answers); continue; }
+    if (component.kind === 'loan-installment') {
+      component.preview = { route: ROUTES.CONFIRM, decisionStatus: 'decided', treatment: 'loan-installment', eventKind: 'loan-repayment',
+        lines: [{ role: 'loan-payable', debit: component.principal, credit: 0 }, { role: 'expense-category', key: 'سود و کارمزد تسهیلات', debit: component.interest, credit: 0 },
+          { role: 'cash', key: component.accountId, debit: 0, credit: component.amount }] };
+      continue;
+    }
     // پرداختِ بدهیِ حقوق: بدهکارِ حسابی که لیست حقوق ساخته، بستانکارِ بانک (`server/db/payrollTarget.js`).
     if (component.kind === 'payroll-payment') {
       const target = payrollPaymentTarget(component.payrollKind, { contactId: component.contactId, personName: component.personName });
@@ -570,6 +580,18 @@ export function commitUnderstandingCase(id, { now } = {}) {
           amount: component.amount, occurredAt: component.occurredAt || new Date().toISOString(), memo: row.transcript.slice(0, 200),
         }, { createdBy: currentWorkspace()?.userId || null, timeZone: currentTimeZone() });
         results.push({ component: component.id, kind: 'transfer', journalEntryId: transfer?.id || null });
+        continue;
+      }
+      if (component.kind === 'loan-installment') {
+        const posted = postJournalEntry(db, {
+          sourceType: 'understanding_loan', sourceId: `${id}-${component.id}`, occurredAt: component.occurredAt || new Date().toISOString(), memo: row.transcript.slice(0, 200),
+          lines: [
+            { accountId: component.loanAccountId, debit: component.principal, description: 'اصل قسط وام' },
+            { accountId: interestExpenseAccount(), debit: component.interest, description: 'سود و کارمزد قسط' },
+            { accountId: operationalLedgerAccount(db, component.accountId), credit: component.amount, description: 'قسط وام' },
+          ],
+        }, { createdBy: currentWorkspace()?.userId || null, timeZone: currentTimeZone() });
+        results.push({ component: component.id, kind: 'loan-installment', journalEntryId: posted?.id || null, status: 'posted' });
         continue;
       }
       if (component.kind === 'payroll-payment') {

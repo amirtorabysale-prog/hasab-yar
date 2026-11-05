@@ -34,8 +34,10 @@ import { evidenceKey } from './eventUnderstanding.js';
 import { unitLabel } from './amountUnit.js';
 import { statedVatTotal, unpaidVatTotal } from './unpaidVatTotal.js';
 import { readChequeAction } from './chequeSpeech.js';
+import { rawBankSms } from './bankSms.js';
 import { planCheque } from './chequePlan.js';
 import { planPayroll, readPayrollPayment } from './payrollPlan.js';
+import { planLoanInstallment } from './loanPlan.js';
 
 const SUBJECT_USE_TO_INTENT = Object.freeze({
   resale: 'resale', production: 'production', 'long-term': 'long-term-use', internal: 'current-consumption',
@@ -47,6 +49,8 @@ const JUDGMENT_PART_ROLES = new Set(['tax', 'discount', 'interest', 'waiver']);
 /** «چک» به‌عنوان یک واژه — نه «کوچک» — و «پاس شد» یعنی پول جابه‌جا شده است. */
 const CHEQUE_CUE = /(?:^|[\s«(،])چک(?=$|[\s.،؛!؟»)ِ‌]|ی\s)/;
 const CHEQUE_CLEARED = /پاس\s*شد|وصول\s*شد|نقد\s*شد/;
+/** «شارژ کردیم»، «واریز شد»، «پرداخت کردیم»: پول جابه‌جا شد. */
+const MONEY_MOVED_UNSAID = /شارژ\s*(?:کردیم|کردم|شد)|(?:واریز|پرداخت|حواله|منتقل)\s*(?:کردیم|کردم|شد)|(?<![آ-ی])(?:دادیم|دادم|ریختیم|ریختم|گرفتیم|گرفتم)(?![آ-ی])|(?:کسر|کم)\s*شد/;
 const UNIDENTIFIED_DEPOSIT = /معلوم\s*نیس(?:ت)?\s*(?:از\s*طرف\s*)?(?:کی|چه\s*کسی)|بدون\s*مشخصات|ناشناس|مشکوک/;
 const TAX_RETURN = /اظهارنامه[^.،؛!؟]{0,30}(?:ارسال|تسلیم)\s*شد|تهاتر/;
 /** «بعداً می‌گم چی بود»: بابتِ پول گفته نشده. */
@@ -571,14 +575,23 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
   // پرداختِ بدهیِ حقوق (خالصِ یک نفر، بیمه، مالیات حقوق) روی حسابی که لیست حقوق ساخته (`planPayroll`).
   const payrollRead = chequeRead ? null : readPayrollPayment(spokenForCheque);
   const payrollPath = Boolean(payrollRead) && payrollRead !== 'whole';
+  // قسطِ وامی که اصل و سودش گفته شده (`planLoanInstallment`)؛ بی‌تفکیک یا بی‌وامِ باز، همان حسابدار.
+  const loanPath = !chequeRead && !payrollPath && facts.event.kind === 'loan-repayment';
   const kindReason = ACCOUNTANT_KINDS[facts.event.kind];
-  if (kindReason && !(chequeRead && facts.event.kind === 'cheque') && !(payrollPath && facts.event.kind === 'payroll')) toAccountant(kindReason);
+  if (kindReason && !(chequeRead && facts.event.kind === 'cheque') && !(payrollPath && facts.event.kind === 'payroll') && !loanPath) toAccountant(kindReason);
   // هر نوعی که مدل گفته باشد: چکِ وصول‌نشده پول نیست، واریزِ بی‌نام درآمد نیست، و
   // اظهارنامه و تهاتر مالیات قضاوت است. آزمون زنده: «چک ۲۵ میلیونی از آقای نادری
   // گرفتیم» پرسید «پول به کدام حساب آمد؟» و با جوابش دریافت وجه ثبت می‌شد.
   const said = normalizePersian(transcript || '');
   if (CHEQUE_CUE.test(said) && !CHEQUE_CLEARED.test(said) && !chequeRead) toAccountant(ACCOUNTANT_KINDS.cheque);
   if (UNIDENTIFIED_DEPOSIT.test(said)) toAccountant('واریزِ بی‌نام یا مشکوک درآمد نیست؛ تا شناختنِ واریزکننده، ثبتش با حسابدار است.');
+  // پیامکِ خامِ بانک فقط مبلغ و جهت دارد: «واریز: 50,000,000,000 … مانده …» درآمدِ متفرقه شد و «برداشت …
+  // انتقال پایا» فقط «به کدام حساب ما؟» پرسید (آزمون زندهٔ ۱۰۰، A083 و A084). از کی، به کی و بابت چه در
+  // آن نیست؛ حدس زده نمی‌شود. پیامکی که کسی را نام می‌برد («… از طرف شرکت آفتاب») همان مسیر عادی است.
+  const smsOnly = rawBankSms(transcript || '');
+  if (smsOnly && !facts.counterparties.some((item) => !bankName(item.name) && item.role !== 'bank')) {
+    toAccountant(`این پیامکِ بانک فقط می‌گوید ${smsOnly.direction === 'income' ? 'پولی آمد' : 'پولی رفت'}؛ ${smsOnly.direction === 'income' ? 'از کی' : 'به کی'} و بابت چه در آن نیست. اگر ثبتش را جدا گفته‌ای، از صفحهٔ «پیامک بانکی» تطبیقش بده؛ وگرنه ثبتش با حسابدار است.`);
+  }
   if (TAX_RETURN.test(said)) toAccountant('اظهارنامه و تهاتر مالیات با حسابدار است.');
   // آزمون زنده با پاسخِ سادهٔ «کدام حساب»: «بعداً می‌گم چی بود» هزینهٔ بی‌بابت شد،
   // بیمهٔ تأمین اجتماعی هزینه شد، «سرمایه از ۵۰۰ به یک میلیارد» یک میلیارد سرمایه
@@ -620,10 +633,12 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
   // `correction`) همچنان با حسابدار است.
   const retracted = new Set((facts.conditions || []).filter((condition) => condition.kind === 'correction').flatMap((condition) => condition.affects));
 
-  if (chequeRead || payrollPath) {
+  if (chequeRead || payrollPath || loanPath) {
     const cheque = chequeRead
       ? planCheque(facts, { transcript, answers, resolution, now, question, toAccountant, bankName })
-      : planPayroll(facts, { transcript, answers, resolution, now, question, toAccountant, bankName });
+      : payrollPath ? planPayroll(facts, { transcript, answers, resolution, now, question, toAccountant, bankName })
+        : planLoanInstallment(facts, { transcript, answers, resolution, now, question });
+    if (cheque?.accountant) toAccountant(cheque.accountant);
     if (cheque) {
       components.push(...cheque.components);
       if (accountantReasons.length) reasons.push(...accountantReasons);
@@ -635,6 +650,7 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
     if (payrollPath && !chequeRead) {
       if (facts.event.kind === 'payroll' || PAYROLL_CUE.test(said)) toAccountant(ACCOUNTANT_KINDS.payroll);
     }
+    if (loanPath) toAccountant(ACCOUNTANT_KINDS['loan-repayment']);
   }
 
   const occurredAt = dateFor(facts, ['payment', 'occurrence']);
@@ -763,7 +779,7 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
     }
 
     let counterparty = counterpartyFor(facts, movement, amount);
-    // بدهی یا طلبِ پرداخت‌نشده با چند نام و بی‌نشانه: «حمل بار از پلی اکریل به کارخونه، مهرداد
+    // بدهی یا طلبِ پرداخت‌نشده با چند نام و بی‌نشانه: «حمل بار از پلیمر آریا به کارخونه، مهرداد
     // ایرجی ۵ میلیون، هنوز ندادیم» بدهی را بی‌طرف حساب می‌ساخت (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A042).
     // پول جابه‌جا نشده و تسویه‌اش با همان شخص است؛ حدس زده نمی‌شود، پرسیده می‌شود.
     if (!counterparty && movement.direction === 'none') {
@@ -1183,6 +1199,12 @@ export function buildUnderstandingPlan(understanding, { resolution = {}, answers
     });
   }
 
+  // «تنخواه صابری رو شارژ کردیم»: پول جابه‌جا شده و فقط مبلغش گفته نشده — «هیچ دریافت یا پرداختی
+  // نیست» غلط بود (آزمون ۱۰۰، A047). همان راهِ «قسط وام از آینده کم شد» (A071): حسابدار، بی‌سند حدسی.
+  if (!components.length && !questions.length && !accountantReasons.length && !facts.amounts.some((item) => item.accepted)
+    && MONEY_MOVED_UNSAID.test(said) && !/[?؟]|چقدر|چنده|هنوز|قراره|باید|اگه|اگر/.test(said)) {
+    toAccountant('پول جابه‌جا شده ولی مبلغش در جمله نیست؛ بی‌مبلغ سندی ساخته نمی‌شود و ثبتش با حسابدار است.');
+  }
   if (accountantReasons.length) reasons.push(...accountantReasons);
   const openQuestions = questions.filter((item) => !answers[item.id]);
   const route = accountantReasons.length ? 'accountant'
@@ -1210,7 +1232,9 @@ function fundingOf(facts, said) {
   const spoken = detectPartnerFundedSpend(said);
   if (!spoken) return null;
   const person = facts.counterparties.find((item) => ['owner', 'partner', 'employee'].includes(item.role))
-    || facts.counterparties.find((item) => spoken.name && normalizePersian(item.name).replace(/آ/g, 'ا') === normalizePersian(spoken.name).replace(/آ/g, 'ا'));
+    || facts.counterparties.find((item) => spoken.name && normalizePersian(item.name).replace(/آ/g, 'ا') === normalizePersian(spoken.name).replace(/آ/g, 'ا'))
+    // نامِ بی‌عنوانِ درست پیش از نقش: «مینا حسن پور بازاریاب …».
+    || (spoken.role ? facts.counterparties.find((item) => said.includes(`${normalizePersian(item.name)} ${spoken.role}`)) : null);
   return { kind: person?.role === 'employee' ? 'employee' : spoken.kind, name: person?.name || spoken.name, role: spoken.role };
 }
 

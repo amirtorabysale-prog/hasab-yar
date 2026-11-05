@@ -24,7 +24,7 @@ export function chequeActionDraft(input, { now = new Date() } = {}) {
     }
     return null;
   };
-  // «چکمون به جونقان برگشت خورد»: چکِ خودِ ما نامِ صاحب ندارد؛ طرف، گیرندهٔ آن است.
+  // «چکمون به سپیدان برگشت خورد»: چکِ خودِ ما نامِ صاحب ندارد؛ طرف، گیرندهٔ آن است.
   const party = chequePartyName(text) || (read.direction === 'payable' ? chequeEndorseeName(text) : '');
   return {
     intent: 'cheque-action', action: read.action, direction: read.direction,

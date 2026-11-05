@@ -29,6 +29,7 @@ import { normalizePersian } from './normalize.js';
 import { extractDateMention, persianToISO, readJalaliExpression, todayPersian } from './persianDate.js';
 import { FORBIDDEN_FACT_FIELDS } from './aiFactContract.js';
 import { bankPartyName, detectBank } from './banks.js';
+import { rawBankSms } from './bankSms.js';
 import { readUnpaidSignal } from './accrualSpeech.js';
 import { readDelivery } from './deliverySpeech.js';
 import { mentionsPersonalMoney } from './partnerPaidSpeech.js';
@@ -654,7 +655,14 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
     const after = sentence.slice(at + key.length, at + key.length + 14);
     return /^\s*ریال/.test(after) ? 'rial' : /^\s*(?:تومان|تومن)/.test(after) ? 'toman' : null;
   };
+  // پیامکِ بانک همیشه ریال است، با «ریال» یا بی‌آن: «واریز: 50,000,000,000» مدل تومان خواند و سند
+  // ده برابر شد (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A083، ریشهٔ ۹). همان خوانندهٔ صفحهٔ پیامک بانکی.
+  const sms = rawBankSms(text);
+  const smsRials = sms ? [sms.amountRial, sms.balanceRial].filter((value) => value != null).map(Math.abs) : [];
+  const smsAmountIn = (part) => smsRials.length > 0 && (normalizePersian(part || '').match(/\d[\d,٬]*/g) || [])
+    .some((token) => smsRials.includes(Number(token.replace(/[,٬]/g, ''))));
   const unitHintFor = (part, rawAmount) => unitAfter(part)
+    || (smsAmountIn(part) ? 'rial' : null)
     || (rawAmount?.currency === 'rial' && sentenceUnits.rial && !sentenceUnits.toman ? 'rial' : null);
   // بندِ یک شاهد: تکه‌ای از جمله میان دو مرز که شاهد در آن است. دونقطه مرز نیست —
   // «پرداخت کردیم: ۳۰ ودیعه و ۶ اجاره» توضیحِ همان پرداخت است. «و» پیش از عدد مرز
@@ -1029,7 +1037,7 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
     // نیست، مگر خودِ واژهٔ «بانک» را هم داشته باشد. بی‌این، مشتری بانکِ ما می‌شد و
     // طلبش بی‌طرف‌حساب ثبت می‌شد (آزمون ۱۰۰ سناریو، R002 و R026).
     if (PARTY_TITLE.test(name) && !/بانک/.test(name)) return false;
-    // «هومان تجارت ماندگار»: واژهٔ بانکی در دلِ نامِ یک شرکت (A017).
+    // «کیان تجارت پایدار»: واژهٔ بانکی در دلِ نامِ یک شرکت (A017).
     if (detectBank(name)) return Boolean(bankPartyName(name));
     const cued = detectBank(`بانک ${name}`);
     return Boolean(cued && ledgerBanks.includes(cued.bankId));
@@ -1064,7 +1072,7 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
     }
   }
   // جهت از حرف اضافهٔ بانکِ خودمان، وقتی مدل هم جهت و هم طرف‌ها را با هم برعکس نوشت:
-  // «اقای لرکی کرایه گرفت از آینده» و «مشاوره کمالی ۷ میلیون از ملت» ورودی شدند،
+  // «آقای کاوه کرایه گرفت از آینده» و «مشاوره کاوه ۷ میلیون از ملت» ورودی شدند،
   // «ترمه صدف ۳۰۰ میلیون ریخت به آینده» خروجی (آزمون زندهٔ ۱۰۰ تراکنش، ۱۲ آبان ۱۴۰۵).
   // «از <بانک ما>» یعنی پول رفت، «به <بانک ما>» یعنی آمد. وام، انتقال میان دو حسابِ
   // خودمان (هر دو در یک بند) و «به ما» بیرون‌اند.
@@ -1101,7 +1109,7 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
       }
     }
   }
-  // نوعِ رویداد از جهتِ درست‌شده پیروی می‌کند: «اقای لرکی راننده ۲ میلیون و ۲۰۰ کرایه گرفت
+  // نوعِ رویداد از جهتِ درست‌شده پیروی می‌کند: «آقای کاوه راننده ۲ میلیون و ۲۰۰ کرایه گرفت
   // از آینده» — مدل «درآمد» گفت، جهت به پرداخت برگشت و سند هزینهٔ حمل شد، ولی برچسبِ رویداد
   // «درآمد» ماند (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A043). فقط درآمد و هزینه، و فقط وقتی همهٔ پول
   // یک‌سو می‌رود؛ فروش، خرید، وام و پیش‌دریافت/پیش‌پرداخت قاعدهٔ خودشان را دارند.
@@ -1142,14 +1150,26 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
   }
   const people = counterparties.filter((item) => !isBank(item.name));
   // دارندهٔ تنخواهِ گفته‌شده: «تنخواه آقای استوار»، «تنخواه گردان صابری»، «استوار از تنخواه».
+  // «فتحی پور ۵۰۰ هزار تومن از تنخواه برگردوند»: پیش از «از تنخواه» مبلغ آمده، نه نام؛ آن‌جا دارنده
+  // همان تنها شخصِ جمله است (آزمون ۱۰۰، A048). واژهٔ پیش از «تنخواه» فقط وقتی نام است که مبلغ یا فعل نباشد.
+  const NOT_HOLDER = /^(?:رو|را|از|به|با|که|و|تومن|تومان|ریال|هزار|میلیون|میلیارد|گردان|شارژ|پول|مبلغ|کل|همه)$/;
   const pettyHolderMatch = spoken.match(/تنخواه(?:\s*گردان)?(?:ش)?\s+(?:(?:آقای|اقای|آقا|خانم|جناب)\s+)?([آ-ی]{2,})/) || spoken.match(/([آ-ی]{2,})\s+از\s+تنخواه/);
-  const pettyHolder = pettyHolderMatch && !/^(?:رو|را|از|به|با|که|و)$/.test(pettyHolderMatch[1]) ? pettyHolderMatch[1] : null;
+  const onlyPerson = /تنخواه/.test(spoken) && people.length === 1 ? normalizePersian(people[0].name).replace(/^(?:آقای|اقای|آقا|خانم|جناب)\s+/, '') : null;
+  // واژهٔ کنارِ «تنخواه» فقط وقتی دارنده است که جزئی از نامی باشد که جمله گفته («تنخواه برگردوند» نه).
+  const namedHolder = pettyHolderMatch && !NOT_HOLDER.test(pettyHolderMatch[1])
+    && (people.some((item) => normalizePersian(item.name).split(/\s+/).includes(pettyHolderMatch[1])) || !people.length) ? pettyHolderMatch[1] : null;
+  const pettyHolder = namedHolder || onlyPerson;
   for (const movement of movements) {
     // «تنخواه» فقط وقتی تنخواه است که در جمله گفته شده باشد؛ «صندوق» صندوق است.
     for (const side of ['from', 'to']) {
       if (movement[side].kind === 'petty-cash' && !/تنخواه/.test(spoken)) {
         movement[side] = { kind: /صندوق/.test(movement[side].name || '') || /صندوق/.test(spoken) ? 'cash' : 'unknown', name: movement[side].name };
         violations.push(`movements.${movement.id}.${side}:not-petty-cash`);
+      }
+      // تنخواهِ بی‌نام («از تنخواه») با دارندهٔ گفته‌شده: همان تنخواهِ اوست، نه «کدام حساب؟».
+      if (movement[side].kind === 'petty-cash' && pettyHolder && (!movement[side].name || /^تنخواه(?:\s*گردان)?$/.test(normalizePersian(movement[side].name).trim()))) {
+        movement[side] = { kind: 'petty-cash', name: pettyHolder };
+        violations.push(`movements.${movement.id}.${side}:petty-cash-holder`);
       }
     }
     // پولِ وام از بانک وام‌دهنده به حساب ما «انتقال بین حساب‌های خودمان» نیست.
@@ -1168,7 +1188,7 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
         }
       }
     }
-    // «۱۰۰ میلیون به امید گستر جونقان از آینده واریز شد»: مدل «انتقال» نوشت و گیرنده
+    // «۱۰۰ میلیون به امید پارس سپیدان از آینده واریز شد»: مدل «انتقال» نوشت و گیرنده
     // شخص بود (آزمون زندهٔ ۱۲ آبان ۱۴۰۵، A002). انتقال فقط میان حساب‌های خودمان است؛
     // وقتی یک سمت شخص است و سمتِ دیگر حسابِ ما، پرداخت یا دریافت است.
     if (movement.direction === 'transfer' && !loanEvent) {
@@ -1319,7 +1339,7 @@ export function validateUnderstanding(raw, { text = '', now = new Date(), timeZo
         continue;
       }
       if (amount.status !== 'future') continue;
-      // «واس امید گستر صد میلیون از آینده زدیم»، «امروز از آینده: … ۱۰۰ میلیون به جونقان»:
+      // «واس امید پارس صد میلیون از آینده زدیم»، «امروز از آینده: … ۱۰۰ میلیون به سپیدان»:
       // مدل نقش را «پرداختِ آینده» گذاشت (A093، A087). فقط وقتی هیچ‌جای جمله، با «آینده»ی
       // بانک پوشیده، آینده نمی‌گوید؛ وگرنه نقشِ اجباری همان می‌ماند.
       if (STATUS_BY_ROLE[amount.role] && (amount.role !== 'future-payment' || stillFuture(unmask(sentence)))) continue;

@@ -747,3 +747,86 @@ test('A019: «۹ میلیون مالیاتش» مالیاتِ همان خرید 
   assert.deepEqual(plan.components.map((item) => [item.kind, item.amount]), [['obligation', 99_000_000]]);
   assert.deepEqual(parseFinancialText(text, { source: 'voice', now: NOW }).transactions.map((item) => [item.amount, item.category]), [[90_000_000, 'مواد و کالا']]);
 });
+
+test('ریشهٔ ۹ (A083، A084): پیامکِ بانک ریال است — با «ریال» یا بی‌آن — و پیامکِ بی‌نام درآمد یا هزینهٔ حدسی نمی‌سازد', () => {
+  // شکلِ خروجیِ مدل روی سایت (عددها ساختگی): «واریز: 40,000,000,000» با برچسب تومان.
+  const sms = 'بانک آینده\nواریز: 40,000,000,000\nحساب 1111222233334\nمانده: 12,345,678,900\n1405/08/12';
+  const raw = {
+    ...blank(), event: { kind: 'deposit', description: '', status: 'done' },
+    amounts: [amount('amt1', 40_000_000_000, 'واریز: 40,000,000,000', { role: 'received-now', currency: 'toman' }),
+      amount('amt2', 12_345_678_900, 'مانده: 12,345,678,900', { role: 'other', status: 'context', currency: 'toman' })],
+    counterparties: [{ id: 'cp1', name: 'بانک آینده', role: 'bank', evidence: 'بانک آینده' }],
+    movements: [{ id: 'm1', amountRef: 'amt1', direction: 'in', from: { kind: 'bank', name: 'بانک آینده' }, to: { kind: 'us', name: null }, evidence: 'واریز: 40,000,000,000' }],
+  };
+  const { understanding } = validateUnderstanding(raw, { text: sms, now: NOW, ledgerBanks: ['ayandeh'] });
+  // مقدارِ فهم به تومان است: ۴ میلیارد تومان = ۴۰ میلیارد ریالِ پیامک (نه ۴۰ میلیارد تومان).
+  assert.equal(understanding.amounts.find((item) => item.id === 'amt1').value, 4_000_000_000);
+  const plan = buildUnderstandingPlan(understanding, { transcript: sms, now: NOW, resolution: { endpoints: { 'm1.to': { status: 'resolved', accountId: 'b' } } } });
+  assert.equal(plan.route, 'accountant');
+  assert.match(plan.reasons.join(' '), /پیامکِ بانک/);
+  // خانواده: برداشتِ پایا بی‌مقصد، با «ریال».
+  const paya = 'ملت\nبرداشت 2,500,000,000ریال\nانتقال پایا\nمانده 3,210,000,000';
+  const out = validateUnderstanding({ ...blank(), event: { kind: 'transfer', description: '', status: 'done' },
+    amounts: [amount('a1', 250_000_000, 'برداشت 2,500,000,000ریال', { role: 'other', currency: 'rial' })],
+    counterparties: [{ id: 'c1', name: 'ملت', role: 'bank', evidence: 'ملت' }],
+    movements: [{ id: 'm1', amountRef: 'a1', direction: 'transfer', from: { kind: 'bank', name: 'ملت' }, to: { kind: 'unknown', name: null }, evidence: 'انتقال پایا' }] }, { text: paya, now: NOW, ledgerBanks: ['mellat'] }).understanding;
+  assert.equal(out.amounts[0].value, 250_000_000);
+  assert.equal(buildUnderstandingPlan(out, { transcript: paya, now: NOW }).route, 'accountant');
+  // منفی: پیامکی که فروشگاه را نام می‌برد مسیرِ عادی است (A085)؛ جملهٔ عادی دست نمی‌خورد.
+  const card = 'صادرات- خرید با کارت 7,000,000 ریال رستوران نمونه 1405/08/12 13:20';
+  const meal = validateUnderstanding({ ...blank(), event: { kind: 'expense', description: '', status: 'done' },
+    amounts: [amount('a1', 700_000, '7,000,000 ریال', { role: 'paid-now', currency: 'rial' })],
+    counterparties: [{ id: 'c1', name: 'رستوران نمونه', role: 'supplier', evidence: 'رستوران نمونه' }],
+    movements: [{ id: 'm1', amountRef: 'a1', direction: 'out', from: { kind: 'bank', name: 'صادرات' }, to: { kind: 'counterparty', name: 'رستوران نمونه' }, evidence: 'خرید با کارت' }],
+    subject: { what: 'غذا', kind: 'goods', use: 'internal', delivered: 'yes', usefulLifeMonths: null, evidence: 'رستوران' } }, { text: card, now: NOW, ledgerBanks: ['saderat'] }).understanding;
+  assert.equal(meal.amounts[0].value, 700_000);
+  assert.ok(!buildUnderstandingPlan(meal, { transcript: card, now: NOW }).reasons.some((reason) => /پیامکِ بانک/.test(reason)));
+  // جملهٔ گفتاری با «واریز» و نام بانک پیامک نیست: «۵ میلیون» ریال خوانده نمی‌شود (یافتهٔ آزمون حقوق).
+  const spoken = 'واریز حقوق حامد کاوه ۵ میلیون از حساب ملت';
+  assert.equal(validateUnderstanding({ ...blank(), amounts: [amount('a1', 5_000_000, '۵ میلیون')] }, { text: spoken, now: NOW }).understanding.amounts[0].value, 5_000_000);
+  const plain = 'از ملت ۴۰ میلیارد به کاوه دادیم';
+  const said = validateUnderstanding({ ...blank(), amounts: [amount('a1', 40_000_000_000, '۴۰ میلیارد')] }, { text: plain, now: NOW }).understanding;
+  assert.equal(said.amounts[0].value, 40_000_000_000);
+});
+
+test('تنخواه (A047، A048): شارژِ بی‌مبلغ به حسابدار، نه «هیچ پرداختی نیست»؛ برگشت از تنخواهِ یک شخص، تنخواهِ همان شخص', () => {
+  const charge = 'تنخواه کاوه رو شارژ کردیم';
+  const empty = validateUnderstanding({ ...blank(), event: { kind: 'other', description: '', status: 'done' }, counterparties: [{ id: 'c1', name: 'کاوه', role: 'other', evidence: 'کاوه' }] }, { text: charge, now: NOW }).understanding;
+  const asked = buildUnderstandingPlan(empty, { transcript: charge, now: NOW });
+  assert.equal(asked.route, 'accountant');
+  assert.match(asked.reasons.join(' '), /مبلغش در جمله نیست/);
+  // منفی: پرسش، گفتگو، قصدِ آینده و نفی بی‌سند می‌مانند.
+  for (const text of ['سلام، امروز چه خبر؟', 'مانده حساب آینده چقدره؟', 'قراره تنخواه کاوه رو شارژ کنیم', 'هنوز پولی ندادیم']) {
+    const none = validateUnderstanding({ ...blank(), event: { kind: 'other', description: '', status: 'done' } }, { text, now: NOW }).understanding;
+    assert.equal(buildUnderstandingPlan(none, { transcript: text, now: NOW }).route, 'no-entry', text);
+  }
+  // A048: مدل «از تنخواه» را بی‌دارنده نوشت؛ دارنده همان تنها شخصِ جمله است، نه «تومن».
+  const back = 'کاوه پور ۵۰۰ هزار تومن از تنخواه برگردوند به صندوق';
+  const { understanding } = validateUnderstanding({ ...blank(), event: { kind: 'transfer', description: '', status: 'done' },
+    amounts: [amount('a1', 500_000, '۵۰۰ هزار تومن', { role: 'other', currency: 'toman' })],
+    counterparties: [{ id: 'c1', name: 'کاوه پور', role: 'other', evidence: 'کاوه پور' }],
+    movements: [{ id: 'm1', amountRef: 'a1', direction: 'transfer', from: { kind: 'petty-cash', name: 'تنخواه' }, to: { kind: 'cash', name: 'صندوق' }, evidence: 'از تنخواه برگردوند به صندوق' }] }, { text: back, now: NOW });
+  assert.deepEqual(understanding.movements[0].from, { kind: 'petty-cash', name: 'کاوه پور' });
+  assert.equal(understanding.movements[0].direction, 'transfer');
+});
+
+test('A038: کارمندی با نقشِ کاری (بازاریاب، انباردار، پیک) که هزینه را از جیبش داد — هزینه در برابر بدهی به او، نه تسویهٔ بدهی به «تاکسی»', async () => {
+  const { detectPartnerFundedSpend } = await import('../shared/partnerPaidSpeech.js');
+  for (const [text, role] of [['سارا کاوه بازاریاب هزینه تاکسی ۴۵۰ تومن رو از جیب خودش داد', 'بازاریاب'], ['انباردار ۲ میلیون پول حمل رو از جیبش داد', 'انباردار'], ['پیک ۵۰۰ هزار از جیبش داد', 'پیک']]) {
+    assert.deepEqual([detectPartnerFundedSpend(text)?.kind, detectPartnerFundedSpend(text)?.role], ['employee', role], text);
+  }
+  // منفی: بدهیِ تأمین‌کننده که شریک داد مسیرِ تسویه است؛ مدیرعامل شریک است، نه کارمند.
+  assert.equal(detectPartnerFundedSpend('آقای کاوه بدهی پارس پخش رو ۳۰ میلیون از پول شخصی خودش داد'), null);
+  assert.equal(detectPartnerFundedSpend('اجاره دفتر این ماه رو مدیرعامل از جیبش داد ۱۵ میلیون')?.kind, 'partner');
+  // خروجیِ واقعیِ مدل: نقشِ «partner» و جابه‌جاییِ بی‌جهت به «تاکسی».
+  const text = 'سارا کاوه بازاریاب هزینه تاکسی ۴۵۰ تومن رو از جیب خودش داد';
+  const { understanding } = validateUnderstanding({ ...blank(), event: { kind: 'paid-by-partner', description: '', status: 'done' },
+    amounts: [amount('a1', 450_000, 'هزینه تاکسی ۴۵۰ تومن', { role: 'paid-now', currency: 'toman' })],
+    counterparties: [{ id: 'c1', name: 'سارا کاوه', role: 'partner', evidence: 'سارا کاوه' }, { id: 'c2', name: 'تاکسی', role: 'other', evidence: 'هزینه تاکسی' }],
+    movements: [{ id: 'm1', amountRef: 'a1', direction: 'none', from: { kind: 'unknown', name: 'سارا کاوه' }, to: { kind: 'unknown', name: 'تاکسی' }, evidence: 'از جیب خودش داد' }],
+    subject: { what: 'تاکسی', kind: 'service', use: 'internal', category: 'حمل‌ونقل', delivered: 'unknown', usefulLifeMonths: null, evidence: 'هزینه تاکسی' } }, { text, now: NOW });
+  const plan = buildUnderstandingPlan(understanding, { transcript: text, now: NOW, answers: { 'amounts.a1.scale': { value: 'yes' } },
+    resolution: { counterparties: { c1: { status: 'new', name: 'سارا کاوه', candidates: [] }, c2: { status: 'new', name: 'تاکسی', candidates: [] } } } });
+  assert.equal(plan.route, 'ready', JSON.stringify(plan.reasons));
+  assert.deepEqual(plan.components.map((item) => [item.item.type, item.amount, item.item.fundedBy?.kind, item.item.fundedBy?.name]), [['expense', 450_000, 'employee', 'سارا کاوه']]);
+});

@@ -59,18 +59,18 @@ test('خواندن کار و جهت: خانوادهٔ جمله‌ها، با ش�
   for (const [text, action, direction] of [
     ['یه چک ۲۵۰ میلیونی از تعاونی نوین دلیجان گرفتیم سررسید ۳۰ آذر', 'record', 'receivable'],
     ['کاوه ۳ تا چک داد هر کدوم ۱۰۰ میلیون', 'record', 'receivable'],
-    ['چک ۱۵۰ میلیونی از تجارت به امید گستر سپیدان دادیم تاریخ ۱۰ دی', 'record', 'payable'],
+    ['چک ۱۵۰ میلیونی از تجارت به امید پارس سپیدان دادیم تاریخ ۱۰ دی', 'record', 'payable'],
     ['اجاره کارخانه آقای کاوه رو با چک ۵۰ میلیونی ملت دادیم', 'record', 'payable'],
-    ['چک ۱۶۰ میلیونی تابان بافت وصول شد به تجارت', 'clear', 'receivable'],
+    ['چک ۱۶۰ میلیونی نوین بافت وصول شد به تجارت', 'clear', 'receivable'],
     ['چک پارس پلیمر ۳۷۴ میلیون پاس شد نشست تو ملت', 'clear', 'receivable'],
-    ['چک آروند ۱۸۶ میلیون و ۴۰۰ از تجارت پاس شد', 'clear', 'payable'],
+    ['چک آراد ۱۸۶ میلیون و ۴۰۰ از تجارت پاس شد', 'clear', 'payable'],
     ['چک ارزش افزوده سازمان امور مالیاتی ۱۴ میلیون و ۲۰۰ از ملت کسر شد', 'clear', 'payable'],
     ['چکی که به کاوه داده بودیم پاس شد', 'clear', 'payable'],
-    ['چک ۶۰ میلیونی تابان بافت برگشت خورد', 'bounce', null],
+    ['چک ۶۰ میلیونی نوین بافت برگشت خورد', 'bounce', null],
     ['چکمون به سپیدان برگشت خورد', 'bounce', 'payable'],
     ['چکی که کاوه داده بود برگشت خورد', 'bounce', 'receivable'],
     ['چک کاوه رو خوابوندیم به ملت', 'deposit', 'receivable'],
-    ['چک ۱۰۰ میلیونی نوین رو دادیم به امید گستر سپیدان بابت بدهیمون', 'endorse', 'receivable'],
+    ['چک ۱۰۰ میلیونی نوین رو دادیم به امید پارس سپیدان بابت بدهیمون', 'endorse', 'receivable'],
     ['چک مشتری رو دادیم به تامین کننده', 'endorse', 'receivable'],
   ]) {
     const read = readChequeAction(text);
@@ -117,9 +117,9 @@ test('A031: چکِ پرداختیِ اجاره — «بابت چه؟» و دور
 }));
 
 test('A023: سه چکِ بازِ هم‌مبلغ از همان طرف — «کدام؟» با سررسیدها؛ وصول فقط همان چک و به همان بانکِ گفته‌شده', () => inWorkspace(async (accounts) => {
-  const ids = ['2026-10-20', '2026-11-20', '2026-12-20'].map((due) => existing('receivable', 'الیاف تابان بافت دلیجان', 160_000_000, `${due}T00:00:00.000Z`).id);
-  const text = 'چک ۱۶۰ میلیونی تابان بافت وصول شد به تجارت';
-  const said = model('cheque', 160_000_000, '۱۶۰ میلیونی', ['تابان بافت']);
+  const ids = ['2026-10-20', '2026-11-20', '2026-12-20'].map((due) => existing('receivable', 'الیاف نوین بافت کاشان', 160_000_000, `${due}T00:00:00.000Z`).id);
+  const text = 'چک ۱۶۰ میلیونی نوین بافت وصول شد به تجارت';
+  const said = model('cheque', 160_000_000, '۱۶۰ میلیونی', ['نوین بافت']);
   const asked = await understand(text, said);
   const question = asked.plan.questions.find((item) => item.id === 'cheque.target');
   assert.deepEqual(question.options.map((option) => option.value), [...ids, 'none']);
@@ -131,7 +131,7 @@ test('A023: سه چکِ بازِ هم‌مبلغ از همان طرف — «کد
   const lines = allLines();
   // وصول یک چک: یک بدهکارِ تجارت ۱۶۰ و یک بستانکارِ اسناد دریافتنی ۱۶۰ — نه سه.
   assert.equal(lines.filter(([name, value]) => name === 'جاری تجارت' && value === 160_000_000).length, 1);
-  assert.equal(lines.filter(([name, value]) => name === 'اسناد دریافتنی (چک) — الیاف تابان بافت دلیجان' && value === -160_000_000).length, 1);
+  assert.equal(lines.filter(([name, value]) => name === 'اسناد دریافتنی (چک) — الیاف نوین بافت کاشان' && value === -160_000_000).length, 1);
 }));
 
 test('وصول بی‌بانکِ گفته‌شده: حساب پرسیده می‌شود؛ «هیچ‌کدام» به حسابدار', () => inWorkspace(async (accounts) => {
@@ -147,48 +147,48 @@ test('وصول بی‌بانکِ گفته‌شده: حساب پرسیده می�
 }));
 
 test('A029، A030، A024، A025، A027: چکی که در دفتر نیست به حسابدار می‌رود — با دلیل و چک‌های همان طرف', () => inWorkspace(async () => {
-  existing('receivable', 'الیاف تابان بافت دلیجان', 160_000_000, '2026-12-01T00:00:00.000Z');
+  existing('receivable', 'الیاف نوین بافت کاشان', 160_000_000, '2026-12-01T00:00:00.000Z');
   for (const [text, kind, value, evidence, names] of [
-    ['چک آروند ۱۸۶ میلیون و ۴۰۰ از تجارت پاس شد', 'cheque', 186_400_000, '۱۸۶ میلیون و ۴۰۰', ['آروند']],
+    ['چک آراد ۱۸۶ میلیون و ۴۰۰ از تجارت پاس شد', 'cheque', 186_400_000, '۱۸۶ میلیون و ۴۰۰', ['آراد']],
     ['چک ارزش افزوده سازمان امور مالیاتی ۱۴ میلیون و ۲۰۰ از ملت کسر شد', 'other', 14_200_000, '۱۴ میلیون و ۲۰۰', ['سازمان امور مالیاتی']],
-    ['چک ۶۰ میلیونی تابان بافت برگشت خورد', 'cheque', 60_000_000, '۶۰ میلیونی', ['تابان بافت']],
-    ['چک ۱۰۰ میلیونی نوین رو دادیم به امید گستر سپیدان بابت بدهیمون', 'settlement', 100_000_000, '۱۰۰ میلیونی', ['نوین', 'امید گستر سپیدان']],
+    ['چک ۶۰ میلیونی نوین بافت برگشت خورد', 'cheque', 60_000_000, '۶۰ میلیونی', ['نوین بافت']],
+    ['چک ۱۰۰ میلیونی نوین رو دادیم به امید پارس سپیدان بابت بدهیمون', 'settlement', 100_000_000, '۱۰۰ میلیونی', ['نوین', 'امید پارس سپیدان']],
   ]) {
     const item = await understand(text, model(kind, value, evidence, names));
     assert.equal(item.status, 'needs-accountant', text);
     assert.match(item.plan.reasons.join(' '), /در دفتر چک‌ها پیدا نشد/, text);
   }
   // همان طرف با مبلغ دیگر: گفته می‌شود چه هست، ولی انتخاب نمی‌شود.
-  const bounce = await understand('چک ۶۰ میلیونی تابان بافت برگشت خورد', model('cheque', 60_000_000, '۶۰ میلیونی', ['تابان بافت']));
-  assert.match(bounce.plan.reasons.join(' '), /تابان بافت دلیجان — ۱۶۰٬۰۰۰٬۰۰۰/);
+  const bounce = await understand('چک ۶۰ میلیونی نوین بافت برگشت خورد', model('cheque', 60_000_000, '۶۰ میلیونی', ['نوین بافت']));
+  assert.match(bounce.plan.reasons.join(' '), /نوین بافت کاشان — ۱۶۰٬۰۰۰٬۰۰۰/);
   assert.equal(chequeRows()[0].status, 'open');
 }));
 
 test('برگشت، سپردن، واگذاری و پاسِ چکِ خودمان — هر کدام روی همان چکِ انتخاب‌شده', () => inWorkspace(async (accounts) => {
-  const bounced = existing('receivable', 'تابان بافت', 60_000_000, '2026-11-01T00:00:00.000Z');
+  const bounced = existing('receivable', 'نوین بافت', 60_000_000, '2026-11-01T00:00:00.000Z');
   const deposited = existing('receivable', 'کاوه پلاست', 70_000_000, '2026-12-01T00:00:00.000Z');
   const endorsed = existing('receivable', 'تعاونی نوین', 100_000_000, '2026-12-05T00:00:00.000Z');
-  const ours = existing('payable', 'آروند صنعت', 186_400_000, '2026-11-02T00:00:00.000Z');
+  const ours = existing('payable', 'آراد صنعت', 186_400_000, '2026-11-02T00:00:00.000Z');
   const run = async (text, said, id, extra = []) => {
     const item = await understand(text, said, [target(id), ...extra]);
     assert.equal(item.status, 'ready', `${text} ${JSON.stringify(item.plan.questions)} ${item.plan.reasons}`);
     database.commitUnderstandingCase(item.id, { now: new Date(NOW) });
   };
-  await run('چک ۶۰ میلیونی تابان بافت برگشت خورد', model('cheque', 60_000_000, '۶۰ میلیونی', ['تابان بافت']), bounced.id);
+  await run('چک ۶۰ میلیونی نوین بافت برگشت خورد', model('cheque', 60_000_000, '۶۰ میلیونی', ['نوین بافت']), bounced.id);
   await run('چک ۷۰ میلیونی کاوه پلاست رو خوابوندیم به ملت', model('cheque', 70_000_000, '۷۰ میلیونی', ['کاوه پلاست']), deposited.id);
-  await run('چک ۱۰۰ میلیونی نوین رو دادیم به امید گستر سپیدان بابت بدهیمون', model('settlement', 100_000_000, '۱۰۰ میلیونی', ['نوین', 'امید گستر سپیدان']), endorsed.id);
-  await run('چک آروند صنعت ۱۸۶ میلیون و ۴۰۰ از تجارت پاس شد', model('cheque', 186_400_000, '۱۸۶ میلیون و ۴۰۰', ['آروند صنعت']), ours.id);
+  await run('چک ۱۰۰ میلیونی نوین رو دادیم به امید پارس سپیدان بابت بدهیمون', model('settlement', 100_000_000, '۱۰۰ میلیونی', ['نوین', 'امید پارس سپیدان']), endorsed.id);
+  await run('چک آراد صنعت ۱۸۶ میلیون و ۴۰۰ از تجارت پاس شد', model('cheque', 186_400_000, '۱۸۶ میلیون و ۴۰۰', ['آراد صنعت']), ours.id);
   const rows = Object.fromEntries(chequeRows().map((row) => [row.name, row]));
-  assert.equal(rows['تابان بافت'].status, 'bounced');
+  assert.equal(rows['نوین بافت'].status, 'bounced');
   assert.equal(rows['کاوه پلاست'].status, 'deposited');
-  assert.deepEqual([rows['تعاونی نوین'].status, rows['تعاونی نوین'].transferredTo], ['transferred', 'امید گستر سپیدان']);
-  assert.equal(rows['آروند صنعت'].status, 'cleared');
+  assert.deepEqual([rows['تعاونی نوین'].status, rows['تعاونی نوین'].transferredTo], ['transferred', 'امید پارس سپیدان']);
+  assert.equal(rows['آراد صنعت'].status, 'cleared');
   const lines = allLines();
   const has = (account, value) => assert.ok(lines.some(([name, amount]) => name === account && amount === value), `${account} ${value}`);
-  has('حساب دریافتنی — تابان بافت', 60_000_000); // برگشت: طلب دوباره باز
-  has('حساب پرداختنی — امید گستر سپیدان', 100_000_000); // واگذاری: بدهی ما به گیرنده کم شد
+  has('حساب دریافتنی — نوین بافت', 60_000_000); // برگشت: طلب دوباره باز
+  has('حساب پرداختنی — امید پارس سپیدان', 100_000_000); // واگذاری: بدهی ما به گیرنده کم شد
   has('اسناد دریافتنی (چک) — تعاونی نوین', -100_000_000);
-  has('اسناد پرداختنی (چک) — آروند صنعت', 186_400_000); // پاسِ چکِ خودمان
+  has('اسناد پرداختنی (چک) — آراد صنعت', 186_400_000); // پاسِ چکِ خودمان
   has('جاری تجارت', -186_400_000);
   // سپردن به بانک سندی ندارد: اسناد دریافتنیِ کاوه پلاست فقط همان ثبتِ اولیه را دارد.
   assert.equal(lines.filter(([name]) => name === 'اسناد دریافتنی (چک) — کاوه پلاست').length, 1);
@@ -212,14 +212,14 @@ test('مسیر بی‌AI: وصول، پاس، برگشت، سپردن و واگ�
   const { matchOpenCheques } = await import('../shared/chequeSpeech.js');
   const { runVoice } = await import('./helpers/voicePipeline.js');
   for (const [text, action, direction, amount, name, endorsee, bankId] of [
-    ['چک ۱۶۰ میلیونی تابان بافت وصول شد به تجارت', 'clear', 'receivable', 160_000_000, 'تابان بافت', '', 'tejarat'],
-    ['چک آروند پیشه ۱۸۶ میلیون و ۴۰۰ از ملت پاس شد', 'clear', 'payable', 186_400_000, 'آروند پیشه', '', 'mellat'],
+    ['چک ۱۶۰ میلیونی نوین بافت وصول شد به تجارت', 'clear', 'receivable', 160_000_000, 'نوین بافت', '', 'tejarat'],
+    ['چک آراد پیشه ۱۸۶ میلیون و ۴۰۰ از ملت پاس شد', 'clear', 'payable', 186_400_000, 'آراد پیشه', '', 'mellat'],
     ['چک ارزش افزوده سازمان امور مالیاتی ۱۴ میلیون و ۲۰۰ از ملت کسر شد', 'clear', 'payable', 14_200_000, 'سازمان امور مالیاتی', '', 'mellat'],
-    ['چک ۶۰ میلیونی تابان بافت برگشت خورد', 'bounce', null, 60_000_000, 'تابان بافت', '', null],
+    ['چک ۶۰ میلیونی نوین بافت برگشت خورد', 'bounce', null, 60_000_000, 'نوین بافت', '', null],
     ['چکمون به سپیدان برگشت خورد', 'bounce', 'payable', null, 'سپیدان', '', null],
     ['چکی که کاوه داده بود برگشت خورد', 'bounce', 'receivable', null, 'کاوه', '', null],
     ['چک کاوه پلاست رو خوابوندیم به ملت', 'deposit', 'receivable', null, 'کاوه پلاست', '', 'mellat'],
-    ['چک ۱۰۰ میلیونی نوین رو دادیم به امید گستر سپیدان بابت بدهیمون', 'endorse', 'receivable', 100_000_000, 'نوین', 'امید گستر سپیدان', null],
+    ['چک ۱۰۰ میلیونی نوین رو دادیم به امید پارس سپیدان بابت بدهیمون', 'endorse', 'receivable', 100_000_000, 'نوین', 'امید پارس سپیدان', null],
   ]) {
     const draft = chequeActionDraft(text);
     assert.deepEqual([draft.action, draft.direction, draft.amount, draft.name, draft.endorsee, draft.bankId], [action, direction, amount, name, endorsee, bankId], text);
@@ -231,12 +231,12 @@ test('مسیر بی‌AI: وصول، پاس، برگشت، سپردن و واگ�
   }
   // همان انتخابِ سرور: نام واژه‌به‌واژه، مبلغ دقیق، جهت؛ مبلغِ دیگر فقط گفته می‌شود.
   const register = [
-    { id: 'x1', direction: 'receivable', counterpartyName: 'الیاف تابان بافت دلیجان', amount: 160_000_000 },
-    { id: 'x2', direction: 'receivable', counterpartyName: 'الياف تابان بافت دليجان', amount: 160_000_000 },
-    { id: 'x3', direction: 'payable', counterpartyName: 'تابان بافت', amount: 160_000_000 },
-    { id: 'x4', direction: 'receivable', counterpartyName: 'تابان', amount: 160_000_000 },
+    { id: 'x1', direction: 'receivable', counterpartyName: 'الیاف نوین بافت کاشان', amount: 160_000_000 },
+    { id: 'x2', direction: 'receivable', counterpartyName: 'الياف نوين بافت کاشان', amount: 160_000_000 },
+    { id: 'x3', direction: 'payable', counterpartyName: 'نوین بافت', amount: 160_000_000 },
+    { id: 'x4', direction: 'receivable', counterpartyName: 'نوین', amount: 160_000_000 },
   ];
-  const found = matchOpenCheques(register, { direction: 'receivable', amount: 160_000_000, name: 'تابان بافت' });
+  const found = matchOpenCheques(register, { direction: 'receivable', amount: 160_000_000, name: 'نوین بافت' });
   assert.deepEqual(found.exact.map((row) => row.id), ['x1', 'x2']);
-  assert.deepEqual(matchOpenCheques(register, { direction: 'receivable', amount: 60_000_000, name: 'تابان بافت' }).sameParty.map((row) => row.id), ['x1', 'x2']);
+  assert.deepEqual(matchOpenCheques(register, { direction: 'receivable', amount: 60_000_000, name: 'نوین بافت' }).sameParty.map((row) => row.id), ['x1', 'x2']);
 });

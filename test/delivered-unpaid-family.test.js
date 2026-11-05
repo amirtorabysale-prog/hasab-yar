@@ -30,9 +30,9 @@ const asksAccount = (plan) => plan.questions.some((item) => /کدام حساب|�
 
 test('A018 و A021 (سایت): فاکتور یا جنسِ رسیده بدهیِ نسیه است، هر جهتی که مدل برای پول نوشته باشد', () => {
   for (const [text, value, evidence, name, kind, direction] of [
-    ['فاکتور خرید ۲۸۱ میلیون و ۲۰۰ از پلی اکریل ایران رسید، شامل ارزش افزوده', 281_200_000, '۲۸۱ میلیون و ۲۰۰', 'پلی اکریل ایران', 'purchase', 'out'],
-    ['پودرهای میکرونیزه ایران ۱۲۱ میلیون جنس فرستاد با ارزش افزوده ۱۲ و ۱۰۰', 121_000_000, '۱۲۱ میلیون', 'پودرهای میکرونیزه ایران', 'income', 'in'],
-    ['پودرهای میکرونیزه ایران ۱۲۱ میلیون جنس فرستاد با ارزش افزوده ۱۲ و ۱۰۰', 121_000_000, '۱۲۱ میلیون', 'پودرهای میکرونیزه ایران', 'purchase', 'in'],
+    ['فاکتور خرید ۲۸۱ میلیون و ۲۰۰ از پلیمر آریا ایران رسید، شامل ارزش افزوده', 281_200_000, '۲۸۱ میلیون و ۲۰۰', 'پلیمر آریا ایران', 'purchase', 'out'],
+    ['پودرهای صنعتی آریا ۱۲۱ میلیون جنس فرستاد با ارزش افزوده ۱۲ و ۱۰۰', 121_000_000, '۱۲۱ میلیون', 'پودرهای صنعتی آریا', 'income', 'in'],
+    ['پودرهای صنعتی آریا ۱۲۱ میلیون جنس فرستاد با ارزش افزوده ۱۲ و ۱۰۰', 121_000_000, '۱۲۱ میلیون', 'پودرهای صنعتی آریا', 'purchase', 'in'],
     ['فاکتور خرید ۵۰ میلیون از نوین رسید', 50_000_000, '۵۰ میلیون', 'نوین', 'purchase', 'out'],
     ['فاکتور نوین اومد ۵۰ میلیون', 50_000_000, '۵۰ میلیون', 'نوین', 'expense', 'out'],
     ['بار نوین رسید ۵۰ میلیون', 50_000_000, '۵۰ میلیون', 'نوین', 'purchase', 'out'],
@@ -89,9 +89,9 @@ test('مسیر بی‌AI: جنس یا فاکتورِ رسیده/فرستاده �
   const { runVoice } = await import('./helpers/voicePipeline.js');
   const { detectVoiceIntent } = await import('../shared/voiceIntent.js');
   for (const [text, documentType, amountValue, name] of [
-    ['فاکتور خرید ۲۸۱ میلیون و ۲۰۰ از پلی اکریل ایران رسید، شامل ارزش افزوده', 'purchase', 281_200_000, 'پلی اکریل ایران'],
-    ['پودرهای میکرونیزه ایران ۱۲۱ میلیون جنس فرستاد با ارزش افزوده ۱۲ و ۱۰۰', 'purchase', 121_000_000, 'پودرهای میکرونیزه ایران'],
-    ['پودرهای میکرونیزه ایران ۱۲۱ میلیون جنس فرستاد', 'purchase', 121_000_000, 'پودرهای میکرونیزه ایران'],
+    ['فاکتور خرید ۲۸۱ میلیون و ۲۰۰ از پلیمر آریا ایران رسید، شامل ارزش افزوده', 'purchase', 281_200_000, 'پلیمر آریا ایران'],
+    ['پودرهای صنعتی آریا ۱۲۱ میلیون جنس فرستاد با ارزش افزوده ۱۲ و ۱۰۰', 'purchase', 121_000_000, 'پودرهای صنعتی آریا'],
+    ['پودرهای صنعتی آریا ۱۲۱ میلیون جنس فرستاد', 'purchase', 121_000_000, 'پودرهای صنعتی آریا'],
     ['اقای نوین ۵۰ میلیون جنس اورد', 'purchase', 50_000_000, 'نوین'],
     ['بار نوین رسید ۵۰ میلیون', 'purchase', 50_000_000, 'نوین'],
     ['شرکت نوین پلاست 50 میلیون بار آورد', 'purchase', 50_000_000, 'شرکت نوین پلاست'],
@@ -111,32 +111,32 @@ test('مسیر بی‌AI: جنس یا فاکتورِ رسیده/فرستاده �
 
 test('کارت فاکتور: مبلغِ «شامل ارزش افزوده» با نرخ انتخاب‌شده پایه می‌شود؛ «با ارزش افزوده ۱۲ و ۱۰۰» نه', async () => {
   const { detectVoiceIntent, invoiceDraftPayload } = await import('../shared/voiceIntent.js');
-  const inclusive = detectVoiceIntent('فاکتور خرید ۲۸۱ میلیون و ۲۰۰ از پلی اکریل ایران رسید، شامل ارزش افزوده', { now: NOW });
+  const inclusive = detectVoiceIntent('فاکتور خرید ۲۸۱ میلیون و ۲۰۰ از پلیمر آریا ایران رسید، شامل ارزش افزوده', { now: NOW });
   assert.equal(invoiceDraftPayload({ ...inclusive, taxRatePercent: 10 }, { taxRateId: 't10' }).items[0].unitPrice, 255_636_364);
   assert.equal(invoiceDraftPayload(inclusive, { taxRateId: null }).items[0].unitPrice, 281_200_000, 'بی‌نرخ، همان مبلغ');
-  const stated = detectVoiceIntent('پودرهای میکرونیزه ایران ۱۲۱ میلیون جنس فرستاد با ارزش افزوده ۱۲ و ۱۰۰', { now: NOW });
+  const stated = detectVoiceIntent('پودرهای صنعتی آریا ۱۲۱ میلیون جنس فرستاد با ارزش افزوده ۱۲ و ۱۰۰', { now: NOW });
   assert.equal(invoiceDraftPayload({ ...stated, taxRatePercent: 10 }, { taxRateId: 't10' }).items[0].unitPrice, 121_000_000);
 });
 
 test('A017 (سایت): واژهٔ بانکی در دلِ نامِ شرکت بانک نیست — طرف حساب می‌ماند، هر نقشی که مدل داده باشد', async () => {
   const { bankPartyName, detectBank } = await import('../shared/banks.js');
-  for (const name of ['هومان تجارت ماندگار', 'پارس ملت پلاست', 'صادرات گستر', 'سپه سالار پخش', 'شرکت ملت']) assert.equal(bankPartyName(name), null, name);
+  for (const name of ['کیان تجارت پایدار', 'پارس ملت پلاست', 'صادرات گستر', 'سپه سالار پخش', 'شرکت ملت']) assert.equal(bankPartyName(name), null, name);
   for (const [name, bankId] of [['تجارت', 'tejarat'], ['ملت', 'mellat'], ['بانک ملت', 'mellat'], ['ملت 9614525051', 'mellat'], ['حساب جاری ملت', 'mellat'],
     ['ملت شعبه ونک', 'mellat'], ['صادرات ایران', 'saderat'], ['بانک اينده 0101219326003', 'ayandeh']]) assert.equal(bankPartyName(name)?.bankId, bankId, name);
   // در جمله: میانِ دو واژهٔ نام، نامِ شرکت است؛ کنارِ حرف اضافه، عدد، «حساب» یا فعل، بانک.
-  for (const text of ['از هومان تجارت ماندگار ۴۰۰ میلیون مواد خریدیم', 'پارس ملت پلاست ۵۰ میلیون واریز کرد']) assert.equal(detectBank(text), null, text);
+  for (const text of ['از کیان تجارت پایدار ۴۰۰ میلیون مواد خریدیم', 'پارس ملت پلاست ۵۰ میلیون واریز کرد']) assert.equal(detectBank(text), null, text);
   for (const [text, bankId] of [['از ملت قسط وام دادیم', 'mellat'], ['از ملت ۵ میلیون به نوین دادیم', 'mellat'], ['۵۰ میلیون ملت واریز شد', 'mellat'],
     ['از حساب ملت به سامان منتقل کردیم', 'mellat'], ['نوین ۵ میلیون به ملت ریخت', 'mellat'], ['از تجارت ۴۰۰ میلیون به نوین دادیم', 'tejarat']]) assert.equal(detectBank(text)?.bankId, bankId, text);
 
-  const text = 'از هومان تجارت ماندگار ۴۰۰ میلیون مواد خریدیم با ۱۰ درصد ارزش افزوده، نسیه';
+  const text = 'از کیان تجارت پایدار ۴۰۰ میلیون مواد خریدیم با ۱۰ درصد ارزش افزوده، نسیه';
   for (const role of ['supplier', 'bank']) {
-    const raw = reading(text, 'purchase', 400_000_000, '۴۰۰ میلیون', 'in', 'هومان تجارت ماندگار',
+    const raw = reading(text, 'purchase', 400_000_000, '۴۰۰ میلیون', 'in', 'کیان تجارت پایدار',
       { amounts: [amount('a2', null, '۱۰ درصد ارزش افزوده', { role: 'tax', partOf: 'a1' })] });
     raw.counterparties[0].role = role;
     const { understanding, plan } = run(text, raw);
     assert.notEqual(understanding.counterparties[0].role, 'bank', role);
     assert.ok(!plan.questions.some((item) => /طرف حساب چه کسی/.test(item.text)), role);
-    assert.deepEqual(plan.components.map((item) => [item.kind, item.amount, item.item.contactName]), [['obligation', 440_000_000, 'هومان تجارت ماندگار']], role);
+    assert.deepEqual(plan.components.map((item) => [item.kind, item.amount, item.item.contactName]), [['obligation', 440_000_000, 'کیان تجارت پایدار']], role);
   }
 });
 
@@ -144,12 +144,12 @@ test('A017 مسیر بی‌AI: «خریدیم/فروختیم … نسیه» کا
   const { runVoice } = await import('./helpers/voicePipeline.js');
   const { detectVoiceIntent } = await import('../shared/voiceIntent.js');
   for (const [text, documentType] of [
-    ['از هومان تجارت ماندگار ۴۰۰ میلیون مواد خریدیم با ۱۰ درصد ارزش افزوده، نسیه', 'purchase'],
-    ['به هومان تجارت ماندگار ۴۰۰ میلیون فروختیم نسیه', 'sales'],
+    ['از کیان تجارت پایدار ۴۰۰ میلیون مواد خریدیم با ۱۰ درصد ارزش افزوده، نسیه', 'purchase'],
+    ['به کیان تجارت پایدار ۴۰۰ میلیون فروختیم نسیه', 'sales'],
   ]) {
     const result = runVoice(text);
     assert.deepEqual([result.path, result.items[0].outcome, result.items[0].documentType, result.items[0].amount], ['invoice', 'post', documentType, 400_000_000], text);
-    assert.equal(detectVoiceIntent(text, { now: NOW }).contactName, 'هومان تجارت ماندگار', text);
+    assert.equal(detectVoiceIntent(text, { now: NOW }).contactName, 'کیان تجارت پایدار', text);
   }
   for (const text of ['از نوین ۴۰۰ میلیون خریدیم نصفش نقد بقیه نسیه', 'از ملت ۴۰۰ میلیون خریدیم نسیه', 'از نوین ۴۰۰ میلیون خریدیم']) assert.notEqual(runVoice(text).path, 'invoice', text);
 });
@@ -157,10 +157,10 @@ test('A017 مسیر بی‌AI: «خریدیم/فروختیم … نسیه» کا
 test('نام بی‌عنوانِ پس از «از/به»: واژهٔ سوم فقط وقتی نام همان‌جا تمام می‌شود (A017 در برابر A019)', async () => {
   const { extractContactCandidate } = await import('../shared/counterpartySpeech.js');
   for (const [text, name] of [
-    ['از هومان تجارت ماندگار ۴۰۰ میلیون مواد خریدیم', 'هومان تجارت ماندگار'],
-    ['از پلی اکریل ایران رسید', 'پلی اکریل ایران'],
-    ['۱۰۰ میلیون به امید گستر جونقان از آینده واریز شد', 'امید گستر جونقان'],
-    ['از مانا کالا مستربچ قرمز ۹۰ میلیون خریدیم ۹ میلیون مالیاتش، پولشو بعدا میدیم', 'مانا کالا'],
+    ['از کیان تجارت پایدار ۴۰۰ میلیون مواد خریدیم', 'کیان تجارت پایدار'],
+    ['از پلیمر آریا ایران رسید', 'پلیمر آریا ایران'],
+    ['۱۰۰ میلیون به امید پارس سپیدان از آینده واریز شد', 'امید پارس سپیدان'],
+    ['از ماهان کالا مستربچ قرمز ۹۰ میلیون خریدیم ۹ میلیون مالیاتش، پولشو بعدا میدیم', 'ماهان کالا'],
     ['از رضا دو میلیون طلب دارم', 'رضا'],
   ]) assert.equal(extractContactCandidate(text).name, name, text);
 });
