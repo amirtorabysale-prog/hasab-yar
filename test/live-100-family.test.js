@@ -694,3 +694,21 @@ test('آزمون دوباره (۱۴ آبان) A044: شارژِ تنخواهِ ی
   assert.equal(pickPettyCashAccount(funds, { holder: 'صالحی' })?.id, 'p2');
   assert.equal(pickPettyCashAccount(funds, { holder: 'کاوه' })?.id, 'p1');
 });
+
+test('ریشهٔ ۸ (A066، A088): «فقط همین یک ماه» اجارهٔ همین ماه را هزینهٔ همین ماه می‌کند؛ دورهٔ بلندتر و ماهِ بعد پیش‌پرداخت می‌مانند', async () => {
+  const { FACT_QUESTIONS } = await import('../shared/factRequirements.js');
+  const { applyAnswer } = await import('../shared/questionAnswer.js');
+  const { transactionEventDecision } = await import('../server/transactionEvent.js');
+  assert.equal(FACT_QUESTIONS.servicePeriodEnd.options[0].label, 'فقط همین یک ماه');
+  const at = '2026-11-03T09:00:00.000Z';
+  const treatment = (type, start, end, extra = {}) => {
+    let item = { type, amount: 15_000_000, category: 'اجاره', occurredAt: at, accountId: 'cash', contactName: 'خانم کاوه', rawText: 'اجاره دفتر خانم کاوه ۱۵ میلیون از ملت', description: 'اجاره دفتر', ...extra };
+    item = { ...item, ...applyAnswer(item, { fact: 'servicePeriodStart', value: start }, { today: at }) };
+    item = { ...item, ...applyAnswer(item, { fact: 'servicePeriodEnd', value: end }, { today: at }) };
+    return [item.servicePeriodEnd.slice(0, 10), transactionEventDecision(item, { transcript: item.rawText, policy: { engineV2: true } }).accountingDecision?.treatment];
+  };
+  assert.deepEqual(treatment('expense', 'this-month', 'one-month', { paymentPurpose: 'expense' }), ['2026-11-21', 'period-expense'], 'آبان تا ۳۰ آبان');
+  assert.equal(treatment('expense', 'this-month', 'three-months', { paymentPurpose: 'expense' })[1], 'prepaid-expense');
+  assert.equal(treatment('expense', 'this-month', 'one-year', { paymentPurpose: 'expense' })[1], 'prepaid-expense');
+  assert.equal(treatment('expense', 'next-month', 'one-month', { paymentPurpose: 'expense' })[1], 'prepaid-expense', 'اجارهٔ آذر که آبان پرداخت شد');
+});

@@ -262,6 +262,10 @@ export const FACT_QUESTIONS = Object.freeze({
     kind: QUESTION_KINDS.OPTIONS,
     text: 'تا کِی ادامه دارد؟',
     options: Object.freeze([
+      // «اجاره دفتر ۱۵ میلیون از ملت»: اجارهٔ همین ماه هزینهٔ همین ماه است. بی‌این گزینه،
+      // کوتاه‌ترین انتخاب سه ماه بود و اجارهٔ یک ماه پیش‌پرداخت می‌شد (آزمون زندهٔ ۱۰۰،
+      // A066 و A088، ریشهٔ ۸).
+      Object.freeze({ value: 'one-month', label: 'فقط همین یک ماه' }),
       Object.freeze({ value: 'one-year', label: 'یک سال' }),
       Object.freeze({ value: 'six-months', label: 'شش ماه' }),
       Object.freeze({ value: 'three-months', label: 'سه ماه' }),

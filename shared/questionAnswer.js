@@ -41,7 +41,7 @@ const START_OPTIONS = Object.freeze({
   }),
 });
 
-const END_MONTHS = Object.freeze({ 'one-year': 12, 'six-months': 6, 'three-months': 3 });
+const END_MONTHS = Object.freeze({ 'one-month': 1, 'one-year': 12, 'six-months': 6, 'three-months': 3 });
 
 /**
  * جواب را به تکه‌ای از رویداد تبدیل می‌کند.
