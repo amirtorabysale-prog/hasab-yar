@@ -1,4 +1,4 @@
-import { DEFAULT_CHART_TEMPLATE, applySuggestedChartMappings, bulkMapLedgerAccounts, chartMappingOverview, dimensionBalance, importChartOfAccounts, installDefaultChartTemplate, listAnalyticAccounts, listChartAccounts, listCostCenters, mapLedgerAccountToChart, parseChartCsv, saveAnalyticAccount, saveChartAccount, saveCostCenter } from '../chartOfAccounts.js';
+import { DEFAULT_CHART_TEMPLATE, applySuggestedChartMappings, bulkMapLedgerAccounts, chartMappingOverview, dimensionBalance, importChartOfAccounts, installDefaultChartTemplate, listAnalyticAccounts, listChartAccounts, listCostCenters, mapLedgerAccountToChart, parseChartCsv, saveAnalyticAccount, saveChartAccount, saveCostCenter, chartCodingStyle, childCodeWidth } from '../chartOfAccounts.js';
 import { activeWorkspaceDatabase, audit, currentTimeZone, currentWorkspace } from './core.js';
 import { analyticRowsFromFile, chartRowsFromFile, openingRowsFromFile } from '../spreadsheetImport.js';
 import { buildWorkbook } from '../spreadsheet.js';
@@ -19,6 +19,9 @@ export function chartOverview() {
     analytics: listAnalyticAccounts(database, { includeInactive: true }),
     costCenters: listCostCenters(database, { includeInactive: true }),
     template: { accountCount: DEFAULT_CHART_TEMPLATE.length },
+    // «prefix» یا «segmented» (پارسیان): رابط کد کاملِ حساب تازه را با همین پیش‌نمایش می‌دهد.
+    codingStyle: chartCodingStyle(database),
+    childCodeWidth: childCodeWidth(database),
   };
 }
 
@@ -40,8 +43,22 @@ export function installChartTemplate() {
 }
 
 export function saveChartAccountEntry(values = {}) {
-  const item = saveChartAccount(activeWorkspaceDatabase(), values);
-  audit('save', 'chart_account', item.id, { code: item.code, name: item.name, level: item.level });
+  const database = activeWorkspaceDatabase();
+  const count = () => database.prepare('SELECT COUNT(*) AS count FROM chart_accounts').get().count;
+  const before = count();
+  database.exec('BEGIN IMMEDIATE');
+  let item;
+  let created = false;
+  try {
+    item = saveChartAccount(database, values);
+    created = count() > before;
+    // معینِ تازه بی حساب دفتر در هیچ سندی انتخاب‌شدنی نیست؛ مثل نصب الگو و ورود بکاپ، همان لحظه ساخته می‌شود.
+    if (created && item.level === 'subsidiary' && item.active) {
+      ledgerAccountForChart(database, { id: item.id, code: item.code, name: item.name, type: item.type, normalSide: item.normal_side }, (type) => nextLedgerCode(database, type));
+    }
+    database.exec('COMMIT');
+  } catch (error) { database.exec('ROLLBACK'); throw error; }
+  audit('save', 'chart_account', item.id, { code: item.code, name: item.name, level: item.level, created, active: Boolean(item.active) });
   return item;
 }
 

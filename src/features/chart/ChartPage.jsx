@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import ExcelImportPanel from '../accounting/ExcelImportPanel.jsx';
 import ParsianBackupPanel from './ParsianBackupPanel.jsx';
+import ChartTree from './ChartTree.jsx';
 import { FirmSummaryTile } from '../firm/FirmConsolePage.jsx';
 import { api } from '../../lib/api.js';
 import { digitsOnly } from '../../components/common.jsx';
@@ -112,6 +113,9 @@ function BulkMappingBar({ mapping, chartAccounts, notify, onChanged }) {
 }
 
 const CHART_TABS = ['mapping', 'chart', 'dimensions', 'import', 'parsian'];
+const CHART_VIEW_KEY = 'hy-chart-view';
+// نمای برگهٔ «درخت کدینگ»: درخت یا جدولِ کامل. فقط یک ترجیحِ همین مرورگر است.
+const storedChartView = () => { try { return window.localStorage.getItem(CHART_VIEW_KEY) === 'table' ? 'table' : 'tree'; } catch { return 'tree'; } };
 
 export function ChartPage({ access, notify, initialTab = '', onTabChange, refreshApp }) {
   const [overview, setOverview] = useState(null);
@@ -122,6 +126,8 @@ export function ChartPage({ access, notify, initialTab = '', onTabChange, refres
   const [mappingFilter, setMappingFilter] = useState('');
   useEffect(() => { if (CHART_TABS.includes(initialTab)) setTab(initialTab); }, [initialTab]);
   const [dimension, setDimension] = useState(null);
+  const [chartView, setChartView] = useState(storedChartView);
+  const chooseChartView = (view) => { setChartView(view); try { window.localStorage.setItem(CHART_VIEW_KEY, view); } catch { /* حالت خصوصی */ } };
   const canManage = ['owner', 'manager'].includes(access?.workspace?.role);
 
   const load = useCallback(async () => {
@@ -230,7 +236,20 @@ export function ChartPage({ access, notify, initialTab = '', onTabChange, refres
       <ShowMore view={mappingView} />
     </div>}
 
-    {tab === 'chart' && <div className="mt-4 overflow-x-auto">
+    {tab === 'chart' && accounts.length > 0 && <div className="mt-4 flex justify-end">
+      <div role="group" aria-label="نمای کدینگ" className="flex rounded-lg border border-line bg-surface p-0.5 text-[12px] font-bold">
+        {[['tree', 'درخت'], ['table', 'جدول']].map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={chartView === id} onClick={() => chooseChartView(id)}
+            className={`min-h-9 rounded-md px-4 transition-colors ${chartView === id ? 'bg-accent/12 text-accent' : 'text-muted hover:text-ink'}`}>{label}</button>
+        ))}
+      </div>
+    </div>}
+
+    {tab === 'chart' && chartView === 'tree' && <div className="mt-3">
+      <ChartTree accounts={accounts} codingStyle={overview?.codingStyle} childCodeWidth={overview?.childCodeWidth} canManage={canManage} notify={notify} onChanged={load} />
+    </div>}
+
+    {tab === 'chart' && chartView === 'table' && <div className="mt-3 overflow-x-auto">
       {!accounts.length && <p className="py-8 text-center text-sm text-muted">کدینگی برای نمایش نیست.</p>}
       <table className="w-full min-w-[560px] text-right text-[13px]">
         <thead className="border-b border-line text-[12px] text-muted"><tr><th className="pb-2 pl-3 font-bold">کد</th><th className="pb-2 pl-3 font-bold">نام</th><th className="pb-2 pl-3 font-bold">سطح</th><th className="pb-2 pl-3 font-bold">نوع</th><th className="pb-2 pl-3 font-bold">تفصیلی اجباری</th><th className="pb-2 font-bold">حساب متصل</th></tr></thead>

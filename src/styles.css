@@ -496,3 +496,17 @@ main table tbody tr:hover { background: rgb(var(--c-subtle)); }
   .report-details > ul { display: block; }
   .rq-step { animation: none !important; }
 }
+
+/* ── درخت کدینگ ───────────────────────────────────────────────────────── */
+/* خط راهنمای هر سطح؛ تورفتگی با margin/padding منطقی تا در راست‌به‌چپ درست بنشیند. */
+.chart-tree .tree-children { margin-inline-start: 19px; padding-inline-start: 8px; border-inline-start: 1px solid rgb(var(--c-line)); }
+.chart-tree .tree-item:focus-visible { outline: none; }
+.chart-tree .tree-item:focus-visible > .tree-row { box-shadow: inset 0 0 0 2px rgb(var(--c-accent) / .55); }
+.chart-tree .tree-item[aria-selected="true"] > .tree-row { background: rgb(var(--c-accent) / .06); }
+/* کارهای هر ردیف فقط وقتی لازم‌اند دیده می‌شوند؛ روی لمسی همیشه. */
+.chart-tree .tree-actions { opacity: 0; transition: opacity .12s ease; }
+.chart-tree .tree-row:hover .tree-actions, .chart-tree .tree-row:focus-within .tree-actions,
+.chart-tree .tree-item:focus-visible > .tree-row .tree-actions, .chart-tree .tree-item[aria-selected="true"] > .tree-row .tree-actions { opacity: 1; }
+@media (hover: none) { .chart-tree .tree-actions { opacity: 1; } }
+.tree-reveal, .chart-tree .tree-children { animation: tree-reveal .14s ease-out; }
+@keyframes tree-reveal { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }

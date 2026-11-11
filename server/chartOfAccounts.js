@@ -29,7 +29,7 @@ export {
 } from './chartOfAccounts/ledgerMapping.js';
 export {
   chartAccountByCode, importChartOfAccounts, ensureOpeningEquityMapping, ensureTaxPenaltyTemplate, ensureRetainedEarningsTemplate,
-  ensurePettyCashChartRole, installDefaultChartTemplate, saveChartAccount,
+  ensurePettyCashChartRole, installDefaultChartTemplate, saveChartAccount, chartCodingStyle, composeChildChartCode, childCodeWidth,
 } from './chartOfAccounts/chartStore.js';
 export {
   topicAnalytic, costCenterForTopic, saveAnalyticAccount, counterpartyAnalyticForKey, analyticForContact,

@@ -103,42 +103,126 @@ export function installDefaultChartTemplate(database) {
   return importChartOfAccounts(database, DEFAULT_CHART_TEMPLATE.map((item) => ({ ...item })), { source: 'template' });
 }
 
+/**
+ * سبک کدینگ همین دفتر، از خودِ دفتر.
+ *
+ * «سطحی» (پارسیان): کد کاملِ معین = کد کل + کد معینِ چهاررقمی، ولی «کد سطح» همان کد اصیلِ
+ * نرم‌افزار دفتر است («۱»، نه «۰۰۰۱») و کل‌ها والد ندارند. «پیشوندی»: کد سطح دقیقاً دنبالهٔ
+ * کد والد است. نشانه همین تفاوت است، پس دفتری که از هر راهی پر شده درست شناخته می‌شود.
+ */
+export function chartCodingStyle(database) {
+  ensureChartSchema(database);
+  const rows = database.prepare(`SELECT chart_accounts.code,chart_accounts.level_code AS levelCode,parent.code AS parentCode
+    FROM chart_accounts JOIN chart_accounts AS parent ON parent.id=chart_accounts.parent_id
+    WHERE chart_accounts.level_code<>''`).all();
+  return rows.some((row) => row.code.startsWith(row.parentCode) && row.code.slice(row.parentCode.length) !== row.levelCode
+    && Number(row.code.slice(row.parentCode.length)) === Number(row.levelCode)) ? 'segmented' : 'prefix';
+}
+
+/**
+ * پهنای دنبالهٔ کد زیر یک والد در دفتر سطحی: «۰۰۰۱» زیر کل پارسیان (۴)، «۰۱» در کدینگ اکسلی (۲).
+ * اول از خواهر و برادرهای همان والد، وگرنه از کل دفتر؛ دفتر خالی = ۴ (قاعدهٔ ورود بکاپ پارسیان).
+ */
+export function childCodeWidth(database, parentCode = '') {
+  const rows = database.prepare(`SELECT chart_accounts.code,parent.code AS parentCode
+    FROM chart_accounts JOIN chart_accounts AS parent ON parent.id=chart_accounts.parent_id`).all()
+    .filter((row) => row.code.startsWith(row.parentCode) && row.code.length > row.parentCode.length);
+  const widest = (list) => {
+    const counts = new Map();
+    for (const row of list) { const width = row.code.length - row.parentCode.length; counts.set(width, (counts.get(width) || 0) + 1); }
+    return [...counts.entries()].sort((first, second) => second[1] - first[1])[0]?.[0] || 0;
+  };
+  return widest(rows.filter((row) => row.parentCode === parentCode)) || widest(rows) || 4;
+}
+
+/** کد کاملِ فرزند تازه از کد والد و کد سطحی که کاربر نوشته — با همان قاعده‌ای که خودِ دفتر دارد. */
+export function composeChildChartCode(parentCode, levelCode, { style = 'prefix', width = 4 } = {}) {
+  const parent = normalizeChartCode(parentCode);
+  const part = normalizeChartCode(levelCode);
+  if (!part) return '';
+  if (!parent) return part;
+  return style === 'segmented' ? `${parent}${String(Number(part)).padStart(width, '0')}` : `${parent}${part}`;
+}
+
+const CHILD_LEVEL = { group: 'general', general: 'subsidiary' };
+
+/**
+ * ذخیرهٔ یک حساب کدینگ: ساخت یا ویرایش.
+ *
+ * - `create: true` یعنی حساب تازه؛ کدِ تکراری رد می‌شود (پیش از این، نامِ حسابِ موجود بی‌صدا عوض می‌شد).
+ * - حساب تازه را می‌شود با `parentCode` و `levelCode` ساخت؛ کد کامل با سبک همین دفتر ساخته می‌شود.
+ * - «کد سطح» همان لحظه نوشته می‌شود؛ خالی‌ماندنش فایل انتقال پارسیان را خراب می‌کرد.
+ * - غیرفعال‌کردنِ حسابی که حساب دفتر یا فرزند فعال دارد رد می‌شود.
+ * - کد، سطح و نوعِ حسابِ موجود از این مسیر عوض نمی‌شود؛ سندها و نگاشت‌ها به آن‌ها تکیه دارند.
+ */
 export function saveChartAccount(database, values = {}) {
   ensureChartSchema(database);
-  const code = normalizeChartCode(values.code);
-  const existing = values.id ? database.prepare('SELECT * FROM chart_accounts WHERE id=?').get(values.id) : chartAccountByCode(database, code);
-  const level = normalizeChartLevel(values.level) || existing?.level;
-  const type = normalizeChartType(values.type) || existing?.type;
+  const style = chartCodingStyle(database);
+  const byId = values.id ? database.prepare('SELECT * FROM chart_accounts WHERE id=?').get(values.id) : null;
+  if (values.id && !byId) throw chartError('این حساب در کدینگ نیست.', 'CHART_ACCOUNT_MISSING', 404);
+  const requestedParent = values.parentCode == null || values.parentCode === '' ? '' : normalizeChartCode(values.parentCode);
+  const code = byId ? byId.code
+    : normalizeChartCode(values.code) || composeChildChartCode(requestedParent, values.levelCode, { style, width: style === 'segmented' ? childCodeWidth(database, requestedParent) : 0 });
+  const existing = byId || chartAccountByCode(database, code);
+  if (values.create && existing) throw chartError(`کد ${code} از قبل در کدینگ هست: «${existing.name}».`, 'CHART_CODE_EXISTS', 409);
+
+  const parentCode = existing
+    ? (existing.parent_id ? database.prepare('SELECT code FROM chart_accounts WHERE id=?').get(existing.parent_id)?.code || '' : '')
+    : requestedParent;
+  const parent = parentCode ? chartAccountByCode(database, parentCode) : null;
+  if (parentCode && !parent) throw chartError(`حساب والد با کد ${parentCode} در کدینگ نیست.`, 'CHART_PARENT_MISSING');
+
+  const level = existing?.level || normalizeChartLevel(values.level) || (parent ? CHILD_LEVEL[parent.level] : null);
+  const type = existing?.type || normalizeChartType(values.type) || parent?.type;
   const name = cleanName(values.name) || existing?.name;
   if (!chartCodeIsValid(code)) throw chartError('کد حساب باید فقط رقم و حداکثر ۱۲ رقم باشد.');
   if (!name) throw chartError('نام حساب خالی است.');
   if (!level || !type) throw chartError('سطح و نوع حساب لازم است.');
 
-  const parentCode = values.parentCode == null ? existing?.parent_id && database.prepare('SELECT code FROM chart_accounts WHERE id=?').get(existing.parent_id)?.code : normalizeChartCode(values.parentCode);
-  const siblings = database.prepare('SELECT code,name,level,type,role FROM chart_accounts WHERE code<>?').all(code)
-    .map((row) => ({ ...row, parentCode: null }));
-  const parent = parentCode ? chartAccountByCode(database, parentCode) : null;
-  if (parentCode && !parent) throw chartError(`حساب والد با کد ${parentCode} در کدینگ نیست.`, 'CHART_PARENT_MISSING');
+  // کد سطح: برای حساب موجود همان که هست؛ برای تازه، آنچه کاربر نوشته یا دنبالهٔ کد والد.
+  const levelCode = existing?.level_code
+    || (normalizeChartCode(values.levelCode) && String(style === 'segmented' ? Number(normalizeChartCode(values.levelCode)) : normalizeChartCode(values.levelCode)))
+    || (parent && code.startsWith(parent.code) && code.length > parent.code.length ? code.slice(parent.code.length) : code);
 
   const { errors } = validateChartRows([
-    ...(parent ? [{ rowNumber: 0, code: parent.code, name: parent.name, level: parent.level, type: parent.type, parentCode: '' }] : []),
-    { rowNumber: 1, code, name, level, type, parentCode: parent ? parent.code : '', role: values.role },
+    ...(parent ? [{ rowNumber: 0, code: parent.code, name: parent.name, level: parent.level, type: parent.type, parentCode: '', levelCode: parent.level_code || parent.code }] : []),
+    { rowNumber: 1, code, name, level, type, parentCode: parent ? parent.code : '', role: values.role, levelCode },
   ].filter((row, index, all) => all.findIndex((item) => item.code === row.code) === index));
   // ایراد والد ساختگی (که والد خودش را در این نمونه ندارد) نادیده گرفته می‌شود.
   const realErrors = errors.filter((item) => item.code === code);
   if (realErrors.length) throw Object.assign(chartError(realErrors[0].message), { details: { errors: realErrors } });
-  void siblings;
+
+  // دو معین با یک کد سطح زیر یک کل: در نرم‌افزار دفتر یکی‌اند و فایل انتقال قاطی‌شان می‌کند.
+  if (!existing && parent) {
+    const twin = database.prepare('SELECT code,name FROM chart_accounts WHERE parent_id=? AND level_code=?').get(parent.id, levelCode);
+    if (twin) throw chartError(`زیر «${parent.name}» حسابی با همین کد سطح هست: ${twin.code} «${twin.name}».`, 'CHART_CODE_EXISTS', 409);
+  }
+
+  const active = values.active === undefined ? (existing?.active ?? 1) : (values.active ? 1 : 0);
+  if (existing && existing.active && !active) {
+    // حساب دفترِ خودکارِ همین معین که هنوز سندی نخورده مانع نیست و با خودش خاموش می‌شود.
+    const linked = database.prepare(`SELECT COUNT(*) AS count FROM ledger_accounts WHERE chart_account_id=? AND active=1
+      AND (COALESCE(source_kind,'')<>'chart-account' OR EXISTS (SELECT 1 FROM journal_lines WHERE journal_lines.account_id=ledger_accounts.id))`).get(existing.id).count;
+    if (linked) throw chartError('این حساب سند خورده یا حساب‌های دفتر به آن نگاشت شده‌اند و غیرفعال نمی‌شود؛ اول نگاشتش را به حساب دیگری ببر.', 'CHART_IN_USE', 409);
+    const children = database.prepare('SELECT COUNT(*) AS count FROM chart_accounts WHERE parent_id=? AND active=1').get(existing.id).count;
+    if (children) throw chartError('این حساب زیرحسابِ فعال دارد؛ اول زیرحساب‌ها را غیرفعال کن.', 'CHART_HAS_CHILDREN', 409);
+  }
+  if (!existing?.active && active && parent && !parent.active) throw chartError('حساب والد غیرفعال است؛ اول والد را فعال کن.', 'CHART_PARENT_INACTIVE', 409);
 
   const role = CHART_ROLES.includes(String(values.role || '').trim()) ? String(values.role).trim() : (existing?.role || '');
   const id = existing?.id || randomUUID();
   const requiresAnalytic = values.requiresAnalytic === undefined
     ? (existing?.requires_analytic ?? (level === 'subsidiary' && ANALYTIC_ROLES.has(role) ? 1 : 0))
     : (values.requiresAnalytic ? 1 : 0);
-  database.prepare(`INSERT INTO chart_accounts (id,code,name,level,parent_id,type,normal_side,role,active,source,requires_analytic)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?)
-    ON CONFLICT(id) DO UPDATE SET code=excluded.code,name=excluded.name,parent_id=excluded.parent_id,role=excluded.role,
+  database.prepare(`INSERT INTO chart_accounts (id,code,name,level,parent_id,type,normal_side,role,active,source,requires_analytic,level_code)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(id) DO UPDATE SET name=excluded.name,role=excluded.role,
       active=excluded.active,requires_analytic=excluded.requires_analytic`)
     .run(id, code, name, level, parent?.id || null, type, CHART_TYPES[type].normalSide, role,
-      values.active === false ? 0 : (existing?.active ?? 1), existing?.source || 'manual', requiresAnalytic);
+      active, existing?.source || 'manual', requiresAnalytic, levelCode);
+  if (existing) {
+    // حساب دفترِ خودکارِ این معین همان نام و همان وضعیت را می‌گیرد، تا درخت و سندها دو نام نگویند.
+    database.prepare("UPDATE ledger_accounts SET name=?, active=? WHERE chart_account_id=? AND source_kind='chart-account'").run(name, active, id);
+  }
   return database.prepare('SELECT * FROM chart_accounts WHERE id=?').get(id);
 }
