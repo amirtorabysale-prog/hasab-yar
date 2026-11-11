@@ -72,7 +72,7 @@ export const DECISION_STATUS_LABELS = Object.freeze({
  * روش شناسایی.
  *
  * `monthly-straight-line` تنها مقدار مصوب نسخهٔ اول است
- * (`docs/wp0-open-decisions.md`، تصمیم ۲). `daily` عمداً اینجا نام دارد ولی
+ * (`docs/decision-engine/wp0-open-decisions.md`، تصمیم ۲). `daily` عمداً اینجا نام دارد ولی
  * پیاده‌سازی نمی‌شود: افزودنش بعداً باید یک قاعدهٔ تازه باشد، نه یک تغییر ساختار.
  */
 export const RECOGNITION_METHODS = Object.freeze({

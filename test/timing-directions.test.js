@@ -15,7 +15,7 @@ import { ROLES, planJournal } from '../shared/accountingRules.js';
  * هر چهار جهت یک سؤال مشترک دارند: پول و تعهد در دو زمان متفاوت اتفاق
  * افتاده‌اند — کدام زودتر؟
  *
- * جدول‌های تصمیم در `docs/wp2-timing-decision-tables.md`.
+ * جدول‌های تصمیم در `docs/decision-engine/wp2-timing-decision-tables.md`.
  */
 
 const TODAY = '2026-09-24T00:00:00.000Z';
