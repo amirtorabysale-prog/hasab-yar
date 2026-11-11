@@ -19,6 +19,8 @@ import {
 const TYPE_DOT = { asset: 'bg-accent', liability: 'bg-warn', equity: 'bg-ink', income: 'bg-income', expense: 'bg-expense' };
 const TYPE_OPTIONS = [['asset', 'دارایی'], ['liability', 'بدهی'], ['equity', 'سرمایه'], ['income', 'درآمد'], ['expense', 'هزینه']];
 const NAME_STYLE = { group: 'text-[14px] font-extrabold', general: 'text-[13px] font-bold', subsidiary: 'text-[13px]' };
+// سطح از روی کد هم خوانده شود: گروه و کل پررنگ، معین کم‌رنگ.
+const CODE_STYLE = { group: 'font-extrabold text-ink', general: 'font-bold text-ink', subsidiary: 'text-muted' };
 const iconButton = 'grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-paper hover:text-ink disabled:opacity-40';
 const field = 'h-10 rounded-lg border border-line bg-paper px-3 text-[13px] outline-none focus:border-accent';
 
@@ -91,7 +93,7 @@ function TreeNode({ node, depth, context }) {
     <li role="treeitem" aria-expanded={node.children.length ? open : undefined} aria-level={depth + 1} aria-selected={focusId === node.id}
       data-tree-id={node.id} tabIndex={focusId === node.id ? 0 : -1} onFocus={(event) => { if (event.target === event.currentTarget) setFocusId(node.id); }}
       className="tree-item rounded-lg outline-none">
-      <div className={`tree-row group flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 transition-colors hover:bg-paper ${node.active ? '' : 'opacity-55'} ${node.matched ? 'bg-accent/5' : ''}`}>
+      <div className={`tree-row group flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 transition-colors hover:bg-paper ${depth === 0 ? 'border border-line bg-paper/60' : ''} ${node.active ? '' : 'opacity-55'} ${node.matched ? 'bg-accent/5' : ''}`}>
         {node.children.length
           ? <button type="button" tabIndex={-1} onClick={(event) => { toggle(node); event.currentTarget.closest('[role="treeitem"]')?.focus(); }} aria-label={open ? `بستن ${node.name}` : `باز کردن ${node.name}`}
               className="grid h-9 w-7 shrink-0 place-items-center rounded-md text-muted hover:text-ink">
@@ -100,7 +102,7 @@ function TreeNode({ node, depth, context }) {
           : <span className="grid h-9 w-7 shrink-0 place-items-center" aria-hidden="true"><span className="h-1 w-1 rounded-full bg-line" /></span>}
 
         <span className={`h-2 w-2 shrink-0 rounded-full ${TYPE_DOT[node.type]}`} title={node.typeLabel} aria-hidden="true" />
-        <span dir="ltr" className="numbers shrink-0 rounded-md bg-paper px-1.5 py-0.5 text-[12px] text-muted group-hover:bg-surface">{toPersianDigits(node.code)}</span>
+        <span dir="ltr" className={`numbers shrink-0 rounded-md px-1.5 py-0.5 text-[12px] group-hover:bg-surface ${depth === 0 ? 'bg-surface' : 'bg-paper'} ${CODE_STYLE[node.level] || 'text-muted'}`}>{toPersianDigits(node.code)}</span>
 
         {editing
           ? <span className="flex min-w-0 flex-1 items-center gap-1">
@@ -112,9 +114,12 @@ function TreeNode({ node, depth, context }) {
             </span>
           : <button type="button" tabIndex={-1} onClick={(event) => { if (node.children.length) toggle(node); event.currentTarget.closest('[role="treeitem"]')?.focus(); }}
               className={`min-w-0 flex-1 truncate py-1.5 text-right leading-7 ${NAME_STYLE[node.level]}`}>
-              {node.name}
-              {node.children.length > 0 && !searching && <span className="numbers mr-1.5 text-[11px] font-normal text-muted" title="شمار زیرحساب‌ها">{toPersianDigits(node.children.length)}</span>}
+              {/* فاصلهٔ واقعی لازم است: بی آن، حرف آخر نام به حرف اول برچسب بعدی می‌چسبد («جاریـ‌د»). */}
+              {node.name}{' '}
               {depth === 0 && <span className="mr-2 text-[11px] font-normal text-muted">{node.typeLabel}</span>}
+              {node.children.length > 0 && !open && !searching && <span className="numbers mr-2 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-normal text-muted">
+                {toPersianDigits(node.children.length)} {LEVEL_LABEL[CHILD_LEVEL[node.level]] || 'زیرحساب'}
+              </span>}
             </button>}
 
         {!editing && <span className="flex shrink-0 items-center gap-1 text-[11px] text-muted">
@@ -163,9 +168,9 @@ export default function ChartTree({ accounts, codingStyle = 'prefix', childCodeW
   const searching = Boolean(query.trim());
   const shown = useMemo(() => filterChartTree(roots, { query, type, showInactive }), [roots, query, type, showInactive]);
 
-  // پیش‌فرض: ریشه‌ها باز، اگر کم‌اند (کدینگ گروه‌دار)؛ کدینگ پارسیان با ده‌ها کلِ ریشه بسته می‌ماند.
+  // پیش‌فرض: فقط سطح اول دیده می‌شود؛ هر شاخه با کلیک باز می‌شود.
   useEffect(() => {
-    if (opened === null && roots.length) setOpened(new Set(roots.length <= 12 ? roots.map((node) => node.id) : []));
+    if (opened === null && roots.length) setOpened(new Set());
   }, [opened, roots]);
 
   const isOpen = useCallback((node) => (searching ? node.openForSearch || Boolean(opened?.has(node.id)) : Boolean(opened?.has(node.id))), [opened, searching]);
@@ -191,7 +196,7 @@ export default function ChartTree({ accounts, codingStyle = 'prefix', childCodeW
 
   const focusNode = (id) => {
     setFocusId(id);
-    requestAnimationFrame(() => treeRef.current?.querySelector(`[data-tree-id="${CSS.escape(id)}"]`)?.focus());
+    requestAnimationFrame(() => treeRef.current?.querySelector(`[data-tree-id="${window.CSS.escape(id)}"]`)?.focus());
   };
 
   // کلیدهای جهت طبق الگوی درخت؛ صفحه راست‌به‌چپ است، پس «چپ» باز می‌کند و «راست» می‌بندد.
