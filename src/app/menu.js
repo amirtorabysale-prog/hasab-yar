@@ -8,9 +8,10 @@
  *
  * ادغام‌های این نسخه:
  * - «دریافت و پرداخت» و «بانک، صندوق و اشخاص» یک گزینه‌اند؛ کارت‌ها و تطبیق بانک
- *   زبانهٔ همان دفتر مالی‌اند. تعریف صندوق و بانک فقط در تنظیمات می‌ماند.
- * - «حسابداری و اسناد» یک گزینه است؛ اسناد، تراز، ثبت سند، کارتابل، حقوق و
- *   دوره مالی زبانه‌های بالای همان صفحه‌اند.
+ *   زبانهٔ همان دفتر مالی‌اند. تعریف و ویرایش صندوق و بانک هم در «کارت حساب» همان
+ *   دفتر است (آبان ۱۴۰۵)؛ نسخهٔ دومش در تنظیمات برداشته شد.
+ * - «حسابداری و اسناد» یک گزینه است؛ اسناد، ثبت سند، کارتابل، حقوق و دوره مالی
+ *   زبانه‌های بالای همان صفحه‌اند. تراز آزمایشی فقط در «گزارش‌های حسابداری» است.
  * - «صف حسابدار» بخش جداگانهٔ خودش را دارد و «قانون ثبت خودکار» از ناوبری
  *   بیرون است — پنلش همان‌جا داخل صف حسابدار هست.
  *
@@ -33,7 +34,7 @@ export const MENU = Object.freeze([
   {
     id: 'cash', label: 'دریافت و پرداخت', icon: 'wallet', items: [
       { label: 'دفتر مالی', screen: 'ledger', section: 'transactions', ledgerTab: 'transactions',
-        keywords: 'دریافت پرداخت تراکنش طلب بدهی چک چک ضمانت سررسید چک پیش پرداخت پیش دریافت ثبت دوره ای فاکتور انبار موجودی تطبیق بانک کارت بانک صندوق اشخاص شرکت ابزار رسید بستن صندوق پرسش از دفتر' },
+        keywords: 'دریافت پرداخت تراکنش طلب بدهی چک چک ضمانت سررسید چک پیش پرداخت پیش دریافت ثبت دوره ای فاکتور انبار موجودی تطبیق بانک کارت بانک صندوق اشخاص شرکت تعریف صندوق و بانک حساب تازه ابزار رسید بستن صندوق پرسش از دفتر' },
     ],
   },
   {
@@ -49,7 +50,7 @@ export const MENU = Object.freeze([
   {
     id: 'accounting', label: 'حسابداری و اسناد', icon: 'book', items: [
       { label: 'دفتر اسناد', screen: 'accounting', section: 'journals',
-        keywords: 'سند دفتر روزنامه اسناد ثبت شده تراز آزمایشی ثبت سند دستی کارتابل تأیید حقوق و دستمزد دوره مالی بستن ماه' },
+        keywords: 'سند دفتر روزنامه اسناد ثبت شده ثبت سند دستی کارتابل تأیید حقوق و دستمزد دوره مالی بستن ماه' },
     ],
   },
   {
@@ -86,7 +87,7 @@ export const MENU = Object.freeze([
   {
     id: 'settings', label: 'تنظیمات', icon: 'settings', items: [
       { label: 'عمومی', screen: 'settings', section: 'general',
-        keywords: 'تنظیمات عمومی نام کسب و کار صوت محدوده تعریف صندوق و بانک اشخاص دفترها تیم دسترسی پشتیبان بازیابی حریم خصوصی امنیت رمز نشست یادگیری دسته کلمه' },
+        keywords: 'تنظیمات عمومی نام کسب و کار صوت محدوده دفترها تیم دسترسی پشتیبان بازیابی حریم خصوصی امنیت رمز نشست یادگیری دسته کلمه' },
     ],
   },
 ]);
@@ -101,9 +102,9 @@ export const LEDGER_SECTIONS = Object.freeze({
 /** بخش کارت حساب که نشانی قدیمی باز می‌کند. */
 export const CARD_SECTIONS = Object.freeze({ 'cards-banks': 'banks', 'cards-cash': 'cash', 'cards-people': 'people' });
 
-/** بخش‌های صفحهٔ تنظیمات، به ترتیب زبانه‌ها؛ تعریف صندوق و بانک هم همین‌جاست. */
+/** بخش‌های صفحهٔ تنظیمات، به ترتیب زبانه‌ها. */
 export const SETTINGS_SECTIONS = Object.freeze([
-  ['general', 'عمومی'], ['accounts', 'صندوق و بانک'], ['team', 'دفترها و تیم'],
+  ['general', 'عمومی'], ['team', 'دفترها و تیم'],
   ['backup', 'پشتیبان'], ['privacy', 'حریم خصوصی'], ['security', 'امنیت و ورود'], ['learning', 'یادگیری‌ها'],
 ]);
 
@@ -111,6 +112,31 @@ export const SETTINGS_SECTIONS = Object.freeze([
 export const ADMIN_SETTINGS_SECTIONS = Object.freeze([
   ['problem-reports', 'گزارش‌های کاربران'], ['site-sections', 'بخش‌های سایت'],
 ]);
+
+/**
+ * نام زبانه‌های بالای هر صفحه، برای مسیر بالای صفحه و «گزارش مشکل». بی‌این، مسیر همیشه
+ * نام برگ منو را می‌گفت: کاربر در «پشتیبان» بود و بالای صفحه «تنظیمات › عمومی» می‌دید.
+ * آزمون `menu-tree` نگه می‌دارد که هر نام همان نامی باشد که خود صفحه روی زبانه نوشته.
+ */
+export const SECTION_LABELS = Object.freeze({
+  ledger: Object.freeze({
+    transactions: 'تراکنش‌ها', obligations: 'طلب و بدهی', cheques: 'چک‌ها', timing: 'پیش‌پرداخت و پیش‌دریافت',
+    counterparties: 'کارت حساب', 'cards-banks': 'کارت حساب', 'cards-cash': 'کارت حساب', 'cards-people': 'کارت حساب',
+    invoices: 'فاکتور', reconciliation: 'تطبیق بانک', recurring: 'دوره‌ای', inventory: 'موجودی', tools: 'ابزارها',
+  }),
+  accounting: Object.freeze({ journals: 'اسناد ثبت‌شده', entry: 'ثبت سند', worklist: 'کارتابل اسناد', payroll: 'حقوق و دستمزد', period: 'دوره مالی' }),
+  chart: Object.freeze({ mapping: 'نگاشت حساب‌ها', chart: 'درخت کدینگ', dimensions: 'تفصیلی و مرکز هزینه', import: 'ورود کدینگ', parsian: 'بکاپ پارسیان' }),
+  collaboration: Object.freeze({ delivery: 'تحویل به حسابدار', questions: 'سؤال و پاسخ' }),
+  settings: Object.freeze(Object.fromEntries([...SETTINGS_SECTIONS, ...ADMIN_SETTINGS_SECTIONS])),
+});
+/** در پروندهٔ شخصی دو زبانهٔ دفتر مالی نام دیگری دارند. */
+const PERSONAL_LEDGER_LABELS = Object.freeze({ transactions: 'ثبت‌ها', obligations: 'قسط و بدهی' });
+
+/** نام زبانهٔ فعلی، یا تهی اگر صفحه زبانه ندارد یا بخش ناشناخته است. */
+export function sectionLabel(screen, section = '', { profileType = 'business' } = {}) {
+  if (screen === 'ledger' && profileType === 'personal' && PERSONAL_LEDGER_LABELS[section]) return PERSONAL_LEDGER_LABELS[section];
+  return SECTION_LABELS[screen]?.[section] || '';
+}
 
 /** بخش‌هایی از تنظیمات که مجوز صفحهٔ دیگری لازم دارند. */
 export const SETTINGS_REQUIRES = Object.freeze({ learning: 'learning' });

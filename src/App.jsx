@@ -5,7 +5,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { BottomNav, DesktopNav, Drawer, allowedScreens } from './app/navigation.jsx';
 import { ThemeChoice, ThemeToggle } from './components/ThemeToggle.jsx';
 import { writeRoute } from './app/route.js';
-import { ADMIN_SETTINGS_SECTIONS, CARD_SECTIONS, LEDGER_SECTIONS, SETTINGS_REQUIRES, SETTINGS_SECTIONS, findMenuItem, visibleMenu } from './app/menu.js';
+import { ADMIN_SETTINGS_SECTIONS, CARD_SECTIONS, LEDGER_SECTIONS, SETTINGS_REQUIRES, SETTINGS_SECTIONS, findMenuItem, sectionLabel, visibleMenu } from './app/menu.js';
 import { profileDefinition } from '../shared/product.js';
 import { CloseDaySheet, TodayPage } from './features/today/TodayPage.jsx';
 import { ConfirmationSheet, CorrectionSheet, DecisionDetailsSheet, DuplicateSheet, FailureSheet, LearningSuggestionSheet, PossibleDuplicateSheet } from './features/capture/CaptureSheets.jsx';
@@ -55,7 +55,6 @@ import { aiForAllState } from './lib/aiForAll.js';
 const namedLazy = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
 
 const AccountingPage = namedLazy(() => import('./features/accounting/AccountingPage.jsx'), 'AccountingPage');
-const AccountsPanel = namedLazy(() => import('./features/settings/SettingsPage.jsx'), 'AccountsPanel');
 const BackupPanel = namedLazy(() => import('./features/settings/SettingsPage.jsx'), 'BackupPanel');
 const ChartPage = namedLazy(() => import('./features/chart/ChartPage.jsx'), 'ChartPage');
 const CollaborationPage = namedLazy(() => import('./features/collaboration/CollaborationPage.jsx'), 'CollaborationPage');
@@ -625,7 +624,7 @@ export default function App() {
               notify={notify} refreshToday={load} experience={access.experience} mascot={mascot}
             />
           )}
-          {screen === 'ledger' && <LedgerPage profileType={data.settings.profileType} categories={data.categories} accounts={data.accounts} contacts={data.contacts} notify={notify} refresh={load} initialTab={LEDGER_SECTIONS[section] || 'transactions'} cardSection={CARD_SECTIONS[section] || ''} onTabChange={(id) => { setSection(id); writeRoute('ledger', id); }} navigate={navigate} />}
+          {screen === 'ledger' && <LedgerPage profileType={data.settings.profileType} categories={data.categories} accounts={data.accounts} contacts={data.contacts} notify={notify} refresh={load} initialTab={LEDGER_SECTIONS[section] || 'transactions'} cardSection={CARD_SECTIONS[section] || ''} onTabChange={(id) => { setSection(id); writeRoute('ledger', id); }} navigate={navigate} canManageAccounts={['owner', 'manager'].includes(access.workspace?.role)} />}
           {screen === 'report' && <ReportPage profileType={data.settings.profileType} navigate={navigate} notify={notify} />}
           {screen === 'accounting-reports' && <AccountingReportsPage access={access} notify={notify} />}
           {screen === 'review' && <ReviewQueuePage notify={notify} access={access} navigate={navigate} refresh={load} />}
@@ -653,8 +652,7 @@ export default function App() {
             return <>
               <div className="mx-auto w-full max-w-[760px] px-4"><nav aria-label="بخش‌های تنظیمات" className="section-navigation">{tabs.map(([id, label]) => <button type="button" key={id} aria-current={part === id ? 'page' : undefined} onClick={() => navigate('settings', id)}>{label}</button>)}</nav></div>
               {part === 'general' && <><section className="mx-auto mt-2 w-full max-w-[760px] px-4"><div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4"><div><h2 className="font-extrabold">ظاهر برنامه</h2><p className="mt-1 text-xs text-muted">«خودکار» از تنظیم دستگاه پیروی می‌کند.</p></div><ThemeChoice /></div></section><SettingsPage initial={data.settings} accounts={data.accounts} notify={notify} refresh={load} onLogout={logout} canManage={canManageWorkspace} /></>}
-              {part === 'accounts' && <AccountsPanel accounts={data.accounts} canManage={canManageWorkspace} notify={notify} refresh={load} />}
-              {part === 'team' && <><ExportAccessCard access={access} navigate={navigate} notify={notify} refreshAccess={refreshAccess} /><Suspense fallback={null}><WorkspacePanel access={access} notify={notify} switchWorkspace={switchWorkspace} refreshAccess={refreshAccess} /></Suspense></>}
+              {part === 'team' && <><ExportAccessCard access={access} notify={notify} refreshAccess={refreshAccess} /><Suspense fallback={null}><WorkspacePanel access={access} notify={notify} switchWorkspace={switchWorkspace} refreshAccess={refreshAccess} /></Suspense></>}
               {part === 'backup' && <BackupPanel access={access} notify={notify} refresh={load} />}
               {part === 'privacy' && <DataPrivacyPanel access={access} notify={notify} />}
               {part === 'security' && <><SessionsPanel notify={notify} /><PasswordPanel notify={notify} onChanged={logout} /><LogoutPanel onLogout={logout} /></>}
@@ -701,14 +699,15 @@ export default function App() {
 }
 
 /**
- * برگ منوی صفحهٔ فعلی. زبانه‌های ویژهٔ مدیر سامانه برگ منو ندارند؛ بی‌این، مسیر بالا
- * به اولین برگ تنظیمات («عمومی») برمی‌گشت.
+ * برگ منوی صفحهٔ فعلی، با نام زبانه‌ای که واقعاً باز است. هر صفحه یک برگ در منو دارد و
+ * زبانه‌هایش بالای خودش‌اند؛ بی‌این، مسیر بالا همیشه نام برگ را می‌گفت («تنظیمات › عمومی»
+ * در زبانهٔ پشتیبان).
  */
 function currentMenuItem(access, screen, section, profileType) {
   const groups = visibleMenu(allowedScreens(access), { ledgerTabs: profileDefinition(profileType).ledgerTabs });
   const found = findMenuItem(groups, screen, section);
-  const adminTab = screen === 'settings' && access.user?.isSystemAdmin ? ADMIN_SETTINGS_SECTIONS.find(([id]) => id === section) : null;
-  return adminTab && found ? { group: found.group, item: { ...found.item, label: adminTab[1] } } : found;
+  const label = sectionLabel(screen, section, { profileType });
+  return label && found ? { group: found.group, item: { ...found.item, label } } : found;
 }
 
 /** نام صفحهٔ فعلی برای «گزارش مشکل»: همان «گروه › بخش» مسیر بالای صفحه، به متن. */

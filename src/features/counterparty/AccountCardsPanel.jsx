@@ -1,10 +1,12 @@
-import { ArrowRight, Landmark, PiggyBank, Plus, TriangleAlert, Users, Wallet } from 'lucide-react';
+import { ArrowRight, Landmark, Pencil, PiggyBank, Plus, TriangleAlert, Users, Wallet } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BANKS, bankById } from '../../../shared/banks.js';
+import { bankById } from '../../../shared/banks.js';
 import { api } from '../../lib/api.js';
 import { digitsOnly } from '../../components/common.jsx';
 import { formatAmount, toPersianDigits, unitLabel } from '../../lib/format.js';
 import { CounterpartyCardPanel } from './CounterpartyCardPanel.jsx';
+import { AccountEditor } from './AccountEditor.jsx';
+import { withCounterpartyConfirmation } from '../../lib/counterpartyPrompt.js';
 import { JournalEntrySheet } from '../accounting/JournalEntrySheet.jsx';
 import { MoreRows, useRowWindow } from '../../components/LongList.jsx';
 
@@ -60,8 +62,9 @@ function MoneyRow({ line, open }) {
   );
 }
 
-function MoneyCard({ account, onBack, notify }) {
+function MoneyCard({ account, onBack, notify, canManage = false, onEdited = null }) {
   const [openLine, setOpenLine] = useState(null);
+  const [editing, setEditing] = useState(false);
   const [card, setCard] = useState(null);
   // تازه‌ترین ۵۰ ردیف اول؛ قدیمی‌ترها با دکمه (بانکِ پرگردشِ بکاپ پارسیان).
   const newestFirst = useMemo(() => (card?.lines ? [...card.lines].reverse() : null), [card]);
@@ -85,7 +88,11 @@ function MoneyCard({ account, onBack, notify }) {
       </button>
       <header className="mt-3 rounded-2xl border border-line bg-surface p-4">
         <p className="text-xs font-bold text-muted">{account.kind === 'bank' ? (bank?.name || 'بانک') : CASH_KINDS[account.kind] || 'حساب'}</p>
-        <h2 className="mt-1 text-xl font-extrabold">{account.name}</h2>
+        <div className="mt-1 flex items-center justify-between gap-2">
+          <h2 className="min-w-0 truncate text-xl font-extrabold">{account.name}</h2>
+          {/* تنخواه از صفحهٔ خودش اداره می‌شود: بستنش باید باقی‌مانده را برگرداند. */}
+          {canManage && account.kind !== 'petty' && !editing && <button type="button" onClick={() => setEditing(true)} className="tap flex shrink-0 items-center gap-1 rounded-lg border border-line px-3 text-[12px] font-bold text-muted hover:bg-paper hover:text-ink"><Pencil size={14} /> ویرایش حساب</button>}
+        </div>
         <div className="mt-4 border-t border-line pt-3">
           <p className="text-xs text-muted">موجودی</p>
           <p className="mt-1 flex items-baseline gap-2">
@@ -95,6 +102,8 @@ function MoneyCard({ account, onBack, notify }) {
           {balance < 0 && <p className="mt-1 text-xs text-expense">موجودی منفی است؛ برداشتی ثبت شده که پولش در این حساب نبوده.</p>}
         </div>
       </header>
+      {editing && <AccountEditor account={account} notify={notify} onCancel={() => setEditing(false)}
+        onSaved={async (saved) => { setEditing(false); await onEdited?.(saved); await load(); }} />}
       {gap ? (
         <section className="mt-4 rounded-2xl border border-accent/40 bg-warn-bg p-4">
           <p className="flex items-center gap-2 text-[12px] font-extrabold text-accent"><TriangleAlert size={16} /> این کارت کامل نیست</p>
@@ -134,50 +143,6 @@ function MoneyCard({ account, onBack, notify }) {
   );
 }
 
-/** تعریف بانک یا صندوق تازه — بانک از فهرست انتخاب می‌شود تا گفتار به همین حساب برسد. */
-function AccountForm({ section, onSaved, onCancel, notify }) {
-  const [draft, setDraft] = useState({ bankId: '', name: '', openingBalance: '' });
-  const [busy, setBusy] = useState(false);
-  const isBank = section === 'banks';
-  const suggested = isBank && draft.bankId ? `جاری ${bankById(draft.bankId)?.name.replace(/^بانک\s*/, '')}` : '';
-  const save = async (event) => {
-    event.preventDefault();
-    if (isBank && !draft.bankId) { notify('بانک را از فهرست انتخاب کن.'); return; }
-    setBusy(true);
-    try {
-      const item = await api.saveAccount({
-        name: (draft.name || suggested || 'صندوق').trim(), kind: isBank ? 'bank' : 'cash', bankId: isBank ? draft.bankId : '',
-        openingBalance: Number(digitsOnly(String(draft.openingBalance)) || 0), active: true,
-      });
-      notify(isBank ? 'بانک تعریف شد.' : 'صندوق تعریف شد.');
-      await onSaved(item.item || item);
-    } catch (error) { notify(error.message); }
-    setBusy(false);
-  };
-  return (
-    <form onSubmit={save} className="mt-4 space-y-2 rounded-2xl border border-line bg-surface p-4">
-      <p className="text-[13px] font-extrabold">{isBank ? 'تعریف بانک' : 'تعریف صندوق'}</p>
-      {isBank && (
-        <select required value={draft.bankId} onChange={(event) => setDraft({ ...draft, bankId: event.target.value })} className="tap w-full rounded-lg border border-line bg-paper px-2 text-[13px]">
-          <option value="">— بانک را انتخاب کن —</option>
-          {BANKS.map((bank) => <option key={bank.id} value={bank.id}>{bank.name}</option>)}
-        </select>
-      )}
-      <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-        placeholder={suggested || (isBank ? 'نام حساب، مثلاً جاری ملت شرکت' : 'نام صندوق، مثلاً صندوق فروشگاه')}
-        className="tap w-full rounded-lg border border-line bg-paper px-3 text-[13px]" />
-      <label className="block text-xs text-muted">موجودی ابتدای دوره ({unitLabel()})
-        <input inputMode="numeric" value={draft.openingBalance} onChange={(event) => setDraft({ ...draft, openingBalance: digitsOnly(event.target.value) })}
-          placeholder="۰" className="numbers tap mt-1 w-full rounded-lg border border-line bg-paper px-3 text-[13px]" />
-      </label>
-      <div className="flex gap-2">
-        <button disabled={busy} className="tap flex-1 rounded-lg bg-ink px-3 text-[13px] font-bold text-on-fill disabled:opacity-60 hover:bg-ink/90">ذخیره</button>
-        <button type="button" onClick={onCancel} className="tap rounded-lg border border-line px-3 text-[13px] font-bold hover:bg-paper hover:text-ink">انصراف</button>
-      </div>
-    </form>
-  );
-}
-
 /** تعریف شخص یا شرکت — بی‌آنکه منتظر اولین فاکتور بمانیم. */
 function ContactForm({ onSaved, onCancel, notify }) {
   const [draft, setDraft] = useState({ name: '', kind: 'person', phone: '' });
@@ -188,7 +153,8 @@ function ContactForm({ onSaved, onCancel, notify }) {
     try {
       // «پرسنل» و «شریک» در فهرست نوع‌اند ولی روی سرور نقشِ یک «شخص» ذخیره می‌شوند.
       const role = ['employee', 'partner'].includes(draft.kind) ? draft.kind : '';
-      const item = await api.saveContact({ name: draft.name.trim(), kind: role ? 'person' : draft.kind, role, phone: digitsOnly(draft.phone) });
+      // نام مشابهِ موجود پرسیده می‌شود تا یک شخص دو کارت نگیرد.
+      const item = await withCounterpartyConfirmation((counterpartyResolution) => api.saveContact({ name: draft.name.trim(), kind: role ? 'person' : draft.kind, role, phone: digitsOnly(draft.phone), counterpartyResolution }));
       notify('طرف حساب تعریف شد.');
       await onSaved(item.item || item);
     } catch (error) { notify(error.message); }
@@ -245,7 +211,7 @@ function AccountList({ items, empty, onOpen }) {
   );
 }
 
-export function AccountCardsPanel({ accounts = [], contacts = [], notify, refresh, initialSection = '', pettyAvailable = false, onNewPetty = null }) {
+export function AccountCardsPanel({ accounts = [], contacts = [], notify, refresh, initialSection = '', pettyAvailable = false, onNewPetty = null, canManage = false }) {
   const [section, setSection] = useState(initialSection || 'banks');
   // برگ منو («کارت بانک‌ها»، «کارت اشخاص» …) همان بخش را باز می‌کند.
   useEffect(() => { if (initialSection) setSection(initialSection); }, [initialSection]);
@@ -256,7 +222,8 @@ export function AccountCardsPanel({ accounts = [], contacts = [], notify, refres
 
   useEffect(() => { setAdding(false); setOpened(null); }, [section]);
 
-  if (opened) return <MoneyCard account={opened} onBack={() => setOpened(null)} notify={notify} />;
+  if (opened) return <MoneyCard account={opened} onBack={() => setOpened(null)} notify={notify} canManage={canManage}
+    onEdited={async (saved) => { await refresh?.(); if (saved?.id) setOpened((current) => ({ ...current, ...saved })); }} />;
 
   return (
     <section className="mt-4">
@@ -288,7 +255,7 @@ export function AccountCardsPanel({ accounts = [], contacts = [], notify, refres
       </div>
 
       {adding && section !== 'people' && (
-        <AccountForm section={section} notify={notify} onCancel={() => setAdding(false)}
+        <AccountEditor kind={section === 'banks' ? 'bank' : 'cash'} notify={notify} onCancel={() => setAdding(false)}
           onSaved={async (item) => { setAdding(false); await refresh?.(); if (item?.id) setOpened(item); }} />
       )}
       {adding && section === 'people' && (

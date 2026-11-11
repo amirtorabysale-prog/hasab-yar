@@ -15,7 +15,8 @@ function currentPersianPeriod(date = new Date()) {
   return `${parts.year}-${parts.month}`;
 }
 
-const ACCOUNTING_SECTIONS = ['journals', 'trial', 'entry', 'worklist', 'payroll', 'period'];
+// تراز آزمایشی فقط در «گزارش‌های حسابداری» است (دو تا هشت ستونی، اکسل، چاپ)؛ نسخهٔ سادهٔ این‌جا تکرارش بود.
+const ACCOUNTING_SECTIONS = ['journals', 'entry', 'worklist', 'payroll', 'period'];
 
 export function AccountingPage({ access, notify, initialSection = '', onSectionChange }) {
   const [section, setSection] = useState(ACCOUNTING_SECTIONS.includes(initialSection) ? initialSection : 'journals');
@@ -27,7 +28,6 @@ export function AccountingPage({ access, notify, initialSection = '', onSectionC
   const [periods, setPeriods] = useState([]);
   const [currentPeriod, setCurrentPeriod] = useState(currentPersianPeriod());
   const [busy, setBusy] = useState('');
-  const [draft, setDraft] = useState({ memo: '', amount: '', debitAccountId: '', creditAccountId: '' });
   const [worklist, setWorklist] = useState(null);
   const [templates, setTemplates] = useState([]);
   const [chart, setChart] = useState({ analytics: [], costCenters: [] });
@@ -49,23 +49,9 @@ export function AccountingPage({ access, notify, initialSection = '', onSectionC
         api.chartOverview().catch(() => ({ analytics: [], costCenters: [] })),
       ]);
       setWorklist(nextWorklist); setTemplates(nextTemplates.items || []); setChart(nextChart);
-      setDraft((current) => ({ ...current, debitAccountId: current.debitAccountId || nextAccounts.items.find((item) => item.type === 'expense')?.id || '', creditAccountId: current.creditAccountId || nextAccounts.items.find((item) => item.type === 'asset')?.id || '' }));
     } catch (error) { notify(error.message); }
   }, [notify]);
   useEffect(() => { load(); }, [load, access.workspace?.id]);
-  const saveAdjustment = async (event) => {
-    event.preventDefault();
-    const amount = Number(draft.amount);
-    if (!Number.isSafeInteger(amount) || amount <= 0) return notify('مبلغ سند اصلاحی معتبر نیست.');
-    if (draft.debitAccountId === draft.creditAccountId) return notify('حساب بدهکار و بستانکار باید متفاوت باشد.');
-    setBusy('journal');
-    try {
-      await api.createAdjustingJournal({ memo: draft.memo, lines: [{ accountId: draft.debitAccountId, debit: amount }, { accountId: draft.creditAccountId, credit: amount }] });
-      setDraft((current) => ({ ...current, memo: '', amount: '' }));
-      await load(); notify('سند اصلاحی متوازن ثبت شد.');
-    } catch (error) { notify(error.message); }
-    finally { setBusy(''); }
-  };
   const lock = async () => {
     if (!window.confirm(`دورهٔ ${toPersianDigits(period.replace('-', '/'))} بسته شود؟ بعد از بستن، ثبت‌ها و اصلاحات این ماه تغییر نمی‌کنند.`)) return;
     setBusy('period');
@@ -83,15 +69,13 @@ export function AccountingPage({ access, notify, initialSection = '', onSectionC
   };
   const typeLabels = { asset: 'دارایی', liability: 'بدهی', equity: 'سرمایه', income: 'درآمد', expense: 'هزینه' };
   return <main className="mx-auto w-full max-w-[980px] px-4 py-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="mt-1 text-xl font-extrabold">اسناد حسابداری</h1><p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted">هر دریافت یا پرداخت به سند متوازن بدهکار و بستانکار تبدیل می‌شود. این دفتر هنوز جایگزین دفاتر قانونی و محاسبات مالیاتی نیست.</p></div><div className={`rounded-lg border px-3 py-2 text-xs font-bold ${trial.balanced ? 'border-income/30 bg-income/5 text-income' : 'border-expense/30 bg-warn-bg text-expense'}`}><Check size={16} className="ml-1 inline" />{trial.balanced ? 'جمع بدهکار و بستانکار برابر است' : 'عدم توازن نیازمند بررسی'}</div></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="mt-1 text-xl font-extrabold">حسابداری و اسناد</h1><p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted">هر دریافت یا پرداخت به سند متوازن بدهکار و بستانکار تبدیل می‌شود. این دفتر هنوز جایگزین دفاتر قانونی و محاسبات مالیاتی نیست.</p></div><div className={`rounded-lg border px-3 py-2 text-xs font-bold ${trial.balanced ? 'border-income/30 bg-income/5 text-income' : 'border-expense/30 bg-warn-bg text-expense'}`}><Check size={16} className="ml-1 inline" />{trial.balanced ? 'جمع بدهکار و بستانکار برابر است' : 'عدم توازن نیازمند بررسی'}</div></div>
     <nav className="section-navigation" aria-label="بخش‌های حسابداری">{[
-      ['journals', 'اسناد ثبت‌شده'], ['trial', 'تراز آزمایشی'], ...(canWrite ? [['entry', 'ثبت سند']] : []),
+      ['journals', 'اسناد ثبت‌شده'], ...(canWrite ? [['entry', 'ثبت سند']] : []),
       ['worklist', 'کارتابل اسناد'], ['payroll', 'حقوق و دستمزد'], ['period', 'دوره مالی'],
     ].map(([id, label]) => <button type="button" key={id} aria-current={section === id ? 'page' : undefined} onClick={() => { setSection(id); onSectionChange?.(id); }}>{label}</button>)}</nav>
     <div hidden={section !== 'journals'}><JournalExplorer revision={journal} workspaceId={access.workspace?.id} /></div>
     <div hidden={section !== 'period'}><section className="mt-5 rounded-xl border border-line bg-surface p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-extrabold">کنترل دوره جاری</h2><p className="mt-1 text-xs text-muted">ماه {toPersianDigits(period.replace('-', '/'))} هجری شمسی · {periodState?.status === 'locked' ? 'بسته' : 'باز'}</p></div>{isOwner && (periodState?.status === 'locked' ? <button disabled={busy} onClick={reopen} className="tap rounded-lg border border-expense px-4 text-sm font-bold text-expense"><RotateCcw size={17} className="ml-1 inline" />بازگشایی با دلیل</button> : <button disabled={busy} onClick={lock} className="tap rounded-lg bg-ink px-4 text-sm font-bold text-on-fill hover:bg-ink/90">بستن دوره</button>)}</div>{!isOwner && <p className="mt-3 rounded-lg bg-paper px-3 py-2 text-xs leading-6 text-muted">فقط مالک می‌تواند دوره را ببندد یا با ثبت دلیل باز کند.</p>}</section><YearClosePanel isOwner={isOwner} notify={notify} refresh={load} /></div>
-    <div hidden={section !== 'trial'}><section className="mt-5"><div className="flex items-end justify-between"><div><h2 className="font-extrabold">تراز آزمایشی</h2><p className="mt-1 text-xs text-muted">واحد تمام مبالغ: {unitLabel()}</p></div><span className="text-xs text-muted">گردش بدهکار و بستانکار: {formatAmount(trial.totals.debit || 0)}</span></div><div className="mt-3 overflow-x-auto rounded-xl border border-line bg-surface"><table className="w-full min-w-[620px] text-sm"><thead className="bg-paper text-xs text-muted"><tr><th className="px-3 py-3 text-right">کد</th><th className="px-3 py-3 text-right">حساب</th><th className="px-3 py-3 text-right">ماهیت</th><th className="px-3 py-3 text-left">مانده بدهکار</th><th className="px-3 py-3 text-left">مانده بستانکار</th></tr></thead><tbody className="divide-y divide-line">{trial.rows.filter((row) => row.debitBalance || row.creditBalance).map((row) => <tr key={row.id}><td className="numbers px-3 py-3 text-muted">{toPersianDigits(row.code)}</td><td className="px-3 py-3 font-bold">{row.name}</td><td className="px-3 py-3 text-xs text-muted">{typeLabels[row.type]}</td><td className="numbers px-3 py-3 text-left">{row.debitBalance ? formatAmount(row.debitBalance) : '—'}</td><td className="numbers px-3 py-3 text-left">{row.creditBalance ? formatAmount(row.creditBalance) : '—'}</td></tr>)}</tbody><tfoot className="border-t-2 border-ink font-extrabold"><tr><td colSpan="3" className="px-3 py-3">جمع مانده‌ها</td><td className="numbers px-3 py-3 text-left">{formatAmount(trial.totals.debitBalance || 0)}</td><td className="numbers px-3 py-3 text-left">{formatAmount(trial.totals.creditBalance || 0)}</td></tr></tfoot></table></div></section></div>
-    <div hidden={section !== 'entry'}>{canWrite && <form onSubmit={saveAdjustment} className="mt-5 rounded-xl border border-line bg-surface p-4"><h2 className="font-extrabold">سند اصلاحی ساده</h2><p className="mt-1 text-xs leading-6 text-muted">این بخش برای حسابدار یا مدیر مالی است؛ مبلغ به‌صورت برابر در بدهکار و بستانکار ثبت می‌شود.</p><input required value={draft.memo} onChange={(event) => setDraft({ ...draft, memo: event.target.value })} placeholder="شرح و دلیل اصلاح" className="tap mt-3 w-full rounded-lg border border-line px-3" /><div className="mt-2 grid gap-2 sm:grid-cols-3"><label className="text-xs text-muted">حساب بدهکار<SearchPicker className="mt-1" value={draft.debitAccountId} onChange={(debitAccountId) => setDraft({ ...draft, debitAccountId })} options={ledgerAccountOptions(accounts)} placeholder="کد یا نام حساب بدهکار" ariaLabel="حساب بدهکار" /></label><label className="text-xs text-muted">حساب بستانکار<SearchPicker className="mt-1" value={draft.creditAccountId} onChange={(creditAccountId) => setDraft({ ...draft, creditAccountId })} options={ledgerAccountOptions(accounts)} placeholder="کد یا نام حساب بستانکار" ariaLabel="حساب بستانکار" /></label><label className="text-xs text-muted">مبلغ {unitLabel()}<input required inputMode="numeric" value={draft.amount} onChange={(event) => setDraft({ ...draft, amount: event.target.value.replace(/\D/g, '') })} className="tap numbers mt-1 w-full rounded-lg border border-line px-3 text-ink" /></label></div><button disabled={busy || periodState?.status === 'locked'} className="tap mt-3 w-full rounded-lg bg-accent font-bold text-on-fill disabled:opacity-40 hover:bg-accent/90 active:bg-accent/80">{periodState?.status === 'locked' ? 'دوره بسته است' : 'ثبت سند متوازن'}</button></form>}</div>
     <div hidden={section !== 'payroll'}>{['owner', 'manager'].includes(role) && section === 'payroll' && <PersonnelPanel canManage notify={notify} />}<PayrollPanel canManage={['owner', 'manager'].includes(role)} notify={notify} /></div>
     <div hidden={section !== 'entry'}>{canWrite && <JournalGridPanel accounts={accounts} analytics={chart.analytics || []} costCenters={chart.costCenters || []} templates={templates} notify={notify} refresh={load} />}</div>
     <div hidden={section !== 'worklist'}><ApprovalRequestsPanel canApprove={['owner', 'manager', 'accountant'].includes(role)} notify={notify} /><JournalWorklistPanel worklist={worklist} canApprove={["owner", "manager"].includes(role)} notify={notify} refresh={load} /></div>

@@ -7,13 +7,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { allowedScreens } from './navigation.jsx';
-import { readRoute, writeRoute } from './route.js';
+import { canonicalRoute, readRoute, writeRoute } from './route.js';
 
 export function useScreenNavigation(access) {
   // صفحه و بخش از نشانی خوانده می‌شوند (`src/app/route.js`)؛ تازه‌سازی همان صفحه را باز می‌کند.
-  const [screen, setScreen] = useState(() => readRoute().screen || 'today');
+  const [screen, setScreen] = useState(() => { const route = readRoute(); return canonicalRoute(route.screen || 'today', route.section).screen; });
   // بخش داخل صفحه: زبانهٔ دفتر مالی، حسابداری، کدینگ، همکاری یا تنظیمات.
-  const [section, setSection] = useState(() => readRoute().section);
+  const [section, setSection] = useState(() => { const route = readRoute(); return canonicalRoute(route.screen || 'today', route.section).section; });
   const menuSearchRef = useRef(null);
   const [drawer, setDrawer] = useState(false);
 
@@ -30,6 +30,8 @@ export function useScreenNavigation(access) {
   }, []);
 
   const navigate = (target, section = '', { fromHistory = false } = {}) => {
+    // زبانه‌ای که جابه‌جا شده به جای تازه‌اش می‌رود.
+    ({ screen: target, section } = canonicalRoute(target, section));
     // صفحه‌ای که این کاربر اجازه‌اش را ندارد حتی با ناوبری مستقیم باز نمی‌شود.
     // سرور هم همین مرز را دارد، پس این فقط تجربه را تمیز نگه می‌دارد — ولی
     // نبودش یعنی کاربر ساده می‌تواند به صفحه‌ای برود که همهٔ درخواست‌هایش ۴۰۳

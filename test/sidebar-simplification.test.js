@@ -46,13 +46,15 @@ test('صف حسابدار بخش جدا است و قانون ثبت خودکار
   assert.match(source('src/features/review/ReviewQueuePage.jsx'), /id="automation-policy"/);
 });
 
-test('دریافت و پرداخت و بانک/صندوق/اشخاص یک گزینه‌اند؛ تعریف صندوق و بانک فقط در تنظیمات', () => {
+test('دریافت و پرداخت و بانک/صندوق/اشخاص یک گزینه‌اند؛ تعریف صندوق و بانک فقط در کارت حساب', () => {
   const cash = MENU.find((group) => group.id === 'cash');
   assert.equal(cash.label, 'دریافت و پرداخت');
   assert.ok(!MENU.some((group) => group.label.includes('بانک، صندوق و اشخاص')), 'گروه جداگانهٔ بانک/صندوق/اشخاص حذف شده است');
   assert.ok(!leaves.some(({ item }) => item.section === 'accounts'), 'تعریف صندوق و بانک از منو بیرون است');
-  // در تنظیمات زبانهٔ «صندوق و بانک» سر جایش است.
-  assert.match(source('src/App.jsx'), /part === 'accounts'/);
+  // آبان ۱۴۰۵: دو فهرست با یک داده بود؛ زبانهٔ تنظیمات برداشته شد و همان فرم (با ویرایش و
+  // اجازهٔ اضافه‌برداشت) در کارت حساب است.
+  assert.doesNotMatch(source('src/App.jsx'), /part === 'accounts'/);
+  assert.match(source('src/features/counterparty/AccountCardsPanel.jsx'), /AccountEditor/);
 });
 
 test('کارت صندوق و تنخواه دکمهٔ «تنخواه تازه» هم دارد', () => {

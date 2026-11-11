@@ -9,9 +9,10 @@ import { api } from '../../lib/api.js';
  * کاربر فقط می‌دید «بخشی نیست» — بی‌آنکه بداند کدام شرط و چه باید بکند.
  *
  * هر حالت همان راه‌حل خودش را نشان می‌دهد، و اگر کاری از خود کاربر برمی‌آید، همان
- * دکمه را.
+ * دکمه را. وقتی خروجی در دسترس است کارت دیده نمی‌شود: «همکاری با حسابدار» در منو هست
+ * و کارتی که فقط نشانی‌اش را تکرار کند، جای اضافه می‌گرفت.
  */
-export default function ExportAccessCard({ access, navigate, refreshAccess, notify }) {
+export default function ExportAccessCard({ access, refreshAccess, notify }) {
   const [busy, setBusy] = useState(false);
   const role = access.workspace?.role || 'viewer';
   const profileType = access.workspace?.profileType || 'business';
@@ -24,17 +25,14 @@ export default function ExportAccessCard({ access, navigate, refreshAccess, noti
     setBusy(false);
   };
 
-  let tone = 'border-accent/40 bg-warn-bg';
+  const tone = 'border-accent/40 bg-warn-bg';
   let title;
   let body;
   let action = null;
 
-  if (available) {
-    tone = 'border-income/30 bg-income/5';
-    title = 'خروجی پارسیان در دسترس است';
-    body = 'منو ← «همکاری حسابدار» ← برگهٔ «تحویل به حسابدار» ← در «مقصد خروجی» گزینهٔ «پارسیان».';
-    action = <button onClick={() => navigate('collaboration')} className="tap shrink-0 rounded-lg bg-accent px-4 text-[13px] font-extrabold text-on-fill hover:bg-accent/90 active:bg-accent/80">رفتن به خروجی</button>;
-  } else if (profileType !== 'business') {
+  if (available) return null;
+
+  if (profileType !== 'business') {
     title = 'این دفتر «حساب شخصی» است';
     body = ['owner', 'manager'].includes(role)
       ? 'خروجی پارسیان فقط برای دفتر کسب‌وکار ساخته می‌شود. در همین صفحه نوع دفتر را «کسب‌وکار» کن و «ذخیره تنظیمات» را بزن.'

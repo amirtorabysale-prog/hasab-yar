@@ -22,3 +22,19 @@ export function writeRoute(screen, section = '', { replace = false } = {}) {
   if (window.location.hash === hash) return;
   window.history[replace ? 'replaceState' : 'pushState'](null, '', hash);
 }
+
+/**
+ * نشانی‌های کهنه: زبانه یا صفحه‌ای که جابه‌جا یا با جای دیگری یکی شده. پیوند ذخیره‌شده و
+ * دکمهٔ «بازگشت» نباید به صفحهٔ خالی برسند.
+ */
+const MOVED_ROUTES = Object.freeze({
+  // تراز آزمایشی فقط در گزارش‌های حسابداری است.
+  'accounting/trial': ['accounting-reports', ''],
+  // تعریف و ویرایش بانک و صندوق در کارت حساب است.
+  'settings/accounts': ['ledger', 'cards-banks'],
+});
+
+export function canonicalRoute(screen, section = '') {
+  const moved = MOVED_ROUTES[`${screen}/${section}`];
+  return moved ? { screen: moved[0], section: moved[1] } : { screen, section };
+}
