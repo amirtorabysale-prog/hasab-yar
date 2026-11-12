@@ -18,6 +18,7 @@ test('هر برگ به صفحهٔ واقعی و زبانهٔ واقعی همان
   const sections = {
     ledger: Object.keys(LEDGER_SECTIONS),
     accounting: ['journals', 'entry', 'worklist', 'payroll', 'period'],
+    review: ['policy'],
     chart: ['mapping', 'chart', 'dimensions', 'import'],
     collaboration: ['delivery', 'dna', 'questions'],
     settings: SETTINGS_SECTIONS.map(([id]) => id),
@@ -27,7 +28,9 @@ test('هر برگ به صفحهٔ واقعی و زبانهٔ واقعی همان
     if (item.section) assert.ok(sections[item.screen]?.includes(item.section), `${item.label}: بخش ${item.section} در ${item.screen} نیست`);
   }
   // زبانه‌هایی که نوار بالای صفحه‌ها می‌سازد، واقعاً در همان صفحه‌ها تعریف شده‌اند.
-  assert.match(source('src/features/accounting/AccountingPage.jsx'), /'journals', 'entry', 'worklist', 'payroll', 'period'/);
+  assert.match(source('src/features/accounting/AccountingPage.jsx'), /'journals', 'entry', 'payroll', 'period'/);
+  // کارتابل اسناد صفحهٔ خودش را دارد و زبانهٔ «صف حسابدار» است.
+  assert.match(source('src/App.jsx'), /screen === 'accounting' && section === 'worklist'[^\n]*<WorklistPage /);
   for (const card of Object.values(CARD_SECTIONS)) assert.match(source('src/features/counterparty/AccountCardsPanel.jsx'), new RegExp(`section === '${card}'`));
 });
 
@@ -72,7 +75,8 @@ test('جست‌وجو هر قابلیت را با نام یا واژهٔ هم‌
   assert.equal(first('تراز').screen, 'accounting-reports', 'تراز آزمایشی فقط در گزارش‌های حسابداری است');
   assert.equal(first('تعریف بانک').screen, 'ledger', 'تعریف بانک در کارت حساب دفتر مالی است، نه تنظیمات');
   assert.equal(first('پشتیبان').screen, 'settings');
-  assert.equal(first('پارسیان').section, 'delivery');
+  assert.equal(first('خروجی پارسیان').section, 'delivery');
+  assert.equal(first('بکاپ پارسیان').section, 'parsian');
   assert.equal(first('تنخواه').screen, 'petty-cash');
   assert.equal(first('كارت بانك').screen, 'ledger', 'ی و ک عربی هم پیدا می‌شوند');
   assert.equal(first('قانون ثبت خودکار').screen, 'review', 'قانون ثبت خودکار در صف حسابدار پیدا می‌شود، نه به‌عنوان برگ منو');

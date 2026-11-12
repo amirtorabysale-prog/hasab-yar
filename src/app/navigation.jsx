@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, BookOpenCheck, ChevronDown, ChevronLeft, Contact, FolderTree, HandCoins, Home, Landmark, LayoutGrid, MessageSquareText, Package, PiggyBank, ReceiptText, Search, Settings, Users, WalletCards, X } from 'lucide-react';
+import { ArrowRightLeft, BarChart3, BookOpenCheck, ChevronDown, ChevronLeft, Contact, FolderTree, HandCoins, Home, Landmark, LayoutGrid, MessageSquareText, Package, PiggyBank, ReceiptText, Search, Settings, Users, WalletCards, X } from 'lucide-react';
 import { findMenuItem, searchMenu, visibleMenu } from './menu.js';
 import { DnaIcon } from '../components/DnaHelix.jsx';
 import { formatAmount, toPersianDigits } from '../lib/format.js';
@@ -22,7 +22,7 @@ export function allowedScreens(access) {
   return Array.isArray(access?.screens) ? access.screens : [];
 }
 
-const GROUP_ICONS = { ...SCREEN_ICONS, receipt: ReceiptText, tree: FolderTree, contact: Contact, box: Package };
+const GROUP_ICONS = { ...SCREEN_ICONS, receipt: ReceiptText, tree: FolderTree, contact: Contact, box: Package, exchange: ArrowRightLeft };
 // نمادهای خودِ حساب‌یار، نه lucide: مارپیچِ DNA از تختهٔ طراحی مالک محصول، که فقط با hover می‌چرخد.
 const CUSTOM_ICONS = { dna: DnaIcon };
 

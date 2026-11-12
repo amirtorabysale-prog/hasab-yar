@@ -26,7 +26,7 @@ function recentPersianPeriods(now = new Date(), count = 12) {
 
 const COLLABORATION_TABS = ['delivery', 'questions'];
 
-export function CollaborationPage({ access, notify, navigate, initialTab = '' }) {
+export function CollaborationPage({ access, notify, navigate, initialTab = '', renderTabs = null }) {
   const [month, setMonth] = useState(() => persianPeriodToken());
   const [transferTarget, setTransferTarget] = useState('generic-csv');
   const periodOptions = useMemo(() => recentPersianPeriods(), []);
@@ -95,15 +95,14 @@ export function CollaborationPage({ access, notify, navigate, initialTab = '' })
 
   return <main className="mx-auto w-full max-w-[980px] px-4 py-5">
     <header>
-      <h1 className="text-xl font-extrabold">همکاری با حسابدار</h1>
+      <h1 className="text-xl font-extrabold">ورود و تحویل داده</h1>
       <p className="mt-1 max-w-[680px] text-sm leading-7 text-muted">تحویل ماهانه به نرم‌افزار حسابدار و پرسش و پاسخ دربارهٔ ثبت‌ها. ثبت رسمی همچنان در نرم‌افزار حسابدار است.</p>
     </header>
 
-    <nav aria-label="بخش‌های همکاری" className="section-navigation">
-      {TABS.map(([id, label]) => <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => openTab(id)}>
-        {label}{id === 'questions' && openRequests > 0 && <span className="numbers mr-1.5 rounded-full bg-expense/10 px-1.5 text-xs text-expense">{toPersianDigits(openRequests)}</span>}
-      </button>)}
-    </nav>
+    {/* زبانه‌ها نوار «ورود و تحویل داده»اند: بکاپ پارسیان و ورود از اکسل (کدینگ) کنار تحویل و پرسش. */}
+    {renderTabs ? renderTabs({ 'collaboration/questions': openRequests }) : <nav aria-label="بخش‌های همکاری" className="section-navigation">
+      {TABS.map(([id, label]) => <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => openTab(id)}>{label}</button>)}
+    </nav>}
 
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-xs leading-6 text-muted">{tab === 'delivery' ? 'چهار گام به ترتیب کار واقعی؛ هر گامی که جلوی تحویل را گرفته قرمز است.' : 'هر سؤال به یک ثبت وصل است؛ مالک پاسخ می‌دهد و حسابدار پس از کنترل می‌بندد.'}</p>

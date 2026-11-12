@@ -140,7 +140,7 @@ main table tbody tr:hover { background: rgb(var(--c-subtle)); }
      transform-box: fill-box مبدأ را به خودِ آن تکه می‌برد، نه گوشهٔ ۲۴×۲۴. واحدها واحدِ viewBox‌اند (آیکن ۱۸px: هر واحد ۰٫۷۵px).
      رفتن پلکانی است (۴۰ms)، برگشت یک‌جا و بی‌تأخیر. */
   :is(button:not(:disabled), a[href], [role="button"], [role="tab"], summary, .menu-group, .menu-leaf) .lucide > * { transform-box: fill-box; transform-origin: center; transition: translate .2s var(--ease-out), rotate .2s var(--ease-out), scale .2s var(--ease-out); }
-  :is(button:not(:disabled), a[href], [role="button"], [role="tab"], summary, .menu-group, .menu-leaf):hover :is(.lucide-house, .lucide-wallet-cards, .lucide-book-open-check, .lucide-receipt-text, .lucide-folder-tree, .lucide-chart-column, .lucide-users, .lucide-hand-coins, .lucide-landmark, .lucide-layout-grid, .lucide-contact, .lucide-package) { translate: none; }
+  :is(button:not(:disabled), a[href], [role="button"], [role="tab"], summary, .menu-group, .menu-leaf):hover :is(.lucide-house, .lucide-wallet-cards, .lucide-book-open-check, .lucide-receipt-text, .lucide-folder-tree, .lucide-chart-column, .lucide-users, .lucide-hand-coins, .lucide-landmark, .lucide-layout-grid, .lucide-contact, .lucide-package, .lucide-arrow-right-left) { translate: none; }
   /* میز کار: در روی لولای چپ نیمه‌باز می‌شود؛ بیشتر از این، خطِ عمودیِ در نازک‌تر از بقیهٔ آیکن می‌شود. */
   :is(button:not(:disabled), a[href], [role="button"], [role="tab"], summary, .menu-group, .menu-leaf) .lucide-house > path:nth-child(1) { transform-origin: left center; }
   :is(button:not(:disabled), a[href], [role="button"], [role="tab"], summary, .menu-group, .menu-leaf):hover .lucide-house > path:nth-child(1) { scale: .7 1; }
@@ -179,6 +179,9 @@ main table tbody tr:hover { background: rgb(var(--c-subtle)); }
   /* خرید، فروش و انبار: درِ جعبه بلند می‌شود و نوار رویش کمی بیشتر. */
   :is(button:not(:disabled), a[href], [role="button"], [role="tab"], summary, .menu-group, .menu-leaf):hover .lucide-package > polyline:nth-of-type(1) { translate: 0 -1px; }
   :is(button:not(:disabled), a[href], [role="button"], [role="tab"], summary, .menu-group, .menu-leaf):hover .lucide-package > path:nth-child(4) { translate: 0 -1.5px; transition-delay: 40ms; }
+  /* ورود و تحویل داده: پیکان بالا به راست می‌رود و پیکان پایین به چپ؛ داده می‌آید و می‌رود. */
+  :is(button:not(:disabled), a[href], [role="button"], [role="tab"], summary, .menu-group, .menu-leaf):hover :is(.lucide-arrow-right-left > path:nth-child(1), .lucide-arrow-right-left > path:nth-child(2)) { translate: 1.5px 0; }
+  :is(button:not(:disabled), a[href], [role="button"], [role="tab"], summary, .menu-group, .menu-leaf):hover :is(.lucide-arrow-right-left > path:nth-child(3), .lucide-arrow-right-left > path:nth-child(4)) { translate: -1.5px 0; transition-delay: 40ms; }
   /* تنظیمات: چرخ‌دنده یک دندانه می‌چرخد (۶ دندانه، ۶۰ درجه)، پس شکل در پایان همان است. */
   :is(button:not(:disabled), a[href], [role="button"], [role="tab"], summary, .menu-group, .menu-leaf) .lucide-settings { transition: translate .3s var(--ease-out), rotate .3s var(--ease-out), scale .3s var(--ease-out); }
   :is(button:not(:disabled), a[href], [role="button"], [role="tab"], summary, .menu-group, .menu-leaf):hover .lucide-settings { translate: none; rotate: 60deg; }

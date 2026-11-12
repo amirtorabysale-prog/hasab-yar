@@ -34,7 +34,7 @@ test('DNA مالی صفحه و گروهِ منوی خودش را دارد؛ فق
   const collaboration = source('src/features/collaboration/CollaborationPage.jsx');
   assert.doesNotMatch(collaboration, /\['dna', 'DNA مالی'\]/);
   assert.match(collaboration, /initialTab === 'dna'[^\n]*navigate\('dna'\)/);
-  assert.doesNotMatch(MENU.find((item) => item.id === 'collaboration').items[0].keywords, /DNA/);
+  assert.doesNotMatch(MENU.find((item) => item.id === 'data').items[0].keywords, /DNA/);
 });
 
 test('App صفحه را تنبل بار می‌کند؛ منو نمادِ مارپیچ را جدا از آیکن‌های lucide می‌گیرد', () => {

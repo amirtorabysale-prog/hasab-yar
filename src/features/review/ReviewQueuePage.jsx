@@ -484,7 +484,9 @@ function RecognitionNotices({ notices, navigate, notify, onSeen }) {
   </div>;
 }
 
-export function ReviewQueuePage({ notify, access, navigate, refresh }) {
+export function ReviewQueuePage({ notify, access, navigate, refresh, section = '', tabs = null }) {
+  // «تنظیم صف» زبانهٔ خودش است؛ صف کار هر روز بالای قاعده‌هایی که فقط گاهی عوض می‌شوند گم نمی‌شود.
+  const policyView = section === 'policy';
   const [items, setItems] = useState(null);
   const [dnaSummary,setDnaSummary] = useState(null);
   const [notices, setNotices] = useState([]);
@@ -535,14 +537,17 @@ export function ReviewQueuePage({ notify, access, navigate, refresh }) {
   return <main className="mx-auto w-full max-w-[980px] px-4 py-5">
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-xl font-extrabold">صف بررسی</h1>
+        <h1 className="text-xl font-extrabold">{policyView ? 'تنظیم صف' : 'صف بررسی'}</h1>
         <p className="mt-1 max-w-[640px] text-[14px] leading-7 text-muted">مواردی که سیستم به‌جای حدس زدن نگه داشته. سند هیچ‌کدام هنوز زده نشده؛ هر کارت می‌گوید چرا این‌جاست و قدم بعدی چیست.</p>
       </div>
-      {items && items.length > 0 && <div className="flex flex-wrap gap-1.5 text-[12px]">
+      {!policyView && items && items.length > 0 && <div className="flex flex-wrap gap-1.5 text-[12px]">
         {['question', 'analysis', 'approve', 'intake'].filter((path) => counts[path]).map((path) => <span key={path} className="rounded-full border border-line bg-surface px-2.5 py-1 font-bold">{PATHS[path].badge}: <span className="numbers">{toPersianDigits(counts[path])}</span></span>)}
       </div>}
     </header>
 
+    {tabs}
+
+    {!policyView && <>
     <RecognitionNotices notices={notices} navigate={navigate} notify={notify} onSeen={load} />
 
     <TopicPromotionsCard notify={notify} onChanged={refresh} canDecide={['owner', 'manager'].includes(access?.workspace?.role)} />
@@ -558,9 +563,12 @@ export function ReviewQueuePage({ notify, access, navigate, refresh }) {
       </div>}
     </section>
 
-    <h2 className="mt-8 text-sm font-extrabold text-muted">تنظیم صف</h2>
+    </>}
+
+    {policyView && <>
     {dnaSummary && <p className="mt-2 rounded-xl border border-line bg-surface p-3 text-xs leading-6"><b>DNA حسابداری همین شرکت</b> · {toPersianDigits(dnaSummary.accepted)} پیشنهاد تأییدشده · {toPersianDigits(dnaSummary.rejected)} اصلاح با دلیل · {toPersianDigits(dnaSummary.messages)} پیام حسابدار. تصمیم‌های شما در پیشنهادهای مرتبط بعدی استفاده می‌شوند.</p>}
     <div id="automation-policy" className="scroll-mt-20"><AutomationPolicyPanel canManage={['owner', 'manager'].includes(access?.workspace?.role)} notify={notify} onChanged={load} /></div>
+    </>}
   </main>;
 }
 

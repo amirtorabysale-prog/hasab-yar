@@ -11,7 +11,7 @@ import { InvoicesPanel } from './InvoicesPanel.jsx';
 import { ReconciliationPanel } from './ReconciliationPanel.jsx';
 import { RecurringPanel } from './RecurringPanel.jsx';
 import { InventoryPanel } from './InventoryPanel.jsx';
-import { ToolsPanel } from './ToolsPanel.jsx';
+import { CashClosePanel, ReceiptsPanel } from './ToolsPanel.jsx';
 
 /**
  * نوار زبانه‌های یک بخش دفتر مالی («خزانه و بانک»، «اشخاص»، «خرید، فروش و انبار»).
@@ -50,9 +50,14 @@ export function LedgerPage({ profileType = 'business', categories, accounts = []
   return <main className="mx-auto w-full max-w-[980px] px-4 py-5">
     <div><h1 className="text-xl font-extrabold">{area.label}</h1><p className="mt-1 text-[13px] text-muted">{area.description}</p></div>
     <LedgerAreaTabs area={here.area} active={tab} profileType={profileType} onSelect={(id) => onTabChange?.(id)} />
-    {tab === 'transactions' && <TransactionsPanel categories={categories} accounts={accounts} contacts={initialContacts} notify={notify} refresh={refresh} />}
+    {tab === 'transactions' && <>
+      {/* رسید یک ثبت می‌سازد، پس کنار ثبت‌هاست؛ بسته تا فهرست ثبت‌ها پایین نرود. */}
+      <details className="mt-5 rounded-xl border border-line bg-surface"><summary className="tap flex cursor-pointer items-center px-4 text-[13px] font-extrabold">ورود هوشمند رسید و صندوق رسیدها</summary><div className="px-4 pb-4"><ReceiptsPanel accounts={accounts} categories={categories} notify={notify} refresh={refresh} /></div></details>
+      <TransactionsPanel categories={categories} accounts={accounts} contacts={initialContacts} notify={notify} refresh={refresh} />
+    </>}
     {tab === 'cards-banks' && <>
       <AccountCardsPanel sections={['banks', 'cash']} accounts={accounts} contacts={initialContacts} notify={notify} refresh={refresh} initialSection={here.card} pettyAvailable={business} onNewPetty={navigate ? () => navigate('petty-cash', 'new') : null} canManage={canManageAccounts} />
+      {business && <CashClosePanel notify={notify} />}
       {business && navigate && canSee('petty-cash') && <SubPageLink title="مدیریت تنخواه‌ها" hint="شارژ، تغییر سقف، بستن و خرج‌های هر تنخواه" onClick={() => navigate('petty-cash')} />}
     </>}
     {tab === 'cards-people' && <AccountCardsPanel sections={['people']} accounts={accounts} contacts={initialContacts} notify={notify} refresh={refresh} initialSection="people" canManage={canManageAccounts} />}
@@ -66,6 +71,5 @@ export function LedgerPage({ profileType = 'business', categories, accounts = []
     </>}
     {tab === 'recurring' && <RecurringPanel categories={categories} notify={notify} />}
     {tab === 'inventory' && <InventoryPanel notify={notify} />}
-    {tab === 'tools' && <ToolsPanel profileType={profileType} accounts={accounts} categories={categories} notify={notify} refresh={refresh} />}
   </main>;
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ADMIN_SETTINGS_SECTIONS, MENU, SECTION_LABELS, SETTINGS_SECTIONS, searchMenu, sectionLabel, visibleMenu } from '../src/app/menu.js';
+import { ADMIN_SETTINGS_SECTIONS, MENU, SCREEN_AREAS, SECTION_LABELS, SETTINGS_SECTIONS, searchMenu, sectionLabel, visibleMenu } from '../src/app/menu.js';
 import { canonicalRoute } from '../src/app/route.js';
 import { SCREENS } from '../shared/experience.js';
 
@@ -109,7 +109,8 @@ test('مسیر بالای صفحه نام زبانهٔ باز را می‌گوی
   assert.equal(sectionLabel('ledger', 'obligations'), 'طلب و بدهی');
   assert.equal(sectionLabel('ledger', 'obligations', { profileType: 'personal' }), 'قسط و بدهی');
   // منفی: صفحهٔ بی‌زبانه، بخش ناشناخته و زبانهٔ برداشته‌شده نامی ندارند؛ مسیر به نام برگ برمی‌گردد.
-  for (const [screen, section] of [['today', ''], ['review', ''], ['settings', 'accounts'], ['accounting', 'trial'], ['ledger', 'nope'], ['nowhere', 'x']]) {
+  assert.equal(sectionLabel('review', ''), 'صف بررسی');
+  for (const [screen, section] of [['today', ''], ['settings', 'accounts'], ['accounting', 'trial'], ['ledger', 'nope'], ['nowhere', 'x']]) {
     assert.equal(sectionLabel(screen, section), '', `${screen}/${section}`);
   }
   assert.match(source('src/App.jsx'), /sectionLabel\(screen, section, \{ profileType \}\)/);
@@ -122,7 +123,10 @@ test('هر نام زبانه همان است که خود صفحه روی زبا�
   };
   for (const [screen, path] of Object.entries(pages)) {
     const page = source(path);
+    // زبانه‌ای که در نوار چندصفحه‌ای است، نامش از همان نوار می‌آید (SCREEN_AREAS).
+    const shared = new Map(Object.values(SCREEN_AREAS).flatMap(({ tabs }) => tabs.filter(([owner]) => owner === screen).map(([, id, label]) => [id, label])));
     for (const [id, label] of Object.entries(SECTION_LABELS[screen])) {
+      if (shared.has(id)) { assert.equal(shared.get(id), label, `${screen}/${id}`); continue; }
       assert.ok(page.includes(`['${id}', '${label}']`), `${screen}/${id}: «${label}» در ${path} نیست`);
     }
   }

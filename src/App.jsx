@@ -3,6 +3,7 @@ import { averagesInToman, draftInLedgerUnit, parseResultInLedgerUnit } from '../
 import { Check, Menu, RotateCcw, WifiOff } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { BottomNav, DesktopNav, Drawer, allowedScreens } from './app/navigation.jsx';
+import { ScreenAreaTabs } from './app/ScreenAreaTabs.jsx';
 import { ThemeChoice, ThemeToggle } from './components/ThemeToggle.jsx';
 import { writeRoute } from './app/route.js';
 import { ADMIN_SETTINGS_SECTIONS, SETTINGS_REQUIRES, SETTINGS_SECTIONS, findMenuItem, sectionLabel, visibleMenu } from './app/menu.js';
@@ -65,6 +66,7 @@ const LearningPage = namedLazy(() => import('./features/learning/LearningPage.js
 const DnaPage = namedLazy(() => import('./features/dna/DnaPage.jsx'), 'DnaPage');
 const PilotPage = namedLazy(() => import('./features/pilot/PilotPage.jsx'), 'PilotPage');
 const LedgerPage = namedLazy(() => import('./features/ledger/LedgerPage.jsx'), 'LedgerPage');
+const WorklistPage = namedLazy(() => import('./features/accounting/WorklistPage.jsx'), 'WorklistPage');
 const LedgerAreaTabs = namedLazy(() => import('./features/ledger/LedgerPage.jsx'), 'LedgerAreaTabs');
 const LogoutPanel = namedLazy(() => import('./features/settings/SettingsPage.jsx'), 'LogoutPanel');
 const PasswordPanel = namedLazy(() => import('./features/settings/SettingsPage.jsx'), 'PasswordPanel');
@@ -628,12 +630,13 @@ export default function App() {
           {screen === 'ledger' && <LedgerPage profileType={data.settings.profileType} categories={data.categories} accounts={data.accounts} contacts={data.contacts} notify={notify} refresh={load} section={section} onTabChange={(id) => { setSection(id); writeRoute('ledger', id); }} navigate={navigate} canManageAccounts={['owner', 'manager'].includes(access.workspace?.role)} canSee={(id) => allowedScreens(access).some((item) => item.id === id)} />}
           {screen === 'report' && <ReportPage profileType={data.settings.profileType} navigate={navigate} notify={notify} />}
           {screen === 'accounting-reports' && <AccountingReportsPage access={access} notify={notify} />}
-          {screen === 'review' && <ReviewQueuePage notify={notify} access={access} navigate={navigate} refresh={load} />}
-          {screen === 'accounting' && data.settings.profileType === 'business' && <AccountingPage access={access} notify={notify} initialSection={section} onSectionChange={(id) => { setSection(id); writeRoute('accounting', id); }} />}
+          {screen === 'review' && <ReviewQueuePage notify={notify} access={access} navigate={navigate} refresh={load} section={section} tabs={<ScreenAreaTabs area="review" screen={screen} section={section} allowed={allowedScreens(access).map((item) => item.id)} navigate={navigate} />} />}
+          {screen === 'accounting' && section === 'worklist' && data.settings.profileType === 'business' && <WorklistPage access={access} notify={notify} tabs={<ScreenAreaTabs area="review" screen={screen} section={section} allowed={allowedScreens(access).map((item) => item.id)} navigate={navigate} />} />}
+          {screen === 'accounting' && section !== 'worklist' && data.settings.profileType === 'business' && <AccountingPage access={access} notify={notify} initialSection={section} onSectionChange={(id) => { setSection(id); writeRoute('accounting', id); }} />}
           {screen === 'tax' && data.settings.profileType === 'business' && <TaxPage access={access} notify={notify} />}
           {screen === 'firm' && <FirmConsolePage access={access} notify={notify} switchWorkspace={switchWorkspace} refreshAccess={async () => { const result = await api.workspaces(); setAccess(accessFromPayload(result)); }} />}
-          {screen === 'chart' && data.settings.profileType === 'business' && <ChartPage access={access} notify={notify} refreshApp={load} initialTab={section} onTabChange={(id) => { setSection(id); writeRoute('chart', id); }} />}
-          {screen === 'collaboration' && data.settings.profileType === 'business' && <CollaborationPage access={access} notify={notify} navigate={navigate} initialTab={section} />}
+          {screen === 'chart' && data.settings.profileType === 'business' && <ChartPage access={access} notify={notify} refreshApp={load} initialTab={section} onTabChange={(id) => { setSection(id); writeRoute('chart', id); }} dataTabs={<ScreenAreaTabs area="data" screen={screen} section={section} allowed={allowedScreens(access).map((item) => item.id)} navigate={navigate} />} />}
+          {screen === 'collaboration' && data.settings.profileType === 'business' && <CollaborationPage access={access} notify={notify} navigate={navigate} initialTab={section} renderTabs={(badges) => <ScreenAreaTabs area="data" screen={screen} section={section} allowed={allowedScreens(access).map((item) => item.id)} navigate={navigate} badges={badges} />} />}
           {screen === 'dna' && data.settings.profileType === 'business' && <DnaPage notify={notify} />}
           {screen === 'pilot' && data.settings.profileType === 'business' && <PilotPage access={access} notify={notify} />}
           {screen === 'bank-sms' && <LedgerAreaTabs standalone area="treasury" active="reconciliation" profileType={data.settings.profileType} onSelect={(id) => navigate('ledger', id)} />}

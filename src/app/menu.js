@@ -13,6 +13,12 @@
  * «تنخواه‌گردان» دیگر گزینهٔ منو نیستند: از زبانه‌های «تطبیق بانک» و «بانک‌ها و صندوق»
  * باز می‌شوند و با جست‌وجوی منو هم پیدا می‌شوند (`search`).
  *
+ * آبان ۱۴۰۵، گام سوم: بخش‌هایی که صفحه‌شان یکی نیست ولی کارشان یکی است زیر یک نوار
+ * زبانه آمده‌اند (`SCREEN_AREAS`): «صف حسابدار» (صف بررسی، کارتابل اسناد، تنظیم صف) و
+ * «ورود و تحویل داده» (بکاپ پارسیان، ورود از اکسل، تحویل، سؤال و پاسخ). هر زبانه همان
+ * صفحه و مجوز خودش را دارد و فقط وقتی دیده می‌شود که کاربر آن صفحه را داشته باشد.
+ * DNA مالی گروه خودش را نگه داشته: خواستهٔ صریح مالک محصول (۲۹ مهر ۱۴۰۵) با نماد متحرک.
+ *
  * ادغام‌های پیشین:
  * - کارت‌ها و تطبیق بانک زبانهٔ همان دفتر مالی‌اند. تعریف و ویرایش صندوق و بانک هم در «کارت حساب» همان
  *   دفتر است (آبان ۱۴۰۵)؛ نسخهٔ دومش در تنظیمات برداشته شد.
@@ -50,7 +56,8 @@ export const MENU = Object.freeze([
       { label: 'پیامک بانکی', screen: 'bank-sms', keywords: 'پیامک اس ام اس sms بانک برداشت واریز مانده تطبیق' },
       { label: 'تنخواه‌گردان', screen: 'petty-cash', keywords: 'تنخواه شارژ دارنده سقف پرداخت' },
       { label: 'ثبت دوره‌ای', screen: 'ledger', section: 'recurring', ledgerTab: 'recurring', keywords: 'دوره ای حقوق اجاره قسط ثابت' },
-      { label: 'ابزارها', screen: 'ledger', section: 'tools', ledgerTab: 'tools', keywords: 'رسید بستن صندوق پرسش از دفتر' },
+      { label: 'ورود هوشمند رسید', screen: 'ledger', section: 'transactions', ledgerTab: 'transactions', keywords: 'رسید عکس ocr صندوق رسیدها' },
+      { label: 'بستن صندوق امروز', screen: 'ledger', section: 'cards-banks', ledgerTab: 'counterparties', keywords: 'بستن صندوق شمارش اختلاف' },
     ],
   },
   {
@@ -77,33 +84,42 @@ export const MENU = Object.freeze([
   {
     id: 'accounting', label: 'حسابداری و اسناد', icon: 'book', items: [
       { label: 'دفتر اسناد', screen: 'accounting', section: 'journals',
-        keywords: 'سند دفتر روزنامه اسناد ثبت شده ثبت سند دستی کارتابل تأیید حقوق و دستمزد دوره مالی بستن ماه' },
+        keywords: 'سند دفتر روزنامه اسناد ثبت شده ثبت سند دستی حقوق و دستمزد دوره مالی بستن ماه' },
     ],
   },
   {
     id: 'review', label: 'صف حسابدار', icon: 'inbox', items: [
-      { label: 'صف بررسی', screen: 'review',
-        keywords: 'صف بررسی حسابدار تحلیل کن تایید رد قانون ثبت خودکار موتور تصمیم شادو حد سرمایه ای خودکار' },
+      { label: 'صف بررسی', screen: 'review', area: 'review',
+        keywords: 'صف بررسی حسابدار تحلیل کن تایید رد برچسب موضوعی' },
+    ],
+    search: [
+      { label: 'کارتابل اسناد', screen: 'accounting', section: 'worklist', keywords: 'کارتابل تأیید اسناد پیش نویس برگشت برای اصلاح درخواست تأیید' },
+      { label: 'تنظیم صف', screen: 'review', section: 'policy', keywords: 'قانون ثبت خودکار موتور تصمیم شادو حد سرمایه ای خودکار آستانه' },
     ],
   },
   {
     id: 'base', label: 'کدینگ و اطلاعات پایه', icon: 'tree', items: [
       { label: 'درخت کدینگ', screen: 'chart', section: 'chart',
-        keywords: 'کل معین سرفصل نگاشت حسابها تفصیلی مرکز هزینه افتتاحیه ورود کدینگ اکسل' },
+        keywords: 'کل معین سرفصل نگاشت حسابها تفصیلی مرکز هزینه کدینگ' },
     ],
   },
   {
     id: 'reports', label: 'گزارش‌ها', icon: 'chart', items: [
-      { label: 'نقدینگی و روند', screen: 'report', keywords: 'گزارش نقدینگی دوام روند هزینه درآمد نمودار' },
+      { label: 'نقدینگی و روند', screen: 'report', keywords: 'گزارش نقدینگی دوام روند هزینه درآمد نمودار از دفترت بپرس پرسش' },
       { label: 'گزارش‌های حسابداری', screen: 'accounting-reports',
         keywords: 'تراز آزمایشی دو چهار شش هشت ستونی ترازنامه صورت سود و زیان جریان وجوه نقد حقوق مالکانه دفتر روزنامه دفتر کل معین تفصیلی کارت حساب بدهکاران بستانکاران گزارش سنی مرکز هزینه کنترل' },
       { label: 'گزارش پایلوت', screen: 'pilot', keywords: 'پایلوت کارکرد ارائه زمان صرفه جویی زمان سنج سرعت دقت آزمون دفتر' },
     ],
   },
   {
-    id: 'collaboration', label: 'همکاری با حسابدار', icon: 'users', items: [
-      { label: 'تحویل و پرسش‌ها', screen: 'collaboration', section: 'delivery',
-        keywords: 'خروجی پارسیان انتقال بسته پایان ماه سوال پاسخ' },
+    id: 'data', label: 'ورود و تحویل داده', icon: 'exchange', items: [
+      { label: 'تحویل به حسابدار', screen: 'collaboration', section: 'delivery', area: 'data',
+        keywords: 'خروجی پارسیان انتقال بسته پایان ماه همکاری حسابدار' },
+    ],
+    search: [
+      { label: 'بکاپ پارسیان', screen: 'chart', section: 'parsian', keywords: 'بکاپ پارسیان bak ورود دفتر' },
+      { label: 'ورود از اکسل', screen: 'chart', section: 'import', keywords: 'اکسل ورود کدینگ تفصیلی طرف حساب ماندهٔ افتتاحیه' },
+      { label: 'سؤال و پاسخ', screen: 'collaboration', section: 'questions', keywords: 'سوال پاسخ درخواست توضیح' },
     ],
   },
   {
@@ -128,7 +144,7 @@ export const LEDGER_AREAS = Object.freeze({
     label: 'خزانه و بانک', description: 'پول نقد، بانک، صندوق، تنخواه و چک',
     tabs: Object.freeze([
       ['transactions', 'تراکنش‌ها', 'transactions'], ['cards-banks', 'بانک‌ها و صندوق', 'counterparties'], ['cheques', 'چک‌ها', 'cheques'],
-      ['reconciliation', 'تطبیق بانک', 'reconciliation'], ['recurring', 'دوره‌ای', 'recurring'], ['tools', 'ابزارها', 'tools'],
+      ['reconciliation', 'تطبیق بانک', 'reconciliation'], ['recurring', 'دوره‌ای', 'recurring'],
     ]),
   }),
   persons: Object.freeze({
@@ -142,6 +158,36 @@ export const LEDGER_AREAS = Object.freeze({
     tabs: Object.freeze([['invoices', 'فاکتور', 'invoices'], ['inventory', 'موجودی و تولید', 'inventory']]),
   }),
 });
+
+/**
+ * نوار زبانه‌ای که زبانه‌هایش در صفحه‌های جدا هستند: [صفحه، بخش، نام]. هر زبانه با مجوز
+ * صفحهٔ خودش دیده می‌شود؛ مثلاً «بکاپ پارسیان» کدینگ می‌خواهد (مدیر) و «تحویل» حسابدار.
+ */
+export const SCREEN_AREAS = Object.freeze({
+  review: Object.freeze({
+    label: 'صف حسابدار',
+    tabs: Object.freeze([['review', '', 'صف بررسی'], ['accounting', 'worklist', 'کارتابل اسناد'], ['review', 'policy', 'تنظیم صف']]),
+  }),
+  data: Object.freeze({
+    label: 'ورود و تحویل داده',
+    tabs: Object.freeze([['chart', 'parsian', 'بکاپ پارسیان'], ['chart', 'import', 'ورود از اکسل'], ['collaboration', 'delivery', 'تحویل به حسابدار'], ['collaboration', 'questions', 'سؤال و پاسخ']]),
+  }),
+});
+
+/** این صفحه و بخش زبانهٔ کدام نوار چندصفحه‌ای است، و کدام زبانه‌اش. */
+export function screenAreaOf(screen, section = '') {
+  if (screen === 'review') return { area: 'review', tab: section === 'policy' ? 'review/policy' : 'review/' };
+  if (screen === 'accounting' && section === 'worklist') return { area: 'review', tab: 'accounting/worklist' };
+  if (screen === 'chart' && ['parsian', 'import'].includes(section)) return { area: 'data', tab: `chart/${section}` };
+  if (screen === 'collaboration') return { area: 'data', tab: `collaboration/${section === 'questions' ? 'questions' : 'delivery'}` };
+  return null;
+}
+
+/** زبانه‌های یک نوار چندصفحه‌ای که این کاربر صفحه‌شان را دارد: [کلید، صفحه، بخش، نام]. */
+export function screenAreaTabs(area, allowedIds = []) {
+  const allowed = new Set(allowedIds);
+  return (SCREEN_AREAS[area]?.tabs || []).filter(([screen]) => allowed.has(screen)).map(([screen, section, label]) => [`${screen}/${section}`, screen, section, label]);
+}
 
 /** نشانی‌هایی که زبانهٔ خودشان نیستند: نشانی قدیمی «کارت حساب» و بخش صندوق همان زبانه. */
 const LEDGER_ALIASES = Object.freeze({ '': 'transactions', counterparties: 'cards-banks', 'cards-cash': 'cards-banks' });
@@ -201,7 +247,8 @@ export const SECTION_LABELS = Object.freeze({
   'bank-sms': Object.freeze({ '': 'پیامک بانکی' }),
   'petty-cash': Object.freeze({ '': 'تنخواه‌گردان', new: 'تنخواه‌گردان' }),
   accounting: Object.freeze({ journals: 'اسناد ثبت‌شده', entry: 'ثبت سند', worklist: 'کارتابل اسناد', payroll: 'حقوق و دستمزد', period: 'دوره مالی' }),
-  chart: Object.freeze({ mapping: 'نگاشت حساب‌ها', chart: 'درخت کدینگ', dimensions: 'تفصیلی و مرکز هزینه', import: 'ورود کدینگ', parsian: 'بکاپ پارسیان' }),
+  chart: Object.freeze({ mapping: 'نگاشت حساب‌ها', chart: 'درخت کدینگ', dimensions: 'تفصیلی و مرکز هزینه', import: 'ورود از اکسل', parsian: 'بکاپ پارسیان' }),
+  review: Object.freeze({ '': 'صف بررسی', policy: 'تنظیم صف' }),
   collaboration: Object.freeze({ delivery: 'تحویل به حسابدار', questions: 'سؤال و پاسخ' }),
   settings: Object.freeze(Object.fromEntries([...SETTINGS_SECTIONS, ...ADMIN_SETTINGS_SECTIONS])),
 });
@@ -236,9 +283,11 @@ export function findMenuItem(groups, screen, section = '') {
   let fallback = null;
   let inArea = null;
   let parent = null;
-  const area = screen === 'ledger' ? ledgerLocation(section).area : '';
+  const area = screen === 'ledger' ? ledgerLocation(section).area : (screenAreaOf(screen, section)?.area || '');
   for (const group of groups) {
     for (const item of group.items) {
+      // زبانه‌ای از نوار چندصفحه‌ای که در صفحهٔ دیگری است (کارتابل اسناد زیر صف حسابدار).
+      if (area && item.area === area && item.screen !== screen && !inArea) inArea = { group, item };
       // صفحه‌ای که برگ ندارد ولی از زبانه‌های این برگ باز می‌شود (پیامک بانکی، تنخواه‌گردان).
       if (item.screen !== screen) { if (!parent && item.also?.includes(screen)) parent = { group, item }; continue; }
       if ((item.section || '') === (section || '')) return { group, item };

@@ -26,9 +26,10 @@ test('هر زبانهٔ قدیمی دفتر مالی در دقیقاً یکی ا
     const here = ledgerLocation(old);
     assert.ok(LEDGER_AREAS[here.area].tabs.some(([id]) => id === here.tab), `نشانی ${old} به زبانه‌ای نمی‌رسد`);
   }
-  // هر زبانه‌ای که نوع پرونده دارد، جایی هست — جز «accounting» که از پیش زبانه‌ای در صفحه نداشت.
+  // هر زبانه‌ای که نوع پرونده دارد، جایی هست — جز «accounting» که از پیش زبانه‌ای در صفحه نداشت و
+  // «tools» که از آبان ۱۴۰۵ زبانه نیست (رسید در تراکنش‌ها، پرسش در گزارش، بستن صندوق در بانک‌ها و صندوق).
   const needs = new Set(Object.values(LEDGER_AREAS).flatMap(({ tabs }) => tabs.map(([, , need]) => need)));
-  for (const tab of business) if (tab !== 'accounting') assert.ok(needs.has(tab), `زبانهٔ ${tab} در هیچ بخشی نیست`);
+  for (const tab of business) if (!['accounting', 'tools'].includes(tab)) assert.ok(needs.has(tab), `زبانهٔ ${tab} در هیچ بخشی نیست`);
   // هیچ بخشی بیش از شش زبانه ندارد (دفتر مالی ده تا داشت).
   for (const [area, { tabs }] of Object.entries(LEDGER_AREAS)) assert.ok(tabs.length <= 6, `${area}: ${tabs.length} زبانه`);
 });
@@ -36,21 +37,21 @@ test('هر زبانهٔ قدیمی دفتر مالی در دقیقاً یکی ا
 test('نشانی → بخش، زبانه و دستهٔ کارت حساب', () => {
   const cases = [
     ['', 'treasury', 'transactions', ''], ['transactions', 'treasury', 'transactions', ''], ['cheques', 'treasury', 'cheques', ''],
-    ['reconciliation', 'treasury', 'reconciliation', ''], ['recurring', 'treasury', 'recurring', ''], ['tools', 'treasury', 'tools', ''],
+    ['reconciliation', 'treasury', 'reconciliation', ''], ['recurring', 'treasury', 'recurring', ''],
     ['cards-banks', 'treasury', 'cards-banks', 'banks'], ['cards-cash', 'treasury', 'cards-banks', 'cash'],
     // نشانی قدیمیِ «کارت حساب» بی‌دسته: بانک‌ها، همان پیش‌فرض قبلی.
     ['counterparties', 'treasury', 'cards-banks', 'banks'],
     ['cards-people', 'persons', 'cards-people', 'people'], ['obligations', 'persons', 'obligations', ''], ['timing', 'persons', 'timing', ''],
     ['invoices', 'trade', 'invoices', ''], ['inventory', 'trade', 'inventory', ''],
     // منفی: بخش ناشناخته حدس زده نمی‌شود؛ اولین زبانهٔ خزانه.
-    ['nope', 'treasury', 'transactions', ''], ['trial', 'treasury', 'transactions', ''],
+    ['nope', 'treasury', 'transactions', ''], ['trial', 'treasury', 'transactions', ''], ['tools', 'treasury', 'transactions', ''],
   ];
   for (const [section, area, tab, card] of cases) assert.deepEqual(ledgerLocation(section), { area, tab, card }, `«${section}»`);
 });
 
 test('منو: هر زبانه به برگِ بخش خودش برمی‌گردد، نه به اولین برگ دفتر مالی', () => {
   const group = (screen, section) => findMenuItem(all, screen, section)?.group.id;
-  for (const section of ['', 'transactions', 'cheques', 'cards-banks', 'cards-cash', 'counterparties', 'reconciliation', 'recurring', 'tools']) assert.equal(group('ledger', section), 'treasury', section);
+  for (const section of ['', 'transactions', 'cheques', 'cards-banks', 'cards-cash', 'counterparties', 'reconciliation', 'recurring']) assert.equal(group('ledger', section), 'treasury', section);
   for (const section of ['cards-people', 'obligations', 'timing']) assert.equal(group('ledger', section), 'persons', section);
   for (const section of ['invoices', 'inventory']) assert.equal(group('ledger', section), 'trade', section);
   // دو صفحه‌ای که برگ ندارند، زیر خزانه‌اند.
@@ -80,7 +81,7 @@ test('نوع پرونده و محیط: فقط بخش‌ها و زبانه‌ها
   const simplePersonal = visibleMenu(screensFor({ role: 'owner', experience: 'simple', profileType: 'personal' }), { ledgerTabs: personal });
   assert.deepEqual(simplePersonal.filter((group) => group.items.some((item) => item.screen === 'ledger')).map((group) => group.id), ['treasury', 'persons']);
   assert.deepEqual(ledgerAreaTabs('treasury', { ledgerTabs: personal, profileType: 'personal' }).map(([id, label]) => `${id}:${label}`),
-    ['transactions:ثبت‌ها', 'cards-banks:بانک‌ها و صندوق', 'cheques:چک‌ها', 'recurring:دوره‌ای', 'tools:ابزارها']);
+    ['transactions:ثبت‌ها', 'cards-banks:بانک‌ها و صندوق', 'cheques:چک‌ها', 'recurring:دوره‌ای']);
   assert.deepEqual(ledgerAreaTabs('persons', { ledgerTabs: personal, profileType: 'personal' }).map(([, label]) => label), ['اشخاص و شرکت‌ها', 'قسط و بدهی']);
   assert.deepEqual(ledgerAreaTabs('trade', { ledgerTabs: personal, profileType: 'personal' }), []);
   // شخصی تنخواه ندارد: نه در منو، نه در جست‌وجو.

@@ -1,5 +1,4 @@
 import JournalExplorer from './JournalExplorer.jsx';
-import { ApprovalRequestsPanel } from './ApprovalRequestsPanel.jsx';
 import PayrollPanel from './PayrollPanel.jsx';
 import PersonnelPanel from './PersonnelPanel.jsx';
 import YearClosePanel from './YearClosePanel.jsx';
@@ -16,7 +15,8 @@ function currentPersianPeriod(date = new Date()) {
 }
 
 // تراز آزمایشی فقط در «گزارش‌های حسابداری» است (دو تا هشت ستونی، اکسل، چاپ)؛ نسخهٔ سادهٔ این‌جا تکرارش بود.
-const ACCOUNTING_SECTIONS = ['journals', 'entry', 'worklist', 'payroll', 'period'];
+// کارتابل اسناد زبانهٔ «صف حسابدار» است (WorklistPage.jsx)؛ نشانی‌اش همان #/accounting/worklist.
+const ACCOUNTING_SECTIONS = ['journals', 'entry', 'payroll', 'period'];
 
 export function AccountingPage({ access, notify, initialSection = '', onSectionChange }) {
   const [section, setSection] = useState(ACCOUNTING_SECTIONS.includes(initialSection) ? initialSection : 'journals');
@@ -28,7 +28,6 @@ export function AccountingPage({ access, notify, initialSection = '', onSectionC
   const [periods, setPeriods] = useState([]);
   const [currentPeriod, setCurrentPeriod] = useState(currentPersianPeriod());
   const [busy, setBusy] = useState('');
-  const [worklist, setWorklist] = useState(null);
   const [templates, setTemplates] = useState([]);
   const [chart, setChart] = useState({ analytics: [], costCenters: [] });
   const role = access.workspace?.role || 'viewer';
@@ -42,13 +41,12 @@ export function AccountingPage({ access, notify, initialSection = '', onSectionC
         api.trialBalance(), api.journal({ limit: 30 }), api.accountingAccounts(), api.accountingPeriods(),
       ]);
       setTrial(nextTrial); setJournal(nextJournal); setAccounts(nextAccounts.items); setPeriods(nextPeriods.items); setCurrentPeriod(nextPeriods.currentPeriod || currentPersianPeriod());
-      // کارتابل و ابعاد نباید نبودشان کل صفحهٔ حسابداری را از کار بیندازد.
-      const [nextWorklist, nextTemplates, nextChart] = await Promise.all([
-        api.journalWorklist().catch(() => null),
+      // الگوها و ابعاد نباید نبودشان کل صفحهٔ حسابداری را از کار بیندازد.
+      const [nextTemplates, nextChart] = await Promise.all([
         api.journalTemplates().catch(() => ({ items: [] })),
         api.chartOverview().catch(() => ({ analytics: [], costCenters: [] })),
       ]);
-      setWorklist(nextWorklist); setTemplates(nextTemplates.items || []); setChart(nextChart);
+      setTemplates(nextTemplates.items || []); setChart(nextChart);
     } catch (error) { notify(error.message); }
   }, [notify]);
   useEffect(() => { load(); }, [load, access.workspace?.id]);
@@ -72,13 +70,12 @@ export function AccountingPage({ access, notify, initialSection = '', onSectionC
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="mt-1 text-xl font-extrabold">حسابداری و اسناد</h1><p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted">هر دریافت یا پرداخت به سند متوازن بدهکار و بستانکار تبدیل می‌شود. این دفتر هنوز جایگزین دفاتر قانونی و محاسبات مالیاتی نیست.</p></div><div className={`rounded-lg border px-3 py-2 text-xs font-bold ${trial.balanced ? 'border-income/30 bg-income/5 text-income' : 'border-expense/30 bg-warn-bg text-expense'}`}><Check size={16} className="ml-1 inline" />{trial.balanced ? 'جمع بدهکار و بستانکار برابر است' : 'عدم توازن نیازمند بررسی'}</div></div>
     <nav className="section-navigation" aria-label="بخش‌های حسابداری">{[
       ['journals', 'اسناد ثبت‌شده'], ...(canWrite ? [['entry', 'ثبت سند']] : []),
-      ['worklist', 'کارتابل اسناد'], ['payroll', 'حقوق و دستمزد'], ['period', 'دوره مالی'],
+      ['payroll', 'حقوق و دستمزد'], ['period', 'دوره مالی'],
     ].map(([id, label]) => <button type="button" key={id} aria-current={section === id ? 'page' : undefined} onClick={() => { setSection(id); onSectionChange?.(id); }}>{label}</button>)}</nav>
     <div hidden={section !== 'journals'}><JournalExplorer revision={journal} workspaceId={access.workspace?.id} /></div>
     <div hidden={section !== 'period'}><section className="mt-5 rounded-xl border border-line bg-surface p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-extrabold">کنترل دوره جاری</h2><p className="mt-1 text-xs text-muted">ماه {toPersianDigits(period.replace('-', '/'))} هجری شمسی · {periodState?.status === 'locked' ? 'بسته' : 'باز'}</p></div>{isOwner && (periodState?.status === 'locked' ? <button disabled={busy} onClick={reopen} className="tap rounded-lg border border-expense px-4 text-sm font-bold text-expense"><RotateCcw size={17} className="ml-1 inline" />بازگشایی با دلیل</button> : <button disabled={busy} onClick={lock} className="tap rounded-lg bg-ink px-4 text-sm font-bold text-on-fill hover:bg-ink/90">بستن دوره</button>)}</div>{!isOwner && <p className="mt-3 rounded-lg bg-paper px-3 py-2 text-xs leading-6 text-muted">فقط مالک می‌تواند دوره را ببندد یا با ثبت دلیل باز کند.</p>}</section><YearClosePanel isOwner={isOwner} notify={notify} refresh={load} /></div>
     <div hidden={section !== 'payroll'}>{['owner', 'manager'].includes(role) && section === 'payroll' && <PersonnelPanel canManage notify={notify} />}<PayrollPanel canManage={['owner', 'manager'].includes(role)} notify={notify} /></div>
     <div hidden={section !== 'entry'}>{canWrite && <JournalGridPanel accounts={accounts} analytics={chart.analytics || []} costCenters={chart.costCenters || []} templates={templates} notify={notify} refresh={load} />}</div>
-    <div hidden={section !== 'worklist'}><ApprovalRequestsPanel canApprove={['owner', 'manager', 'accountant'].includes(role)} notify={notify} /><JournalWorklistPanel worklist={worklist} canApprove={["owner", "manager"].includes(role)} notify={notify} refresh={load} /></div>
   </main>;
 }
 
@@ -230,7 +227,7 @@ function JournalGridPanel({ accounts, analytics, costCenters, templates, notify,
 }
 
 /** کارتابل سند: چه چیزی پیش‌نویس است، چه چیزی منتظر کنترل و چه چیزی برگشت خورده. */
-function JournalWorklistPanel({ worklist, canApprove, notify, refresh }) {
+export function JournalWorklistPanel({ worklist, canApprove, notify, refresh }) {
   const [busy, setBusy] = useState('');
   const summary = worklist?.summary;
 

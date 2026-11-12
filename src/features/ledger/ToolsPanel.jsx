@@ -1,6 +1,9 @@
-// برگهٔ «ابزارها»: پرسش از دفتر، ورود هوشمند رسید و بازبینی آن، و بستن صندوق امروز.
-//
-// از src/features/ledger/LedgerPage.jsx جدا شد؛ بدنهٔ کامپوننت‌ها دست نخورده است.
+// سه ابزاری که تا آبان ۱۴۰۵ زیر زبانهٔ «ابزارها»ی دفتر مالی کنار هم بودند، بی‌آنکه موضوعشان یکی
+// باشد. حالا هر کدام کنار موضوع خودش است:
+//   - «از دفترت بپرس» در گزارش نقدینگی و روند (پرسش از عددهای ثبت‌شده)
+//   - «ورود هوشمند رسید» در تراکنش‌های خزانه (رسید یک ثبت می‌سازد)
+//   - «بستن صندوق امروز» در بانک‌ها و صندوق (شمارش پول صندوق)
+// بدنهٔ هر سه همان است که بود.
 
 import { Check, Mic, ReceiptText, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -79,11 +82,20 @@ function FinancialAnswerCard({ answer }) {
   </div>;
 }
 
-export function ToolsPanel({ profileType = 'business', accounts = [], categories = [], notify, refresh }) {
+
+/** «از دفترت بپرس»: پاسخ فقط از داده‌های ثبت‌شده. */
+export function AskLedgerPanel({ notify }) {
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState(null);
-  const [countedCash, setCountedCash] = useState('');
-  const [closing, setClosing] = useState(null);
+  const ask = async (event) => { event.preventDefault(); if (!question.trim()) return; try { setAnswer(await api.ask(question)); } catch (error) { notify(error.message); } };
+  return <section className="mt-7 space-y-3">
+    <div className="rounded-xl border border-line bg-surface p-4"><div className="flex items-center gap-2"><Sparkles size={19} className="text-accent" /><h2 className="font-extrabold">از دفترت بپرس</h2></div><p className="mt-2 text-xs leading-6 text-muted">پاسخ فقط از داده‌های ثبت‌شده ساخته می‌شود؛ هیچ عددی حدس زده نمی‌شود. می‌توانی آخرین پرداخت، جمع یک دسته، ماندهٔ یک شخص یا مقایسهٔ دو بازه را بپرسی.</p><form onSubmit={ask} className="mt-3 flex gap-2"><input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="مثلاً خوراک این ماه چقدر شد؟" className="tap min-w-0 flex-1 rounded-lg border border-line px-3" /><button className="tap rounded-lg bg-ink px-4 font-bold text-on-fill hover:bg-ink/90">بپرس</button></form>{answer && <FinancialAnswerCard answer={answer} />}</div>
+    <div className="rounded-xl border border-line bg-surface p-4"><p className="text-sm font-bold">محدوده فعلی حساب‌یار</p><p className="mt-2 text-xs leading-6 text-muted">{PRODUCT_POSITIONING.accountingDisclaimer}</p></div>
+  </section>;
+}
+
+/** «ورود هوشمند رسید» و صندوق رسیدها؛ رسید تأییدشده یک ثبت در دفتر می‌سازد. */
+export function ReceiptsPanel({ accounts = [], categories = [], notify, refresh }) {
   const [receiptFile, setReceiptFile] = useState(null);
   const [receiptNote, setReceiptNote] = useState('');
   const [receiptAccountId, setReceiptAccountId] = useState(accounts.find((item) => item.active)?.id || 'cash');
@@ -97,8 +109,6 @@ export function ToolsPanel({ profileType = 'business', accounts = [], categories
   const fileInputRef = useRef(null);
   const loadReceipts = useCallback(async () => { const result = await api.receipts(); setReceipts(result.items); setOcrConfigured(result.ocrConfigured); }, []);
   useEffect(() => { loadReceipts().catch(() => {}); return () => recognizerRef.current?.stop?.(); }, [loadReceipts]);
-  const ask = async (event) => { event.preventDefault(); if (!question.trim()) return; try { setAnswer(await api.ask(question)); } catch (error) { notify(error.message); } };
-  const close = async (event) => { event.preventDefault(); const result = await api.closeDay({ countedCash }); setClosing(result.item); notify('بستن صندوق ذخیره شد.'); };
   const openReceipt = async (id) => { try { const result = await api.receipt(id); setSelectedReceipt(result.item); setReceiptMatches(result.candidates); } catch (error) { notify(error.message); } };
   const updateSelected = async (item, matches) => { setSelectedReceipt(item); setReceiptMatches(matches); await loadReceipts(); };
   const toggleDictation = () => {
@@ -120,13 +130,18 @@ export function ToolsPanel({ profileType = 'business', accounts = [], categories
     } catch (error) { notify(error.message); }
     finally { setReceiptBusy(false); }
   };
-  return <section className="mt-5 space-y-6">
-    <div className="rounded-xl border border-line bg-surface p-4"><div className="flex items-center gap-2"><Sparkles size={19} className="text-accent" /><h2 className="font-extrabold">از دفترت بپرس</h2></div><p className="mt-2 text-xs leading-6 text-muted">پاسخ فقط از داده‌های ثبت‌شده ساخته می‌شود؛ هیچ عددی حدس زده نمی‌شود. می‌توانی آخرین پرداخت، جمع یک دسته، ماندهٔ یک شخص یا مقایسهٔ دو بازه را بپرسی.</p><form onSubmit={ask} className="mt-3 flex gap-2"><input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="مثلاً خوراک این ماه چقدر شد؟" className="tap min-w-0 flex-1 rounded-lg border border-line px-3" /><button className="tap rounded-lg bg-ink px-4 font-bold text-on-fill hover:bg-ink/90">بپرس</button></form>{answer && <FinancialAnswerCard answer={answer} />}</div>
+  return <section className="mt-5 space-y-4">
     <form onSubmit={saveReceiptFile} className="rounded-xl border border-line bg-surface p-4"><div className="flex items-center gap-2"><ReceiptText size={20} className="text-accent" /><h2 className="font-extrabold">ورود هوشمند رسید</h2></div><p className="mt-2 text-xs leading-6 text-muted">مبلغ، تاریخ و فروشنده از تصویر پیشنهاد می‌شود. توضیح صوتی برای دسته، حساب و روش تسویه به پیشنهاد اضافه می‌شود.</p>{!ocrConfigured && <p className="mt-2 rounded-lg bg-warn-bg px-3 py-2 text-xs text-expense">OPENAI_API_KEY برای OCR تنظیم نیست؛ عکس از بین نمی‌رود و با توضیح تو وارد صندوق بازبینی می‌شود.</p>}<input ref={fileInputRef} required type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(event) => setReceiptFile(event.target.files?.[0] || null)} className="mt-3 block w-full text-xs" /><div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_160px]"><div className="flex gap-2"><input value={receiptNote} onChange={(event) => setReceiptNote(event.target.value)} placeholder="مثلاً مواد خریدم، با کارت بانک ملت" className="tap min-w-0 flex-1 rounded-lg border border-line px-3" /><button type="button" onClick={toggleDictation} className={`tap grid place-items-center rounded-lg border px-3 ${dictating ? 'border-expense bg-expense/10 text-expense' : 'border-line text-accent'}`} aria-label={dictating ? 'توقف توضیح صوتی' : 'توضیح صوتی'}><Mic size={19} /></button></div><select value={receiptAccountId} onChange={(event) => setReceiptAccountId(event.target.value)} className="tap rounded-lg border border-line bg-surface px-3 text-sm">{accounts.filter((item) => item.active).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div><button disabled={receiptBusy} className="tap mt-3 w-full rounded-lg bg-accent font-bold text-on-fill disabled:opacity-40 hover:bg-accent/90 active:bg-accent/80">{receiptBusy ? 'در حال خواندن و تحلیل…' : 'خواندن رسید و افزودن به صندوق'}</button>
-      {receipts.length > 0 && <div className="mt-4 border-t border-line pt-3"><div className="flex items-center justify-between"><h3 className="text-sm font-extrabold">صندوق رسیدها</h3><span className="text-xs text-muted">{toPersianDigits(receipts.filter((item) => item.status !== 'linked').length)} مورد باز</span></div><div className="scrollbar-none mt-2 flex gap-2 overflow-x-auto pb-1">{receipts.slice(0, 20).map((item) => { const status = RECEIPT_STATUS[item.status] || RECEIPT_STATUS.review; return <button type="button" key={item.id} onClick={() => openReceipt(item.id)} className={`min-w-[180px] rounded-lg border p-3 text-right ${selectedReceipt?.id === item.id ? 'border-accent bg-warn-bg' : 'border-line bg-paper'} hover:bg-paper hover:text-ink`}><span className="block truncate text-xs font-bold">{item.merchant || item.fileName}</span><span className="numbers mt-1 block text-sm">{item.amount ? `${formatAmount(item.amount)} ${unitLabel()}` : 'مبلغ نامشخص'}</span><span className={`mt-1 block text-xs ${status[1]}`}>{status[0]}</span></button>; })}</div></div>}
-    </form>
+    {receipts.length > 0 && <div className="mt-4 border-t border-line pt-3"><div className="flex items-center justify-between"><h3 className="text-sm font-extrabold">صندوق رسیدها</h3><span className="text-xs text-muted">{toPersianDigits(receipts.filter((item) => item.status !== 'linked').length)} مورد باز</span></div><div className="scrollbar-none mt-2 flex gap-2 overflow-x-auto pb-1">{receipts.slice(0, 20).map((item) => { const status = RECEIPT_STATUS[item.status] || RECEIPT_STATUS.review; return <button type="button" key={item.id} onClick={() => openReceipt(item.id)} className={`min-w-[180px] rounded-lg border p-3 text-right ${selectedReceipt?.id === item.id ? 'border-accent bg-warn-bg' : 'border-line bg-paper'} hover:bg-paper hover:text-ink`}><span className="block truncate text-xs font-bold">{item.merchant || item.fileName}</span><span className="numbers mt-1 block text-sm">{item.amount ? `${formatAmount(item.amount)} ${unitLabel()}` : 'مبلغ نامشخص'}</span><span className={`mt-1 block text-xs ${status[1]}`}>{status[0]}</span></button>; })}</div></div>}
+  </form>
     {selectedReceipt && <ReceiptReviewPanel detail={selectedReceipt} candidates={receiptMatches} accounts={accounts} categories={categories} notify={notify} onChanged={updateSelected} refresh={refresh} />}
-    {profileType === 'business' && <form onSubmit={close} className="rounded-xl border border-line bg-surface p-4"><h2 className="font-extrabold">بستن صندوق امروز</h2><p className="mt-2 text-xs leading-6 text-muted">پول واقعی صندوق را وارد کن تا اختلافش با ثبت‌های امروز مشخص شود.</p><div className="mt-3 flex gap-2"><input required inputMode="numeric" value={countedCash} onChange={(event) => setCountedCash(event.target.value.replace(/\D/g, ''))} placeholder="موجودی شمارش‌شده" className="tap numbers min-w-0 flex-1 rounded-lg border border-line px-3" /><button className="tap rounded-lg bg-accent px-4 font-bold text-on-fill hover:bg-accent/90 active:bg-accent/80">محاسبه</button></div>{closing && <p className={`numbers mt-3 rounded-lg px-3 py-2 text-sm font-bold ${closing.difference === 0 ? 'bg-income/10 text-income' : 'bg-warn-bg text-expense'}`}>اختلاف: {formatAmount(closing.difference)} {unitLabel()}</p>}</form>}
-    <div className="rounded-xl border border-line bg-surface p-4"><p className="text-sm font-bold">محدوده فعلی حساب‌یار</p><p className="mt-2 text-xs leading-6 text-muted">{PRODUCT_POSITIONING.accountingDisclaimer}</p></div>
   </section>;
+}
+
+/** «بستن صندوق امروز»: اختلاف پول شمارش‌شده با ثبت‌های امروز. */
+export function CashClosePanel({ notify }) {
+  const [countedCash, setCountedCash] = useState('');
+  const [closing, setClosing] = useState(null);
+  const close = async (event) => { event.preventDefault(); const result = await api.closeDay({ countedCash }); setClosing(result.item); notify('بستن صندوق ذخیره شد.'); };
+  return <form onSubmit={close} className="mt-5 rounded-xl border border-line bg-surface p-4"><h2 className="font-extrabold">بستن صندوق امروز</h2><p className="mt-2 text-xs leading-6 text-muted">پول واقعی صندوق را وارد کن تا اختلافش با ثبت‌های امروز مشخص شود.</p><div className="mt-3 flex gap-2"><input required inputMode="numeric" value={countedCash} onChange={(event) => setCountedCash(event.target.value.replace(/\D/g, ''))} placeholder="موجودی شمارش‌شده" className="tap numbers min-w-0 flex-1 rounded-lg border border-line px-3" /><button className="tap rounded-lg bg-accent px-4 font-bold text-on-fill hover:bg-accent/90 active:bg-accent/80">محاسبه</button></div>{closing && <p className={`numbers mt-3 rounded-lg px-3 py-2 text-sm font-bold ${closing.difference === 0 ? 'bg-income/10 text-income' : 'bg-warn-bg text-expense'}`}>اختلاف: {formatAmount(closing.difference)} {unitLabel()}</p>}</form>;
 }

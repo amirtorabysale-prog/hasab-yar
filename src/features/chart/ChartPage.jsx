@@ -117,7 +117,7 @@ const CHART_VIEW_KEY = 'hy-chart-view';
 // نمای برگهٔ «درخت کدینگ»: درخت یا جدولِ کامل. فقط یک ترجیحِ همین مرورگر است.
 const storedChartView = () => { try { return window.localStorage.getItem(CHART_VIEW_KEY) === 'table' ? 'table' : 'tree'; } catch { return 'tree'; } };
 
-export function ChartPage({ access, notify, initialTab = '', onTabChange, refreshApp }) {
+export function ChartPage({ access, notify, initialTab = '', onTabChange, refreshApp, dataTabs = null }) {
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [csv, setCsv] = useState('');
@@ -147,19 +147,22 @@ export function ChartPage({ access, notify, initialTab = '', onTabChange, refres
   };
 
   const mapping = overview?.mapping;
+  // «بکاپ پارسیان» و «ورود از اکسل» زبانه‌های «ورود و تحویل داده»اند؛ همین صفحه نشانشان می‌دهد
+  // چون به کدینگ و مجوزش وابسته‌اند، ولی با نوار و عنوان همان بخش.
+  const inData = ['parsian', 'import'].includes(tab) && dataTabs;
   const accounts = overview?.accounts || [];
   // کدینگِ بزرگِ بکاپ پارسیان: صدها حساب در جدول نگاشت؛ جست‌وجو، فیلتر بی‌نگاشت و ۵۰تا‌۵۰تا.
   const mappingView = useListView(mapping?.items, { query: mappingQuery, keys: mappingKeys, filter: MAPPING_FILTERS[mappingFilter] || null });
 
   return <section className="mx-auto w-full max-w-[980px] px-4 py-6">
     <div>
-      <h1 className="mt-1 text-xl font-extrabold">کدینگ، تفصیلی شناور و مرکز هزینه</h1>
+      <h1 className="mt-1 text-xl font-extrabold">{inData ? 'ورود و تحویل داده' : 'کدینگ، تفصیلی شناور و مرکز هزینه'}</h1>
       <p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted">
         کدینگ دفتر خودت را وارد کن و حساب‌های حساب‌یار را به معین‌های آن نگاشت بده. کد داخلی حساب‌یار حذف نمی‌شود تا اسناد قبلی دست‌نخورده بمانند؛ خروجی حسابدار کد کدینگ تو را می‌برد.
       </p>
     </div>
 
-    {mapping && <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+    {!inData && mapping && <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
       <FirmSummaryTile label="حساب کدینگ" value={toPersianDigits(mapping.chartAccountCount)} hint={`${toPersianDigits(mapping.postableCount)} معین قابل ثبت`} />
       <FirmSummaryTile label="نگاشت‌شده" value={toPersianDigits(mapping.mappedCount)} tone="text-income" />
       {/* فقط حسابی که سند خورده جلوی خروجی را می‌گیرد؛ بقیه فهرستِ کار
@@ -188,11 +191,11 @@ export function ChartPage({ access, notify, initialTab = '', onTabChange, refres
       {canManage && <button onClick={() => run(() => api.installChartTemplate(), 'کدینگ پیشنهادی نصب شد.')} className="tap mt-3 rounded-lg bg-accent px-4 font-bold text-on-fill hover:bg-accent/90 active:bg-accent/80">نصب کدینگ پیشنهادی</button>}
     </div>}
 
-    <nav aria-label="بخش‌های کدینگ" className="section-navigation">
-      {[['mapping', 'نگاشت حساب‌ها'], ['chart', 'درخت کدینگ'], ['dimensions', 'تفصیلی و مرکز هزینه'], ['import', 'ورود کدینگ'], ['parsian', 'بکاپ پارسیان']].map(([id, label]) => (
+    {inData ? dataTabs : <nav aria-label="بخش‌های کدینگ" className="section-navigation">
+      {[['mapping', 'نگاشت حساب‌ها'], ['chart', 'درخت کدینگ'], ['dimensions', 'تفصیلی و مرکز هزینه'], ...(dataTabs ? [] : [['import', 'ورود از اکسل'], ['parsian', 'بکاپ پارسیان']])].map(([id, label]) => (
         <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => { setTab(id); onTabChange?.(id); }}>{label}</button>
       ))}
-    </nav>
+    </nav>}
 
     {tab === 'mapping' && mapping && <div className="mt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">

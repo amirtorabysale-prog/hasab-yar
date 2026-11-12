@@ -32,6 +32,9 @@ const MOVED_ROUTES = Object.freeze({
   'accounting/trial': ['accounting-reports', ''],
   // تعریف و ویرایش بانک و صندوق در کارت حساب است.
   'settings/accounts': ['ledger', 'cards-banks'],
+  // «ابزارها» پخش شد: رسید در تراکنش‌ها، پرسش در گزارش، بستن صندوق در بانک‌ها و صندوق.
+  'ledger/tools': ['ledger', 'transactions'],
+  'review/automation-policy': ['review', 'policy'],
 });
 
 export function canonicalRoute(screen, section = '') {
