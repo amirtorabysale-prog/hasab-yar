@@ -69,6 +69,12 @@ test('فهرست اشخاص اول نوع را جدا می‌کند و فیلت�
   assert.match(panel, /PARTY_TYPES\.filter\(\(\[id\]\) => typeCounts\[id\]\)/);
   // تغییر نوع فقط برای کسی که اجازهٔ نوشتن طرف حساب را دارد (حسابدار به بالا، همان مرز سرور).
   assert.match(panel, /canEdit && onTypeChange/);
+  // نوع از خود ردیف فهرست هم عوض می‌شود (برای صدها «سایر» پس از ورود بکاپ)، با همان مرز.
+  assert.match(panel, /onSetType=\{canEdit \? setRowType : null\}/);
+  assert.match(panel, /aria-label=\{`نوع \$\{contact\.name\}`\}/);
+  // ذخیرهٔ ناموفق برمی‌گردد؛ چند تغییر پشت سر هم یک بار دفتر را تازه می‌کند.
+  assert.match(panel, /delete next\[contact\.id\]/);
+  assert.match(panel, /refreshLater\.current = window\.setTimeout/);
   assert.match(source('src/App.jsx'), /canEditContacts=\{\['owner', 'manager', 'accountant'\]\.includes\(access\.workspace\?\.role\)\}/);
 });
 

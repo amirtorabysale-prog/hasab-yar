@@ -1,6 +1,6 @@
 import { ArrowRight, TriangleAlert, Wallet } from 'lucide-react';
 import { JournalEntrySheet } from '../accounting/JournalEntrySheet.jsx';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { PARTY_TYPES, partyType, partyTypePayload } from './partyTypes.js';
 import { formatAmount, toPersianDigits, unitLabel } from '../../lib/format.js';
@@ -145,7 +145,7 @@ const CONTACT_FILTERS = {
   open: (contact) => Number(contact.openCount) > 0,
 };
 
-function ContactList({ contacts, onOpen }) {
+function ContactList({ contacts, onOpen, onSetType = null }) {
   const [query, setQuery] = useState('');
   const [listFilter, setListFilter] = useState('');
   const [type, setType] = useState('');
@@ -179,10 +179,10 @@ function ContactList({ contacts, onOpen }) {
       ) : (
         <div className="mt-2 divide-y divide-line border-y border-line">
           {view.shown.map((contact) => (
+            <div key={contact.id} className="flex items-center gap-2">
             <button
-              key={contact.id}
               onClick={() => onOpen(contact)}
-              className="tap flex w-full items-center gap-3 py-3 text-right"
+              className="tap flex min-w-0 flex-1 items-center gap-3 py-3 text-right"
             >
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper text-[13px] font-extrabold text-muted">
                 {contact.name.trim().slice(0, 1)}
@@ -196,6 +196,12 @@ function ContactList({ contacts, onOpen }) {
               </span>
               <BalanceBadge balance={Number(contact.balance || 0)} />
             </button>
+            {/* نوع از همین ردیف، بی باز کردن کارت: برای مرتب کردن صدها «سایر» پس از ورود بکاپ. */}
+            {onSetType && <select value={partyType(contact)} onChange={(event) => onSetType(contact, event.target.value)}
+              aria-label={`نوع ${contact.name}`} className="h-8 shrink-0 rounded-lg border border-line bg-surface px-1.5 text-[11px] font-bold text-muted">
+              {PARTY_TYPES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select>}
+            </div>
           ))}
         </div>
       )}
@@ -320,6 +326,23 @@ function Card({ contact, onBack, notify, canEdit = false, onTypeChange = null })
 
 export function CounterpartyCardPanel({ contacts = [], notify, canEdit = false, refresh = null }) {
   const [selected, setSelected] = useState(null);
+  // تغییرهای نوعِ همین نشست، تا فهرست بی‌انتظارِ بارگذاری دوبارهٔ کل دفتر درست دیده شود.
+  const [changed, setChanged] = useState({});
+  const merged = useMemo(() => contacts.map((contact) => (changed[contact.id] ? { ...contact, ...changed[contact.id] } : contact)), [contacts, changed]);
+  const refreshLater = useRef(0);
+  const setRowType = async (contact, type) => {
+    const payload = partyTypePayload(type);
+    setChanged((current) => ({ ...current, [contact.id]: payload }));
+    try {
+      await api.saveContact({ id: contact.id, name: contact.name, ...payload });
+      // چند تغییر پشت سر هم یک بار دفتر را تازه می‌کند.
+      window.clearTimeout(refreshLater.current);
+      refreshLater.current = window.setTimeout(() => refresh?.(), 1500);
+    } catch (error) {
+      setChanged((current) => { const next = { ...current }; delete next[contact.id]; return next; });
+      notify(error.message);
+    }
+  };
   const changeType = async (type) => {
     try {
       const { item } = await api.saveContact({ id: selected.id, name: selected.name, ...partyTypePayload(type) });
@@ -343,7 +366,7 @@ export function CounterpartyCardPanel({ contacts = [], notify, canEdit = false, 
 
   return selected
     ? <Card contact={selected} onBack={() => setSelected(null)} notify={notify} canEdit={canEdit} onTypeChange={changeType} />
-    : <ContactList contacts={contacts} onOpen={setSelected} />;
+    : <ContactList contacts={merged} onOpen={setSelected} onSetType={canEdit ? setRowType : null} />;
 }
 
 export default CounterpartyCardPanel;

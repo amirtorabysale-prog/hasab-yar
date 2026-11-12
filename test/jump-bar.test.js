@@ -20,12 +20,13 @@ test('یک بار، درست زیر نوار بالا، برای همهٔ صفح
 
 test('از خود صفحه می‌خواند؛ زبانه همان دکمهٔ اصلی را می‌زند', () => {
   assert.match(bar, /querySelectorAll\('\.section-navigation'\)/);
-  assert.match(bar, /querySelectorAll\('h2'\)/);
+  assert.match(bar, /const sections = pick\('h2'\);/);
+  assert.match(bar, /sections\.length >= 2 \? sections : pick\('h2, h3'\)/, 'یک h2: با h3');
   assert.match(bar, /tabButtons\[index\]\?\.click\(\)/, 'مسیر و مجوز همان دکمهٔ صفحه');
   // سرتیترِ پنهان، داخل پنجره، داخل بخش بسته یا هم‌نام زبانه تکرار نمی‌شود.
   assert.match(bar, /details:not\(\[open\]\)/);
   assert.match(bar, /\[role="dialog"\]/);
-  assert.match(bar, /taken\.has\(label\)/);
+  assert.match(bar, /const seen = new Set\(taken\);/, 'هم‌نام زبانه یا عنوان صفحه تکرار نمی‌شود');
   // فقط وقتی به کار می‌آید: دست‌کم دو زبانه یا دو سرتیتر، و فقط وقتی از آن‌ها گذشته‌ایم.
   assert.match(bar, /tabs\.length >= 2 \|\| headings\.length >= 2/);
   assert.match(bar, /anchor\.getBoundingClientRect\(\)\.bottom < offset\(\)/);

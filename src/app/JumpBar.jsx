@@ -21,14 +21,21 @@ function collect(root) {
   const tabButtons = nav ? [...nav.querySelectorAll('button')] : [];
   const tabs = tabButtons.map((button) => ({ label: labelOf(button), current: button.getAttribute('aria-current') === 'page' }));
   const taken = new Set([...tabs.map((tab) => tab.label), ...[...root.querySelectorAll('h1')].map(labelOf)]);
-  const headings = [];
-  for (const element of root.querySelectorAll('h2')) {
-    const label = labelOf(element);
-    if (!visible(element) || label.length < 2 || label.length > 40 || taken.has(label)) continue;
-    taken.add(label);
-    headings.push({ element, label });
-    if (headings.length === HEADING_LIMIT) break;
-  }
+  const pick = (selector) => {
+    const seen = new Set(taken);
+    const list = [];
+    for (const element of root.querySelectorAll(selector)) {
+      const label = labelOf(element);
+      if (!visible(element) || label.length < 2 || label.length > 40 || seen.has(label)) continue;
+      seen.add(label);
+      list.push({ element, label });
+      if (list.length === HEADING_LIMIT) break;
+    }
+    return list;
+  };
+  // سرتیتر بخش‌ها h2 است؛ صفحه‌ای که فقط یک h2 دارد (مثل موجودی: «کالاها»، «آخرین گردش‌ها») با h3 هم خوانده می‌شود.
+  const sections = pick('h2');
+  const headings = sections.length >= 2 ? sections : pick('h2, h3');
   return { nav, tabButtons, tabs, headings };
 }
 
@@ -55,6 +62,10 @@ export function JumpBar({ routeKey = '' }) {
       const line = offset() + (barRef.current?.offsetHeight || 40) + 12;
       let active = -1;
       headings.forEach(({ element }, index) => { if (element.getBoundingClientRect().top <= line) active = index; });
+      // ته صفحه: سرتیترهای آخر هرگز به خط بالا نمی‌رسند؛ آخرینِ دیده‌شده فعال است.
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+        headings.forEach(({ element }, index) => { if (element.getBoundingClientRect().top < window.innerHeight) active = index; });
+      }
       setView((current) => {
         const show = useful && passed;
         return current.show === show && current.active === active ? current : { ...current, show, active };
