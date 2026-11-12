@@ -2,6 +2,10 @@
 
 سند مرجع و تحویل پروژه: [`../PROJECT_MASTER_DOCUMENTATION.md`](../PROJECT_MASTER_DOCUMENTATION.md). از آن‌جا شروع کن.
 
+## پروژه‌های جاری
+
+[projects/](projects/README.md): دیزاین و امنیت. هر پوشه هدف، روند، وضعیت و قدم بعدی خودش را دارد.
+
 ## وضعیت و مسیر محصول
 
 | سند | محتوا |
