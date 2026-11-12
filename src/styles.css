@@ -249,6 +249,26 @@ main table tbody tr:hover { background: rgb(var(--c-subtle)); }
 .section-navigation button { flex-shrink: 0; min-height: 40px; padding: 8px 14px; border-radius: 9px; color: rgb(var(--c-muted)); font-size: 13px; font-weight: 700; }
 .section-navigation button:hover { color: rgb(var(--c-ink)); background: rgb(var(--c-subtle)); }
 .section-navigation button[aria-current="page"] { background: rgb(var(--c-accent) / .12); color: rgb(var(--c-accent)); }
+
+/* ── نوار پرش ───────────────────────────────────────────────────────────
+   جای صفر ارتفاع چسبیده زیر نوار بالا؛ خود نوار رویش شناور است تا آمدنش صفحه را هل ندهد.
+   آمدن از زیر نوار بالا (جای اصلیِ زبانه‌ها) با ease-out؛ رفتن همان مسیر. */
+.jump-bar-slot { position: sticky; top: var(--topbar-h, 64px); z-index: 19; height: 0; }
+.jump-bar { position: absolute; inset-inline: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 5px 24px; border-bottom: 1px solid rgb(var(--c-line)); background: rgb(var(--c-surface) / .92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  opacity: 0; transform: translateY(-100%); pointer-events: none; transition: transform .2s var(--ease-out), opacity .2s var(--ease-out); }
+.jump-bar.is-shown { opacity: 1; transform: none; pointer-events: auto; }
+@media (max-width: 639px) { .jump-bar { padding-inline: 12px; } }
+@media (prefers-reduced-motion: reduce) { .jump-bar { transform: none; transition: opacity .15s ease; } }
+.jump-bar-row { display: flex; flex: 1; min-width: 0; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.jump-bar-row::-webkit-scrollbar { display: none; }
+.jump-chip { flex-shrink: 0; min-height: 30px; padding: 4px 10px; border-radius: 8px; color: rgb(var(--c-muted)); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.jump-chip.is-tab { font-weight: 700; }
+.jump-chip[aria-current] { background: rgb(var(--c-accent) / .12); color: rgb(var(--c-accent)); }
+@media (hover: hover) and (pointer: fine) { .jump-chip:hover:not([aria-current]), .jump-top:hover { background: rgb(var(--c-subtle)); color: rgb(var(--c-ink)); } }
+.jump-divider { flex-shrink: 0; width: 1px; height: 16px; margin-inline: 4px; background: rgb(var(--c-line)); }
+.jump-top { display: grid; flex-shrink: 0; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: rgb(var(--c-muted)); }
+/* سرتیتر یا زبانه‌ای که به آن پریده می‌شود زیر نوار بالا و نوار پرش نمی‌رود. */
+#main-content :is(h2, .section-navigation) { scroll-margin-top: calc(var(--topbar-h, 64px) + 48px); }
 .financial-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .financial-metrics > div { padding: 12px; border: 1px solid rgb(var(--c-line)); border-radius: 12px; background: rgb(var(--c-subtle)); min-width: 0; overflow-wrap: anywhere; }
 .accrual-summary { margin-top: 22px; padding-top: 20px; border-top: 1px solid rgb(var(--c-line)); }

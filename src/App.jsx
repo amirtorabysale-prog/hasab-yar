@@ -4,6 +4,7 @@ import { Check, Menu, RotateCcw, WifiOff } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { BottomNav, DesktopNav, Drawer, allowedScreens } from './app/navigation.jsx';
 import { ScreenAreaTabs } from './app/ScreenAreaTabs.jsx';
+import { JumpBar } from './app/JumpBar.jsx';
 import { ThemeChoice, ThemeToggle } from './components/ThemeToggle.jsx';
 import { writeRoute } from './app/route.js';
 import { ADMIN_SETTINGS_SECTIONS, SETTINGS_REQUIRES, SETTINGS_SECTIONS, findMenuItem, sectionLabel, visibleMenu } from './app/menu.js';
@@ -610,6 +611,7 @@ export default function App() {
         <DesktopNav screen={screen} section={section} searchRef={menuSearchRef} navigate={navigate} businessName={data.settings.businessName} profileType={data.settings.profileType} access={access} switchWorkspace={switchWorkspace} />
         <div id="main-content" className="safe-bottom min-w-0 lg:col-start-2">
           <header className="workspace-topbar"><div className="flex min-w-0 items-center gap-3"><button type="button" onClick={() => setDrawer(true)} aria-label="بازکردن منوی بخش‌ها" aria-expanded={drawer} className="tap grid place-items-center rounded-lg border border-line lg:hidden hover:bg-paper hover:text-ink"><Menu size={21} /></button><div className="min-w-0"><p className="text-xs text-muted">{access.workspace?.name || data.settings.businessName || 'دفتر فعال'}</p><Breadcrumb access={access} screen={screen} section={section} profileType={data.settings.profileType} /></div></div><div className="flex shrink-0 items-center gap-2"><span className="hidden rounded-full border border-line bg-paper px-3 py-1 text-xs text-muted sm:inline">مبالغ به {unitLabel()}</span><ProblemReportButton where={locationLabel(access, screen, section, data.settings.profileType)} screen={screen} section={section} experience={access.experience} isSystemAdmin={Boolean(access.user?.isSystemAdmin)} notify={notify} onOpenInbox={() => navigate('settings', 'problem-reports')} /><ThemeToggle /></div></header>
+          <JumpBar routeKey={`${screen}/${section}`} />
           <Suspense fallback={<ScreenLoading />}>
           {/* کلید = صفحه؛ عوض‌شدنش فقط همین پوسته را دوباره سوار می‌کند و گذر آرام یک‌بار اجرا می‌شود.
               تعویض بخش‌های درون یک صفحه (مثل برگه‌های دفتر) کلید را عوض نمی‌کند تا همان‌جا سریع بماند. */}
