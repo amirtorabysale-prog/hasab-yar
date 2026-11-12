@@ -26,7 +26,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { PARSIAN_CONTACT_NOTE, normalizedCounterpartyInput } from './counterparties.js';
-import { partyRoleOf } from '../shared/partyRole.js';
+import { partyKindOf, partyRoleOf } from '../shared/partyRole.js';
 import { normalizePersian } from '../shared/normalize.js';
 import { detectBank } from '../shared/banks.js';
 import { audit } from './db/core.js';
@@ -282,6 +282,7 @@ export function previewParsianPhaseB(database) {
     credit: candidate.charts.reduce((sum, chart) => sum + chart.credit, 0),
     sides: [...new Set(candidate.charts.filter((chart) => chart.side !== 'none').map((chart) => chart.side))],
     role: partyRoleOf({ names: [candidate.name], charts: candidate.charts }),
+    kind: partyKindOf({ charts: candidate.charts }) || 'person',
     charts: candidate.charts.map((chart) => ({
       chartCode: chart.chartCode, chartName: chart.chartName, kolCode: chart.kolCode,
       side: chart.side, lineCount: chart.lineCount,
@@ -428,11 +429,11 @@ export function commitParsianPhaseB(database, { contactIds = [], createdBy = nul
       groups.get(groupKey).push(candidate);
     }
     for (const [groupKey, group] of groups) {
-      const sides = new Set(group.flatMap((candidate) => candidate.charts.filter((chart) => chart.side !== 'none').map((chart) => chart.side)));
       // پرسنل و شریک «شخص»اند با نقش، نه تأمین‌کننده یا مشتری: تفصیلیِ زیر «حقوق پرداختنی»
       // پرداختنی است ولی کارمند است (shared/partyRole.js).
       const role = partyRoleOf({ names: group.map((candidate) => candidate.name), charts: group.flatMap((candidate) => candidate.charts) });
-      const kind = role ? 'person' : sides.size === 1 ? (sides.has('receivable') ? 'customer' : 'vendor') : 'person';
+      // نوع از معنای حساب، نه از سمتش: ودیعهٔ اجاره دریافتنی است ولی مشتری نیست (shared/partyRole.js).
+      const kind = role ? 'person' : partyKindOf({ charts: group.flatMap((candidate) => candidate.charts) }) || 'person';
       const existing = database.prepare('SELECT id,name,role FROM contacts WHERE canonical_name=? ORDER BY created_at LIMIT 1').get(groupKey);
       let contact;
       if (existing) {

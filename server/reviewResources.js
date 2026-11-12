@@ -9,6 +9,23 @@ const partyRoles=new Set(['partner-payable','partner-receivable','receivable','p
 const norm=value=>exactCounterpartyKey(value).toLocaleLowerCase('fa');
 const fail=message=>Object.assign(new Error(message),{code:'REVIEW_DETAILS_REQUIRED',status:409});
 /** No writes in preview. Applied only inside the journal's approval transaction. */
+/**
+ * نوع طرف حسابِ تازه از سطرهای سند پیشنهادی. سمت حساب نوع را نمی‌گوید: ودیعهٔ اجاره و وام
+ * گرفته‌شده دریافتنی/پرداختنی‌اند ولی موجر و وام‌دهنده مشتری یا تأمین‌کننده نیستند؛ تا آبان ۱۴۰۵
+ * این دو «مشتری» و هر چیز دیگر «تأمین‌کننده» ساخته می‌شد. حالا فقط حساب تجاری نوع می‌دهد و
+ * بقیه «شخص» است تا کاربر بگوید (همان قاعدهٔ ورود بکاپ، shared/partyRole.js).
+ */
+const CUSTOMER_LINE_ROLES = new Set(['receivable', 'cheque-receivable', 'notes-receivable', 'customer-advance', 'deferred-revenue']);
+const VENDOR_LINE_ROLES = new Set(['payable', 'cheque-payable', 'notes-payable', 'supplier-advance']);
+const PERSON_LINE_ROLES = new Set(['refundable-deposit', 'loan-payable', 'employee-advance', 'salary-payable', 'prepaid-expense', 'accrued-expense']);
+export function counterpartyKindForLines(lines = []) {
+  const roles = new Set((lines || []).map((line) => line.role));
+  if ([...roles].some((role) => PERSON_LINE_ROLES.has(role))) return 'person';
+  const customer = [...roles].some((role) => CUSTOMER_LINE_ROLES.has(role));
+  const vendor = [...roles].some((role) => VENDOR_LINE_ROLES.has(role));
+  return customer === vendor ? 'person' : customer ? 'customer' : 'vendor';
+}
+
 export function prepareReviewResources(database,event,proposal,{evidence='',facts={},messages=[],apply=false}={}) {
   const result={event:{...event},newCounterparty:null,inventoryItems:[],blockers:[]};
   result.event.reviewSupplierAdvance=isReviewSupplierAdvance([evidence,...messages.filter(m=>m.speaker==='accountant').map(m=>m.body)].join(' '),proposal.lines,event);
@@ -25,7 +42,7 @@ export function prepareReviewResources(database,event,proposal,{evidence='',fact
         const {contact}=resolveCounterparty(database,name);
         if(contact) {result.event.counterpartyId=contact.id;result.event.counterparty=contact.name;}
         else {
-          const kind=proposal.lines.some(l=>['receivable','cheque-receivable','customer-advance','deferred-revenue','refundable-deposit','loan-payable'].includes(l.role))?'customer':'vendor';
+          const kind=counterpartyKindForLines(proposal.lines);
           result.newCounterparty={name,kind};result.event.counterparty=name;
           if(apply) {
             const id=randomUUID(),clean=normalizedCounterpartyInput(name);

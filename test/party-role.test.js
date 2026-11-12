@@ -48,12 +48,14 @@ function tables() {
   const kol = [
     { Code: 10, CName: 'موجودي نقد و بانک', GroupCode: 11, iType: 0 },
     { Code: 12, CName: 'حسابهاي دريافتني', GroupCode: 11, iType: 0 },
+    { Code: 13, CName: 'ساير حسابها و اسناد دريافتني', GroupCode: 11, iType: 0 },
     { Code: 22, CName: 'حسابهاي پرداختي', GroupCode: 21, iType: 0 },
     { Code: 51, CName: 'هزينه حقوق و دستمزد', GroupCode: 61, iType: 1 },
   ];
   const moeen = [
     { KolCode: 10, Code: 3, CName: 'بانک ها' },
     { KolCode: 12, Code: 2, CName: 'مشتریان' },
+    { KolCode: 13, Code: 2, CName: 'سپرده ها و وديعه ها' },
     { KolCode: 22, Code: 2, CName: 'حقوق پرداختي' },
     { KolCode: 22, Code: 15, CName: 'حساب هاي پرداختني تجاري' },
     { KolCode: 22, Code: 17, CName: 'ساير حساب هاي پرداختني' },
@@ -67,6 +69,12 @@ function tables() {
     { KolCode: 22, MoeenCode: 15, Code: 1, CName: 'شرکت نمونه آلفا' },
     { KolCode: 22, MoeenCode: 17, Code: 3, CName: 'راننده نمونه پرسنل' },
     { KolCode: 22, MoeenCode: 18, Code: 1, CName: 'شریک نمونه' },
+    // دفتر اتیه، آبان ۱۴۰۵: ودیعهٔ اجاره مشتری شده بود، راننده و فروشگاه تأمین‌کننده، «ابزار صنعتی کارگر» پرسنل.
+    { KolCode: 13, MoeenCode: 2, Code: 1, CName: 'وديعه اجاره دفتر' },
+    { KolCode: 13, MoeenCode: 2, Code: 2, CName: 'وديعه اجاره حکيمي سوله' },
+    { KolCode: 22, MoeenCode: 17, Code: 4, CName: 'اقاي لرکي راننده' },
+    { KolCode: 22, MoeenCode: 17, Code: 5, CName: 'ابزار صنعتي کارگر' },
+    { KolCode: 22, MoeenCode: 17, Code: 6, CName: 'فروشگاه لوازم نمونه' },
   ];
   let id = 1;
   const row = (sanad, kolCode, moeenCode, taf, bed, bes, comment) => ({
@@ -78,6 +86,9 @@ function tables() {
     row(102, 10, 3, 0, 400000, 0, 'خرید'), row(102, 22, 15, 1, 0, 400000, 'خرید نسیه'),
     row(103, 10, 3, 0, 100000, 0, 'علی‌الحساب'), row(103, 22, 17, 3, 0, 100000, 'علی‌الحساب'),
     row(104, 10, 3, 0, 700000, 0, 'آورده'), row(104, 22, 18, 1, 0, 700000, 'آورده شریک'),
+    row(105, 13, 2, 1, 2000000, 0, 'ودیعه دفتر'), row(105, 13, 2, 2, 3000000, 0, 'ودیعه سوله'), row(105, 10, 3, 0, 0, 5000000, 'ودیعه'),
+    row(106, 10, 3, 0, 60000, 0, 'کرایه'), row(106, 22, 17, 4, 0, 60000, 'کرایه راننده'),
+    row(107, 10, 3, 0, 90000, 0, 'ابزار'), row(107, 22, 17, 5, 0, 50000, 'ابزار'), row(107, 22, 17, 6, 0, 40000, 'لوازم'),
   ];
   return {
     tbl_ACCGroup: GROUPS, tbl_Kol: kol, tbl_Moeen: moeen, tbl_Tafsili: tafsili, tbl_Document: document,
@@ -120,6 +131,14 @@ test('ورود بکاپ: پرسنل و شریک «شخص» با نقش‌اند�
       'شریک نمونه': ['person', 'partner'],
       'شرکت نمونه آلفا': ['vendor', ''],
       'مشتری نمونه': ['customer', ''],
+      // سمت حساب نوع نمی‌گوید: ودیعه دریافتنی است ولی موجر است، نه مشتری.
+      'وديعه اجاره دفتر': ['person', ''],
+      'وديعه اجاره حکيمي سوله': ['person', ''],
+      // «سایر حساب‌های پرداختنی» تأمین‌کنندهٔ تجاری نیست.
+      'اقاي لرکي راننده': ['person', ''],
+      'فروشگاه لوازم نمونه': ['person', ''],
+      // «کارگر» در نام فروشگاه نقش نیست.
+      'ابزار صنعتي کارگر': ['person', ''],
     };
     for (const [name, [kind, role]] of Object.entries(expect)) {
       assert.ok(contacts[name], name);
@@ -154,4 +173,84 @@ test('تعریف دستی پرسنل؛ ویرایشی که نقش نمی‌فر�
     const cleared = database.saveContact({ id: saved.id, name: 'کارمند دستی نمونه', kind: 'vendor', role: '' });
     assert.deepEqual([cleared.kind, cleared.role], ['vendor', '']);
   });
+});
+
+test('نوع از معنای حساب، نه از سمت آن', async () => {
+  const { accountPartyKind, partyKindOf, partyRoleOf: role } = await import('../shared/partyRole.js');
+  const kind = (chartName, kolName) => partyKindOf({ charts: [{ chartName, kolName }] });
+  // مثبت: حساب‌های تجاری.
+  assert.equal(kind('مشتریان', 'حسابهاي دريافتني'), 'customer');
+  assert.equal(kind('حساب هاي پرداختني تجاري', 'حسابهاي پرداختي'), 'vendor');
+  assert.equal(kind('تأمین کنندگان', 'بدهی‌های جاری'), 'vendor');
+  assert.equal(kind('اسناد دریافتنی', 'حسابها و اسناد دریافتنی تجاری'), 'customer', 'معین خاموش، کل تجاری');
+  assert.equal(kind('بستانکاران تجاری', ''), 'vendor');
+  // منفی: دریافتنی یا پرداختنی که تجاری نیست.
+  for (const [chart, kol] of [['سپرده ها و وديعه ها', 'ساير حسابها و اسناد دريافتني'], ['ساير حساب هاي پرداختني', 'حسابهاي پرداختي'],
+    ['حقوق پرداختي', 'حسابهاي پرداختي'], ['پیش پرداخت ها', 'دارایی‌های جاری'], ['علی الحساب', 'حسابهاي دريافتني'],
+    ['ساير حساب هاي دريافتني', 'حسابها و اسناد دریافتنی تجاری'], ['تسهیلات دریافتی', 'بدهی‌ها'], ['حسابهاي دريافتني', '']]) {
+    assert.equal(kind(chart, kol), '', `${chart} / ${kol}`);
+  }
+  // دو نوع متفاوت برای یک شخص: حدس زده نمی‌شود.
+  assert.equal(partyKindOf({ charts: [{ chartName: 'مشتریان' }, { chartName: 'حساب هاي پرداختني تجاري' }] }), '');
+  assert.equal(partyKindOf({ charts: [{ chartName: 'مشتریان' }, { chartName: 'ساير حساب هاي پرداختني' }] }), 'customer');
+  assert.equal(accountPartyKind(''), '');
+  // نقش از نام: «پرسنل» و «کارمند» آری، «کارگر» و نام کسب‌وکار نه.
+  assert.equal(role({ names: ['ابزار صنعتي کارگر'], charts: [] }), '');
+  assert.equal(role({ names: ['حسن کارگر'], charts: [] }), '');
+  assert.equal(role({ names: ['فروشگاه پرسنل نمونه'], charts: [] }), '');
+  assert.equal(role({ names: ['علي مقدسي پرسنل'], charts: [] }), 'employee');
+  // کارگرِ زیر حقوق پرداختنی هنوز پرسنل است: معین می‌گوید، نه نام.
+  assert.equal(role({ names: ['کارگر نمونه دوم'], charts: [{ chartName: 'حقوق پرداختي' }] }), 'employee');
+});
+
+test('دفتری که با قاعدهٔ «سمت حساب» وارد شده بود ترمیم می‌شود؛ ویرایش کاربر دست نمی‌خورد', async () => {
+  const { repairParsianContactKinds } = await import(`../server/counterparties.js?party-role=${process.pid}`);
+  inWorkspace('ترمیم نوع', () => {
+    const active = database.activeWorkspaceDatabase();
+    importBackup(active);
+    completeParsianImport(active, { createdBy: owner.id });
+    // حالت پیش از اصلاح، عین دفتر اتیه: نوع از سمت، «کارگر» پرسنل، و پرسنلی با یادداشت کارت پارسیان که ترمیم نقش جا انداخته بود.
+    const set = active.prepare('UPDATE contacts SET kind=?,role=?,note=? WHERE name=?');
+    const note = 'ساخته‌شده از تفصیلی‌های بکاپ پارسیان';
+    set.run('customer', '', note, 'وديعه اجاره دفتر');
+    set.run('customer', '', note, 'وديعه اجاره حکيمي سوله');
+    set.run('vendor', '', note, 'اقاي لرکي راننده');
+    set.run('vendor', '', note, 'فروشگاه لوازم نمونه');
+    set.run('person', 'employee', note, 'ابزار صنعتي کارگر');
+    set.run('vendor', '', `${note}\nاز کارت پارسیان: شناسهٔ ملی 0000000000`, 'کارمند نمونه پرسنل');
+    // کاربر خودش «فروشگاه لوازم نمونه» را تأمین‌کننده کرده: ترمیم به آن دست نمی‌زند.
+    const shop = active.prepare('SELECT id FROM contacts WHERE name=?').get('فروشگاه لوازم نمونه');
+    active.prepare("INSERT INTO audit_log (id,action,entity_type,entity_id,payload) VALUES ('user-edit','update','contact',?,'{}')").run(shop.id);
+    assert.equal(repairParsianContactKinds(active), 5);
+    const contacts = byName();
+    const kr = (name) => [contacts[name].kind, contacts[name].role];
+    assert.deepEqual(kr('وديعه اجاره دفتر'), ['person', '']);
+    assert.deepEqual(kr('وديعه اجاره حکيمي سوله'), ['person', '']);
+    assert.deepEqual(kr('اقاي لرکي راننده'), ['person', '']);
+    assert.deepEqual(kr('ابزار صنعتي کارگر'), ['person', '']);
+    assert.deepEqual(kr('کارمند نمونه پرسنل'), ['person', 'employee']);
+    assert.deepEqual(kr('فروشگاه لوازم نمونه'), ['vendor', ''], 'ویرایش کاربر');
+    // منفی: درست‌ها دست نمی‌خورند و ترمیم دوم کاری ندارد.
+    assert.deepEqual(kr('مشتری نمونه'), ['customer', '']);
+    assert.deepEqual(kr('شرکت نمونه آلفا'), ['vendor', '']);
+    assert.equal(repairParsianContactKinds(active), 0);
+    // مانده‌ها همان است: ترمیم فقط برچسب است، نه سند.
+    assert.equal(contacts['کارمند نمونه پرسنل'].balance, -300000);
+  });
+});
+
+test('طرف حساب تازه در «تحلیل کن»: همان قاعده، از نقش سطرهای سند', async () => {
+  const { counterpartyKindForLines } = await import(`../server/reviewResources.js?party-role=${process.pid}`);
+  const kind = (...roles) => counterpartyKindForLines(roles.map((role) => ({ role })));
+  assert.equal(kind('receivable', 'cash'), 'customer');
+  assert.equal(kind('deferred-revenue', 'cash'), 'customer');
+  assert.equal(kind('payable', 'expense-category'), 'vendor');
+  assert.equal(kind('supplier-advance', 'cash'), 'vendor');
+  // پیش از اصلاح: ودیعه و وام «مشتری» و هر سند بی‌نشانه «تأمین‌کننده» می‌شد.
+  assert.equal(kind('refundable-deposit', 'cash'), 'person', 'ودیعهٔ اجاره: موجر');
+  assert.equal(kind('loan-payable', 'cash'), 'person', 'وام‌دهنده');
+  assert.equal(kind('employee-advance', 'cash'), 'person');
+  assert.equal(kind('cash', 'expense-category'), 'person', 'بی‌نشانه: حدس زده نمی‌شود');
+  assert.equal(kind('receivable', 'payable'), 'person', 'هر دو: حدس زده نمی‌شود');
+  assert.equal(kind(), 'person');
 });

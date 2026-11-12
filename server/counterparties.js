@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   COUNTERPARTY_RESOLUTIONS, canonicalCounterpartyName, cleanCounterpartyDisplayName, exactCounterpartyKey,
 } from '../shared/counterpartyIdentity.js';
-import { partyRoleOf } from '../shared/partyRole.js';
+import { partyKindOf, partyRoleOf } from '../shared/partyRole.js';
 
 function tableExists(database, table) {
   return Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table));
@@ -34,6 +34,15 @@ export function ensureCounterpartyIdentitySchema(database) {
   }
   database.exec('CREATE INDEX IF NOT EXISTS idx_contacts_canonical_name ON contacts(canonical_name)');
   ensureContactRole(database);
+  repairOnce(database, 'parsian-contact-kinds-v1', repairParsianContactKinds);
+}
+
+/** ترمیمی که روی هر دفتر فقط یک بار اجرا می‌شود. */
+function repairOnce(database, id, repair) {
+  database.exec('CREATE TABLE IF NOT EXISTS contact_repairs (id TEXT PRIMARY KEY, changed INTEGER NOT NULL, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+  if (database.prepare('SELECT 1 FROM contact_repairs WHERE id=?').get(id)) return;
+  const changed = repair(database);
+  database.prepare('INSERT INTO contact_repairs (id,changed) VALUES (?,?)').run(id, Number(changed) || 0);
 }
 
 /** متنی که ورود بکاپ پارسیان روی شخص ساخته‌شده می‌گذارد. */
@@ -64,10 +73,46 @@ export function repairParsianContactRoles(database) {
     LEFT JOIN chart_accounts parent ON parent.id=ca.parent_id WHERE jl.analytic_id=?`);
   const save = database.prepare("UPDATE contacts SET role=?,kind=CASE WHEN kind IN ('customer','vendor') THEN 'person' ELSE kind END WHERE id=?");
   let changed = 0;
-  for (const contact of database.prepare("SELECT id,name FROM contacts WHERE note=? AND role=''").all(PARSIAN_CONTACT_NOTE)) {
+  // یادداشت کارت پارسیان («… شناسهٔ ملی …») به همین متن افزوده می‌شود؛ تطبیق دقیق آن‌ها را جا می‌انداخت.
+  for (const contact of database.prepare("SELECT id,name FROM contacts WHERE substr(note,1,length(?))=? AND role=''").all(PARSIAN_CONTACT_NOTE, PARSIAN_CONTACT_NOTE)) {
     const own = analytics.all(contact.id);
     const role = partyRoleOf({ names: [contact.name, ...own.map((item) => item.name)], charts: own.flatMap((item) => charts.all(item.id)) });
     if (role) { save.run(role, contact.id); changed += 1; }
+  }
+  return changed;
+}
+
+/**
+ * نوع اشخاصی که ورود بکاپ پیش از آبان ۱۴۰۵ از «سمت» حساب گرفته بود: هر دریافتنی مشتری و هر
+ * پرداختنی تأمین‌کننده. حالا از معنای حساب (shared/partyRole.js). نقشِ فقط-از-نام هم دوباره
+ * سنجیده می‌شود («ابزار صنعتی کارگر» پرسنل نیست).
+ *
+ * فقط شخص پارسیانی که کاربر دستی ویرایش نکرده (ردی از ویرایش در audit_log ندارد)؛ نوعی که کاربر
+ * داده هرگز عوض نمی‌شود.
+ */
+export function repairParsianContactKinds(database) {
+  if (!tableExists(database, 'analytic_accounts') || !tableExists(database, 'chart_accounts')) return 0;
+  const analytics = database.prepare("SELECT id,name FROM analytic_accounts WHERE source_kind='contact' AND source_key=?");
+  const charts = database.prepare(`SELECT DISTINCT ca.name AS chartName,parent.name AS kolName FROM journal_lines jl
+    JOIN ledger_accounts la ON la.id=jl.account_id JOIN chart_accounts ca ON ca.id=la.chart_account_id
+    LEFT JOIN chart_accounts parent ON parent.id=ca.parent_id WHERE jl.analytic_id=?`);
+  // حساب دریافتنی/پرداختنیِ خودِ شخص هم معین پارسیانش را دارد (اگر سطری بی‌تفصیلی خورده باشد).
+  const ownCharts = database.prepare(`SELECT DISTINCT ca.name AS chartName,parent.name AS kolName FROM ledger_accounts la
+    JOIN chart_accounts ca ON ca.id=la.chart_account_id LEFT JOIN chart_accounts parent ON parent.id=ca.parent_id
+    WHERE la.source_key=? AND la.source_kind IN ('customer-receivable','vendor-payable')`);
+  const edited = tableExists(database, 'audit_log')
+    ? database.prepare("SELECT 1 FROM audit_log WHERE entity_type='contact' AND entity_id=? AND action='update' LIMIT 1") : null;
+  const save = database.prepare('UPDATE contacts SET kind=?,role=? WHERE id=?');
+  let changed = 0;
+  const rows = database.prepare('SELECT id,name,kind,role FROM contacts WHERE substr(note,1,length(?))=?').all(PARSIAN_CONTACT_NOTE, PARSIAN_CONTACT_NOTE);
+  for (const contact of rows) {
+    if (edited?.get(contact.id)) continue;
+    const own = analytics.all(contact.id);
+    const all = [...own.flatMap((item) => charts.all(item.id)), ...ownCharts.all(contact.id)];
+    if (!all.length) continue;
+    const role = partyRoleOf({ names: [contact.name, ...own.map((item) => item.name)], charts: all });
+    const kind = role ? 'person' : partyKindOf({ charts: all }) || 'person';
+    if (kind !== contact.kind || role !== contact.role) { save.run(kind, role, contact.id); changed += 1; }
   }
   return changed;
 }
