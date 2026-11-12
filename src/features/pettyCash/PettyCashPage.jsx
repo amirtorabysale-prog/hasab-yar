@@ -75,14 +75,10 @@ export function PettyCashPage({ accounts = [], access, notify, refresh, autoCrea
     amount: kind === 'replenish' ? String(fund.spent || '') : kind === 'ceiling' ? String(fund.ceiling) : '',
   });
 
-  return <main className="mx-auto w-full max-w-[980px] px-4 py-5">
+  return <main className="mx-auto w-full max-w-[1240px] px-4 py-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-xl font-extrabold">تنخواه‌گردان</h1>
-        <p className="mt-1 text-[12px] leading-6 text-muted">
-          پولی که دست یک نفر است تا خرج‌های کوچک را بدهد. پرداخت و شارژ تنخواه هزینه نیست؛ فقط پول شرکت از صندوق یا بانک به
-          دست او می‌رود. هزینه، خرج‌هایی است که با گفتن «از تنخواه…» ثبت می‌شوند.
-        </p>
+        <h1 className="text-xl font-semibold">تنخواه‌گردان</h1>
       </div>
       {canManage && <button onClick={() => setCreating(creating ? null : { holderName: '', ceiling: '', fromAccountId: sources[0]?.id || '' })}
         className="tap flex items-center gap-1 rounded-lg bg-accent px-3 text-[13px] font-bold text-on-fill hover:bg-accent/90 active:bg-accent/80">

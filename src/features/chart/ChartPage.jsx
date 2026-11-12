@@ -154,12 +154,9 @@ export function ChartPage({ access, notify, initialTab = '', onTabChange, refres
   // کدینگِ بزرگِ بکاپ پارسیان: صدها حساب در جدول نگاشت؛ جست‌وجو، فیلتر بی‌نگاشت و ۵۰تا‌۵۰تا.
   const mappingView = useListView(mapping?.items, { query: mappingQuery, keys: mappingKeys, filter: MAPPING_FILTERS[mappingFilter] || null });
 
-  return <section className="mx-auto w-full max-w-[980px] px-4 py-6">
+  return <section className="mx-auto w-full max-w-[1240px] px-4 py-6">
     <div>
-      <h1 className="mt-1 text-xl font-extrabold">{inData ? 'ورود و تحویل داده' : 'کدینگ، تفصیلی شناور و مرکز هزینه'}</h1>
-      <p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted">
-        کدینگ دفتر خودت را وارد کن و حساب‌های حساب‌یار را به معین‌های آن نگاشت بده. کد داخلی حساب‌یار حذف نمی‌شود تا اسناد قبلی دست‌نخورده بمانند؛ خروجی حسابدار کد کدینگ تو را می‌برد.
-      </p>
+      <div className="page-header"><h1>{inData ? 'ورود و تحویل داده' : 'کدینگ و اطلاعات پایه'}</h1></div>
     </div>
 
     {!inData && mapping && <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">

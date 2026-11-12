@@ -227,14 +227,10 @@ export function PilotPage({ access, notify }) {
   };
 
   const summary = report?.summary;
-  return <section className="mx-auto w-full max-w-[980px] px-4 py-6">
+  return <section className="mx-auto w-full max-w-[1240px] px-4 py-6">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-[13px] font-bold text-accent">پایلوت دفتر حسابداری</p>
-        <h1 className="mt-1 text-xl font-extrabold">کارکرد حساب‌یار، اندازه‌گیری‌شده</h1>
-        <p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted">
-          همهٔ عددها از خود دفتر می‌آیند: سندها، زمان فعال کار در حساب‌یار، زمان‌سنجی همان کار در پارسیان، صف حسابدار و تحویل به پارسیان. هیچ عددی از کاربر پرسیده نمی‌شود.
-        </p>
+        <h1 className="text-xl font-semibold">گزارش پایلوت</h1>
         {report ? <p className="numbers mt-1 text-xs text-muted">بازه {fa(report.range.fromDay)} تا {fa(report.range.toDay)} ({fa(report.range.days)} روز) · {report.scope === 'portfolio' ? `${fa(summary.fileCount)} پرونده` : 'پروندهٔ فعال'}</p> : null}
       </div>
       <button type="button" onClick={exportExcel} disabled={!report} className="tap h-10 shrink-0 rounded-lg bg-accent px-4 text-sm font-bold text-on-fill disabled:opacity-45 hover:bg-accent/90">خروجی اکسل</button>

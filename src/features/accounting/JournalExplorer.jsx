@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { useSheetA11y } from '../../components/sheetA11y.js';
@@ -9,7 +9,7 @@ function ReviewHistory({entryId}) {
   const load=async()=>{setLoading(true);setError('');try{setHistory(await api.journalReviewHistory(entryId));}catch(e){setError(e.message);}finally{setLoading(false);}};
   const body=entry=>{if(entry.speaker!=='assistant') return entry.body;try {const p=JSON.parse(entry.body);return [p.summary,p.explanation,...(p.missingFacts || [])].filter(Boolean).join(' — ');}catch{return entry.body;}};
   return <div className="border-t border-line pt-3 text-xs leading-6">
-    <button disabled={loading} onClick={load} className="tap rounded border border-accent px-3 font-bold text-accent">{loading?'در حال خواندن…':'گفت‌وگوی ثبت و سابقهٔ DNA'}</button>
+    <button disabled={loading} onClick={load} className="tap rounded border border-accent px-3 font-bold text-accent">{loading?'در حال خواندن…':'سابقهٔ ثبت'}</button>
     {error && <p role="alert" className="text-expense">{error}</p>}
     {history && <div className="mt-3 space-y-2"><b>تاریخچهٔ تصمیم حسابدار برای همین سند</b>{!history.messages.length && <p>برای این سند گفت‌وگوی AI ثبت نشده است.</p>}{history.messages.map(m=><div key={m.id} className="rounded bg-paper p-3"><b>{m.speaker==='assistant'?'دستیار':m.speaker==='accepted'?'تأیید حسابدار':m.speaker==='rejected'?'رد با دلیل':'حسابدار'}</b> · {m.actorName || m.actor || ''} · {date(m.createdAt)}<p className="whitespace-pre-wrap">{body(m)}</p></div>)}</div>}
   </div>;
@@ -67,9 +67,9 @@ function JournalDocumentSheet({ entry, close }) {
         {entry.submittedAt && <p>ارسال برای تأیید: <b className="numbers">{dateTime(entry.submittedAt)}</b>{entry.submittedByName && ` (${entry.submittedByName})`}</p>}
         {entry.reviewedAt && <p>بررسی: <b className="numbers">{dateTime(entry.reviewedAt)}</b>{entry.reviewedByName && ` (${entry.reviewedByName})`}</p>}
         {entry.returnReason && <p className="text-expense">دلیل برگشت: {entry.returnReason}</p>}
-        <p className="break-all text-muted">منبع: {entry.sourceType} · {entry.sourceId}</p>
-        {entry.reversesEntryId && <p className="break-all text-muted">معکوس سند: {entry.reversesEntryId}</p>}
-        <p className="break-all text-muted">شناسه سند: {entry.id}</p>
+        {entry.reversesEntryId && <p className="text-muted">این سند، سند دیگری را معکوس می‌کند.</p>}
+        {/* شناسه‌های داخلی فقط برای پشتیبانی؛ پیش‌فرض بسته‌اند تا حسابدار رشتهٔ فنی نبیند. */}
+        <details className="text-muted"><summary className="cursor-pointer select-none">جزئیات فنی</summary><p className="break-all">منبع: {entry.sourceType} · {entry.sourceId}</p>{entry.reversesEntryId && <p className="break-all">معکوس سند: {entry.reversesEntryId}</p>}<p className="break-all">شناسه سند: {entry.id}</p></details>
       </div>
 
       <div className="mt-3">
@@ -98,24 +98,22 @@ export default function JournalExplorer({ revision, workspaceId }) {
     }).catch((cause) => { if (active) setError(cause.message); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [page, search, state, revision, workspaceId, retry]);
-  return <section className="mt-5 space-y-4" aria-label="اسناد حسابداری" dir="rtl">
-    <div className="rounded-xl border border-line bg-surface p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-extrabold">اسناد حسابداری</h2><p className="mt-1 text-xs leading-6 text-muted">روی هر سند کلیک کنید تا با همهٔ جزئیات — سطرها، زمان ثبت و سابقهٔ تأیید — باز شود. مبالغ به {unitLabel()} است.</p></div><span className="rounded-lg bg-paper px-3 py-2 text-sm">{toPersianDigits(data.total)} سند</span></div>
-      <form className="mt-4 flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); setPage(1); setSearch(query); }}>
-        <input aria-label="جست‌وجوی سند" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="شماره سند، شرح یا شناسه منبع…" className="tap min-w-0 flex-1 rounded-lg border border-line bg-paper px-3 text-sm" />
-        <button className="tap rounded-lg bg-accent px-4 text-sm font-bold text-on-fill hover:bg-accent/90 active:bg-accent/80">جست‌وجو</button>
-        <select aria-label="وضعیت سند" value={state} onChange={(event) => { setState(event.target.value); setPage(1); }} className="tap rounded-lg border border-line bg-surface px-3 text-sm"><option value="">همه وضعیت‌ها</option>{Object.entries(states).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
-      </form>
-    </div>
+  return <section className="mt-2 space-y-3" aria-label="اسناد حسابداری" dir="rtl">
+    <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); setPage(1); setSearch(query); }}>
+      <label className="flex h-9 min-w-[240px] flex-1 items-center gap-2 rounded border border-line bg-surface px-2.5 focus-within:border-accent"><Search size={15} className="shrink-0 text-muted" aria-hidden="true" /><input aria-label="جست‌وجوی سند" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="شماره سند یا شرح" className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none" /></label>
+      <select aria-label="وضعیت سند" value={state} onChange={(event) => { setState(event.target.value); setPage(1); }} className="h-9 rounded border border-line bg-surface px-2 text-sm"><option value="">همه وضعیت‌ها</option>{Object.entries(states).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+      <button className="sr-only">جست‌وجو</button>
+      <span className="numbers ms-auto text-[13px] text-muted">{toPersianDigits(data.total)} سند · مبالغ به {unitLabel()}</span>
+    </form>
     {error ? <div role="alert" className="rounded-xl border border-expense p-4 text-sm text-expense">{error}<button onClick={() => setRetry(retry + 1)} className="tap mr-4 underline">تلاش دوباره</button></div> : loading ? <p role="status" className="p-6 text-center text-muted">در حال دریافت اسناد…</p> : !data.items.length ? <p className="rounded-xl border border-dashed border-line p-8 text-center text-muted">سندی با این شرایط پیدا نشد. تراکنش‌های صف بررسی هنوز سند نهایی نیستند.</p> : <>
-      <div className="overflow-x-auto rounded-xl border border-line bg-surface"><table className="w-full min-w-[860px] text-sm"><thead className="bg-paper text-xs text-muted"><tr>{['شماره / سال مالی', 'تاریخ سند', 'زمان ثبت', 'ثبت‌کننده', 'شرح سند', 'وضعیت', 'جمع بدهکار'].map((label) => <th key={label} className="p-3 text-right">{label}</th>)}</tr></thead><tbody className="divide-y divide-line">{data.items.map((entry) => <tr key={entry.id} onClick={() => setOpenEntry(entry)} className="cursor-pointer transition-colors hover:bg-paper">
-        <td className="p-3"><button aria-haspopup="dialog" onClick={(event) => { event.stopPropagation(); setOpenEntry(entry); }} className="tap whitespace-nowrap font-bold text-accent underline underline-offset-4">{toPersianDigits(entry.documentNumber ?? '—')} / {toPersianDigits(entry.fiscalYear ?? '—')}</button></td>
-        <td className="whitespace-nowrap p-3 text-xs">{date(entry.occurredAt)}</td>
-        <td className="whitespace-nowrap p-3 text-xs text-muted">{dateTime(entry.createdAt)}</td>
-        <td className="whitespace-nowrap p-3 text-xs">{entry.createdByName || '—'}</td>
-        <td className="max-w-[280px] p-3 leading-6">{toPersianDigits(entry.memo || 'بدون شرح')}</td>
-        <td className="p-3"><span className={'whitespace-nowrap rounded-md px-2 py-1 text-xs ' + badge(entry.approvalState)}>{entry.approvalLabel || states[entry.approvalState]}</span></td>
-        <td className="numbers p-3">{formatAmount(entry.lines.reduce((sum, line) => sum + line.debit, 0))}</td>
+      <div className="overflow-x-auto rounded-md border border-line bg-surface"><table className="w-full min-w-[860px] text-[13px]"><thead className="bg-paper text-xs text-muted"><tr>{['شماره / سال مالی', 'تاریخ سند', 'زمان ثبت', 'ثبت‌کننده', 'شرح سند', 'وضعیت', 'جمع بدهکار'].map((label) => <th key={label} className={`px-3 ${label === 'جمع بدهکار' ? 'text-left' : 'text-right'}`}>{label}</th>)}</tr></thead><tbody className="divide-y divide-line">{data.items.map((entry) => <tr key={entry.id} onClick={() => setOpenEntry(entry)} className="cursor-pointer transition-colors hover:bg-paper">
+        <td className="px-3"><button aria-haspopup="dialog" onClick={(event) => { event.stopPropagation(); setOpenEntry(entry); }} className="numbers whitespace-nowrap font-medium text-ink hover:text-accent">{toPersianDigits(entry.documentNumber ?? '—')} / {toPersianDigits(entry.fiscalYear ?? '—')}</button></td>
+        <td className="whitespace-nowrap px-3">{date(entry.occurredAt)}</td>
+        <td className="whitespace-nowrap px-3 text-muted">{dateTime(entry.createdAt)}</td>
+        <td className="whitespace-nowrap px-3">{entry.createdByName || '—'}</td>
+        <td className="max-w-[360px] truncate px-3" title={entry.memo || ''}>{toPersianDigits(entry.memo || 'بدون شرح')}</td>
+        <td className="px-3"><span className={'whitespace-nowrap rounded px-1.5 py-0.5 text-xs ' + badge(entry.approvalState)}>{entry.approvalLabel || states[entry.approvalState]}</span></td>
+        <td className="numbers px-3 text-left">{formatAmount(entry.lines.reduce((sum, line) => sum + line.debit, 0))}</td>
       </tr>)}</tbody></table></div>
       <div className="flex items-center justify-between text-xs"><button disabled={page <= 1} onClick={() => setPage(page - 1)} className="tap rounded-lg border border-line px-4 disabled:opacity-40">قبلی</button><span>صفحه {toPersianDigits(page)} از {toPersianDigits(data.pages)}</span><button disabled={page >= data.pages} onClick={() => setPage(page + 1)} className="tap rounded-lg border border-line px-4 disabled:opacity-40 hover:bg-paper hover:text-ink">بعدی</button></div>
     </>}

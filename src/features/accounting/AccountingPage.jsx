@@ -66,8 +66,8 @@ export function AccountingPage({ access, notify, initialSection = '', onSectionC
     finally { setBusy(''); }
   };
   const typeLabels = { asset: 'دارایی', liability: 'بدهی', equity: 'سرمایه', income: 'درآمد', expense: 'هزینه' };
-  return <main className="mx-auto w-full max-w-[980px] px-4 py-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="mt-1 text-xl font-extrabold">حسابداری و اسناد</h1><p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted">هر دریافت یا پرداخت به سند متوازن بدهکار و بستانکار تبدیل می‌شود. این دفتر هنوز جایگزین دفاتر قانونی و محاسبات مالیاتی نیست.</p></div><div className={`rounded-lg border px-3 py-2 text-xs font-bold ${trial.balanced ? 'border-income/30 bg-income/5 text-income' : 'border-expense/30 bg-warn-bg text-expense'}`}><Check size={16} className="ml-1 inline" />{trial.balanced ? 'جمع بدهکار و بستانکار برابر است' : 'عدم توازن نیازمند بررسی'}</div></div>
+  return <main className="mx-auto w-full max-w-[1240px] px-4 py-5">
+    <div className="flex flex-wrap items-start justify-between gap-3"><h1 className="text-xl font-semibold">حسابداری و اسناد</h1><div className={`rounded-lg border px-3 py-2 text-xs font-bold ${trial.balanced ? 'border-income/30 bg-income/5 text-income' : 'border-expense/30 bg-warn-bg text-expense'}`}><Check size={16} className="ml-1 inline" />{trial.balanced ? 'جمع بدهکار و بستانکار برابر است' : 'عدم توازن نیازمند بررسی'}</div></div>
     <nav className="section-navigation" aria-label="بخش‌های حسابداری">{[
       ['journals', 'اسناد ثبت‌شده'], ...(canWrite ? [['entry', 'ثبت سند']] : []),
       ['payroll', 'حقوق و دستمزد'], ['period', 'دوره مالی'],

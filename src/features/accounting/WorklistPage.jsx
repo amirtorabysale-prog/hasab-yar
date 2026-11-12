@@ -16,9 +16,8 @@ export function WorklistPage({ access, notify, tabs = null }) {
     try { setWorklist(await api.journalWorklist()); } catch (error) { notify(error.message); }
   }, [notify]);
   useEffect(() => { load(); }, [load, access.workspace?.id]);
-  return <main className="mx-auto w-full max-w-[980px] px-4 py-5">
-    <h1 className="text-xl font-extrabold">کارتابل اسناد</h1>
-    <p className="mt-1 max-w-[640px] text-[14px] leading-7 text-muted">سندهایی که منتظر تأیید یا اصلاح‌اند، و درخواست‌های تأیید.</p>
+  return <main className="mx-auto w-full max-w-[1240px] px-4 py-5">
+    <div className="page-header"><h1>کارتابل اسناد</h1></div>
     {tabs}
     <ApprovalRequestsPanel canApprove={['owner', 'manager', 'accountant'].includes(role)} notify={notify} />
     {worklist && <JournalWorklistPanel worklist={worklist} canApprove={['owner', 'manager'].includes(role)} notify={notify} refresh={load} />}

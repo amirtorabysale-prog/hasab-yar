@@ -98,14 +98,10 @@ export function FirmConsolePage({ access, notify, switchWorkspace, refreshAccess
   const clients = portfolio?.clients || [];
   const activeId = access?.workspace?.id;
 
-  return <section className="mx-auto w-full max-w-[980px] px-4 py-6">
+  return <section className="mx-auto w-full max-w-[1240px] px-4 py-6">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <p className="text-[13px] font-bold text-accent">میز کار دفتر حسابداری</p>
-        <h1 className="mt-1 text-xl font-extrabold">امروز کدام پرونده کار دارد؟</h1>
-        <p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted">
-          فقط پرونده‌هایی که عضو آن‌ها هستی دیده می‌شوند. ترتیب بر اساس فوریت است، نه الفبا. ارقام تا آخرین بازخوانی معتبرند و ادعای تأیید مالیاتی ندارند.
-        </p>
+        <h1 className="text-xl font-semibold">پرونده‌ها</h1>
       </div>
       <button onClick={() => load(true)} disabled={loading} className="tap h-10 rounded-lg border border-line bg-surface px-4 text-sm font-bold disabled:opacity-45 hover:bg-paper hover:text-ink">
         {loading ? 'در حال بازخوانی…' : 'بازخوانی وضعیت'}

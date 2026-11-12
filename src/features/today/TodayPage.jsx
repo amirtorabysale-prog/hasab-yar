@@ -40,7 +40,7 @@ export function TodayPage({ data, loading, manualText, setManualText, parseManua
     if (task.action === 'ledger') navigate('ledger');
   };
   return (
-    <main className="mx-auto w-full max-w-[980px]">
+    <main className="mx-auto w-full max-w-[1240px]">
       <header className="flex items-center justify-between border-b border-line px-4 py-3">
         <div><div className="flex items-center gap-2"><h1 className="text-xl font-extrabold">امروز</h1>{latestClosing && <span className="rounded-full bg-income/10 px-2 py-1 text-xs font-extrabold text-income">روز بسته شد</span>}</div><p className="mt-0.5 text-[13px] text-muted">{persianDate()}</p></div>
       </header>
@@ -48,7 +48,7 @@ export function TodayPage({ data, loading, manualText, setManualText, parseManua
       <div className="space-y-5 px-4 py-4 sm:py-5">
         <section className={`voice-composer rounded-2xl border p-4 shadow-paper sm:p-5 voice-state-${composerState}`} aria-label="ثبت سریع امروز">
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0"><p className="text-[12px] font-extrabold text-accent">ثبت سریع</p><h2 className="mt-1 text-xl font-extrabold sm:text-2xl">امروز چه اتفاقی افتاد؟</h2><p className="mt-1 text-[13px] leading-6 text-muted">{composerLabels[composerState][1]}</p></div>
+            <div className="min-w-0"><h2 className="mt-1 text-xl font-extrabold sm:text-2xl">امروز چه اتفاقی افتاد؟</h2><p className="mt-1 text-[13px] leading-6 text-muted">{composerLabels[composerState][1]}</p></div>
             <div className="composer-status flex shrink-0 items-end gap-2"><span aria-live="polite" className="rounded-full border border-line bg-surface/80 px-2.5 py-1 text-xs font-extrabold">{composerLabels[composerState][0]}</span><HesabiMascot mood={mascot.mood} alert={mascot.alert} typed={manualText} amount={typedMoney} levels={levels} /></div>
           </div>
 
@@ -158,7 +158,7 @@ function PendingQuestionCard({ notify, refresh, reloadKey = 0 }) {
 export function PendingQuestionView({ question, more = 0, busy = false, onYes, onHandover, onAnswer }) {
   const ask = question.ask || null;
   return <section className="rounded-2xl border-r-4 border-accent bg-warn-bg px-4 py-3.5" aria-label="یک پرسش">
-    <p className="text-xs font-extrabold text-accent">یک سؤال کوتاه</p>
+    
     <h2 className="mt-1 text-[16px] font-extrabold">{toPersianDigits(question.question)}</h2>
     {!ask && question.hint && <p className="mt-1 text-[12px] leading-6 text-muted">{question.hint}</p>}
     {question.evidence && <blockquote className="mt-2 rounded-lg border border-line bg-paper px-3 py-2 text-[12px] leading-6 text-muted">«{question.evidence}»</blockquote>}
@@ -212,7 +212,7 @@ function TransactionList({ items, loading, examples = [], onExample, onSelect })
     return (
     <button type="button" key={item.id} onClick={() => onSelect?.(item)} className="flex min-h-[76px] w-full items-center justify-between gap-4 rounded-xl border border-line bg-surface px-4 py-4 text-right hover:border-accent">
       <div className="min-w-0"><div className="flex items-center gap-2"><p className={`numbers text-lg font-bold ${item.type === 'income' ? 'text-income' : 'text-expense'}`}>{formatSignedAmount(item)}</p><span className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${status.classes}`}>{status.label}</span></div><p className="mt-2 line-clamp-2 text-[13px] leading-7 text-muted">{item.rawText}</p></div>
-      <div className="shrink-0 text-left"><span className="inline-block rounded-md border border-line bg-surface px-2 py-1 text-[12px]">{item.category}</span><p className="mt-1 text-[12px] text-muted">{clock(item.occurredAt)}</p><p className="mt-2 text-xs font-bold text-accent">مسیر ثبت و سند ←</p></div>
+      <div className="shrink-0 text-left"><span className="inline-block rounded-md border border-line bg-surface px-2 py-1 text-[12px]">{item.category}</span><p className="mt-1 text-[12px] text-muted">{clock(item.occurredAt)}</p><p className="mt-2 text-xs font-bold text-accent">مسیر ثبت و سند</p></div>
     </button>
   ); })}</div>;
 }

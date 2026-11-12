@@ -81,7 +81,7 @@ export function CollaborationPage({ access, notify, navigate, initialTab = '', r
     catch (error) { notify(error.message); }
   };
 
-  if (loading && !overview) return <main className="mx-auto w-full max-w-[980px] px-4 py-6"><div className="h-28 animate-pulse rounded-2xl bg-surface" /></main>;
+  if (loading && !overview) return <main className="mx-auto w-full max-w-[1240px] px-4 py-6"><div className="h-28 animate-pulse rounded-2xl bg-surface" /></main>;
   const packageData = overview?.package || {};
   const entityLabels = { general: 'پرسش عمومی', transaction: 'تراکنش', receipt: 'رسید', closing: 'بستن صندوق', reconciliation: 'تطبیق بانکی', obligation: 'طلب یا بدهی' };
 
@@ -93,10 +93,9 @@ export function CollaborationPage({ access, notify, navigate, initialTab = '', r
     <select value={month} onChange={(event) => setMonth(event.target.value)} className="tap rounded-lg border border-line bg-surface px-3 text-sm text-ink">{periodOptions.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
   </label>;
 
-  return <main className="mx-auto w-full max-w-[980px] px-4 py-5">
+  return <main className="mx-auto w-full max-w-[1240px] px-4 py-5">
     <header>
-      <h1 className="text-xl font-extrabold">ورود و تحویل داده</h1>
-      <p className="mt-1 max-w-[680px] text-sm leading-7 text-muted">تحویل ماهانه به نرم‌افزار حسابدار و پرسش و پاسخ دربارهٔ ثبت‌ها. ثبت رسمی همچنان در نرم‌افزار حسابدار است.</p>
+      <div className="page-header"><h1>ورود و تحویل داده</h1></div>
     </header>
 
     {/* زبانه‌ها نوار «ورود و تحویل داده»اند: بکاپ پارسیان و ورود از اکسل (کدینگ) کنار تحویل و پرسش. */}

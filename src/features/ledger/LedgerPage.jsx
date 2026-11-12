@@ -25,7 +25,7 @@ export function LedgerAreaTabs({ area, active = '', profileType = 'business', on
   const nav = <nav aria-label={`بخش‌های ${LEDGER_AREAS[area].label}`} className="section-navigation">
     {tabs.map(([id, label]) => <button key={id} type="button" aria-current={active === id ? 'page' : undefined} onClick={() => onSelect(id)}>{label}</button>)}
   </nav>;
-  return standalone ? <div className="mx-auto w-full max-w-[980px] px-4 pt-5">{nav}</div> : nav;
+  return standalone ? <div className="mx-auto w-full max-w-[1240px] px-4 pt-5">{nav}</div> : nav;
 }
 
 /** پیوند به صفحه‌ای که از دل یک زبانه باز می‌شود. */
@@ -47,8 +47,8 @@ export function LedgerPage({ profileType = 'business', categories, accounts = []
   // زبانه‌ای که این نوع پرونده ندارد، به اولین زبانهٔ همان بخش برمی‌گردد.
   const tab = tabs.some(([id]) => id === here.tab) ? here.tab : tabs[0]?.[0];
   const business = profileType === 'business';
-  return <main className="mx-auto w-full max-w-[980px] px-4 py-5">
-    <div><h1 className="text-xl font-extrabold">{area.label}</h1><p className="mt-1 text-[13px] text-muted">{area.description}</p></div>
+  return <main className="mx-auto w-full max-w-[1240px] px-4 py-5">
+    <div className="page-header"><h1>{area.label}</h1></div>
     <LedgerAreaTabs area={here.area} active={tab} profileType={profileType} onSelect={(id) => onTabChange?.(id)} />
     {tab === 'transactions' && <>
       {/* رسید یک ثبت می‌سازد، پس کنار ثبت‌هاست؛ بسته تا فهرست ثبت‌ها پایین نرود. */}

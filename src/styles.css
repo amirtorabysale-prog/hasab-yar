@@ -29,6 +29,7 @@
   --c-scrim: 11 20 24;
   --c-shadow: 15 30 38;
   --c-subtle: 247 249 250;
+  --c-rail: 238 241 241;
   color-scheme: light;
 }
 .dark {
@@ -46,6 +47,7 @@
   --c-scrim: 0 0 0;
   --c-shadow: 0 0 0;
   --c-subtle: 25 35 40;
+  --c-rail: 16 24 28;
   color-scheme: dark;
 }
 
@@ -64,7 +66,11 @@ input::placeholder, textarea::placeholder { color: rgb(var(--c-muted)); }
 button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .55; }
 [hidden] { display: none !important; }
-:focus-visible { outline: 3px solid rgb(var(--c-accent) / .55); outline-offset: 2px; border-radius: 6px; }
+:focus-visible { outline: 2px solid rgb(var(--c-accent)); outline-offset: 1px; }
+/* سطح‌های مرورگر هم از پالت: انتخاب متن، نشانگر و نوار اسکرول. */
+::selection { background: rgb(var(--c-accent) / .2); color: rgb(var(--c-ink)); }
+input, textarea { caret-color: rgb(var(--c-accent)); }
+html { scrollbar-color: rgb(var(--c-muted) / .45) transparent; scrollbar-width: thin; }
 a { color: rgb(var(--c-accent)); }
 /* جابه‌جایی رنگ‌ها نرم، نه پرش؛ فقط رنگ و حاشیه، هرگز اندازه. */
 button, a, input, select, textarea, .menu-leaf, .menu-group { transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, scale .16s var(--ease-out); }
@@ -81,7 +87,16 @@ button:not(:disabled):active { scale: .97; }
 .tap { min-height: 44px; min-width: 44px; }
 .scrollbar-none { scrollbar-width: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }
-main h1 { letter-spacing: -.02em; line-height: 1.6; }
+main h1 { line-height: 1.5; }
+/* سرصفحهٔ یکسان همهٔ صفحه‌ها (src/components/PageHeader.jsx). */
+.page-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 40px; }
+.page-header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+.page-header-status { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; font-size: 12px; font-weight: 500; background: rgb(var(--c-ink) / .06); color: rgb(var(--c-muted)); }
+/* جدول‌ها فشرده: حسابدار باید در یک پنجره ده‌ها سطر ببیند (research/round-2.md). */
+#main-content table th { padding-top: 7px; padding-bottom: 7px; font-size: 12px; font-weight: 500; color: rgb(var(--c-muted)); }
+#main-content table td { padding-top: 7px; padding-bottom: 7px; }
+/* با ماوس، کنترل داخل سطر جدول ارتفاع لمسی ۴۴ پیکسل نمی‌خواهد؛ با لمس همان ۴۴ می‌ماند. */
+@media (pointer: fine) { #main-content table .tap { min-height: 30px; min-width: 0; } }
 main table th { white-space: nowrap; }
 main table tbody tr:hover { background: rgb(var(--c-subtle)); }
 
@@ -200,38 +215,38 @@ main table tbody tr:hover { background: rgb(var(--c-subtle)); }
 }
 
 /* ── پوستهٔ برنامه: منو و نوار بالا ───────────────────────────────────── */
-.desktop-nav { background: rgb(var(--c-surface)); border-left: 1px solid rgb(var(--c-line)); padding: 20px 12px; }
+.desktop-nav { background: rgb(var(--c-rail)); border-left: 1px solid rgb(var(--c-line)); padding: 16px 10px; }
 .desktop-nav-inner { position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow-y: auto; scrollbar-width: thin; }
 .workspace-brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 18px; }
-.brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: rgb(var(--c-accent) / .12); color: rgb(var(--c-accent)); }
-.workspace-identity { margin: 0 4px 16px; padding: 10px 12px; border: 1px solid rgb(var(--c-line)); background: rgb(var(--c-subtle)); border-radius: 12px; }
+.brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 6px; background: rgb(var(--c-accent) / .12); color: rgb(var(--c-accent)); }
+.workspace-identity { margin: 0 4px 12px; padding: 8px 10px; border: 1px solid rgb(var(--c-line)); background: rgb(var(--c-surface)); border-radius: 6px; }
 .nav-group { margin-top: 20px; }
 .nav-group-label { margin: 0 12px 8px; color: rgb(var(--c-muted)); font-size: 12px; font-weight: 700; }
-.workspace-nav-item { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 44px; margin: 2px 0; padding: 10px 12px; border-radius: 10px; text-align: right; color: rgb(var(--c-muted)); font-size: 13px; font-weight: 600; }
+.workspace-nav-item { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 44px; margin: 2px 0; padding: 10px 12px; border-radius: 6px; text-align: right; color: rgb(var(--c-muted)); font-size: 13px; font-weight: 500; }
 .workspace-nav-item:hover { background: rgb(var(--c-subtle)); color: rgb(var(--c-ink)); }
-.workspace-nav-item[aria-current="page"] { background: rgb(var(--c-accent) / .12); color: rgb(var(--c-accent)); font-weight: 800; }
+.workspace-nav-item[aria-current="page"] { background: rgb(var(--c-surface)); color: rgb(var(--c-ink)); font-weight: 600; box-shadow: inset -2px 0 0 rgb(var(--c-accent)); }
 .nav-active-dot { margin-right: auto; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.workspace-topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 10px 24px; border-bottom: 1px solid rgb(var(--c-line)); background: rgb(var(--c-surface) / .92); backdrop-filter: saturate(1.4) blur(8px); }
+.workspace-topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 6px 24px; border-bottom: 1px solid rgb(var(--c-line)); background: rgb(var(--c-surface)); }
 @media (max-width: 639px) { .workspace-topbar { padding: 8px 12px; } }
 
 /* منوی درختی: گروه‌های بازشونده، برگ‌های تورفته، جست‌وجو. */
-.menu-search { display: flex; align-items: center; gap: 8px; margin: 0 4px 12px; padding: 0 12px; min-height: 44px; border: 1px solid rgb(var(--c-line)); border-radius: 10px; background: rgb(var(--c-subtle)); color: rgb(var(--c-muted)); }
+.menu-search { display: flex; align-items: center; gap: 8px; margin: 0 4px 10px; padding: 0 10px; min-height: 36px; border: 1px solid rgb(var(--c-line)); border-radius: 5px; background: rgb(var(--c-surface)); color: rgb(var(--c-muted)); }
 .menu-search:focus-within { border-color: rgb(var(--c-accent)); background: rgb(var(--c-surface)); }
 .menu-search input { min-width: 0; flex: 1; background: transparent; font-size: 13px; color: rgb(var(--c-ink)); outline: none; }
 .workspace-navigation .nav-group { margin-top: 4px; }
-.menu-group { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px; color: rgb(var(--c-ink)); font-size: 13px; font-weight: 800; text-align: right; }
-.menu-group:hover { background: rgb(var(--c-subtle)); }
+.menu-group { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 6px 10px; border-radius: 5px; color: rgb(var(--c-ink)); font-size: 13px; font-weight: 600; text-align: right; }
+.menu-group:hover { background: rgb(var(--c-ink) / .05); }
 .menu-group.is-active { color: rgb(var(--c-accent)); }
 .menu-group > span { flex: 1; }
 /* گروه تک‌برگ: دکمهٔ مستقیم رفتن به صفحه — مثل برگ، نه دسته. */
 .menu-group.is-direct { justify-content: flex-start; }
-.menu-group.is-direct[aria-current="page"] { background: rgb(var(--c-accent) / .12); }
+.menu-group.is-direct[aria-current="page"] { background: rgb(var(--c-surface)); box-shadow: inset -2px 0 0 rgb(var(--c-accent)); }
 .menu-chevron { color: rgb(var(--c-muted)); transition: transform .15s ease; }
 .menu-chevron.is-open { transform: rotate(180deg); }
 .menu-leaves { margin: 2px 22px 8px 0; padding-right: 10px; border-right: 1px solid rgb(var(--c-line)); }
-.menu-leaf { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 40px; margin: 1px 0; padding: 8px 10px; border-radius: 8px; color: rgb(var(--c-muted)); font-size: 13px; font-weight: 600; text-align: right; }
-.menu-leaf:hover { background: rgb(var(--c-subtle)); color: rgb(var(--c-ink)); }
-.menu-leaf[aria-current="page"] { background: rgb(var(--c-accent) / .12); color: rgb(var(--c-accent)); font-weight: 800; }
+.menu-leaf { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 32px; margin: 1px 0; padding: 5px 10px; border-radius: 5px; color: rgb(var(--c-muted)); font-size: 13px; font-weight: 500; text-align: right; }
+.menu-leaf:hover { background: rgb(var(--c-ink) / .05); color: rgb(var(--c-ink)); }
+.menu-leaf[aria-current="page"] { background: rgb(var(--c-surface)); color: rgb(var(--c-ink)); font-weight: 600; box-shadow: inset -2px 0 0 rgb(var(--c-accent)); }
 .menu-results { display: grid; gap: 2px; margin: 0 4px; }
 .menu-result small { color: rgb(var(--c-muted)); font-size: 12px; font-weight: 600; }
 .menu-empty { margin: 8px 12px; color: rgb(var(--c-muted)); font-size: 12px; }
@@ -245,24 +260,25 @@ main table tbody tr:hover { background: rgb(var(--c-subtle)); }
 .menu-group:focus-visible, .menu-leaf:focus-visible { background: rgb(var(--c-accent) / .08); }
 
 /* ── زبانه‌ها و شاخص‌ها ───────────────────────────────────────────────── */
-.section-navigation { display: flex; gap: 4px; overflow-x: auto; margin: 20px 0 12px; padding: 4px; border: 1px solid rgb(var(--c-line)); border-radius: 12px; background: rgb(var(--c-surface)); scrollbar-width: none; }
-.section-navigation button { flex-shrink: 0; min-height: 40px; padding: 8px 14px; border-radius: 9px; color: rgb(var(--c-muted)); font-size: 13px; font-weight: 700; }
-.section-navigation button:hover { color: rgb(var(--c-ink)); background: rgb(var(--c-subtle)); }
-.section-navigation button[aria-current="page"] { background: rgb(var(--c-accent) / .12); color: rgb(var(--c-accent)); }
+/* زبانه‌ها خط زیرین دارند، نه قاب: بخش‌های یک صفحه‌اند، نه دکمه‌های جدا. */
+.section-navigation { display: flex; gap: 2px; overflow-x: auto; margin: 12px 0 16px; border-bottom: 1px solid rgb(var(--c-line)); scrollbar-width: none; }
+.section-navigation button { flex-shrink: 0; min-height: 38px; padding: 8px 12px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: rgb(var(--c-muted)); font-size: 13px; font-weight: 500; }
+.section-navigation button:hover { color: rgb(var(--c-ink)); }
+.section-navigation button[aria-current="page"] { border-bottom-color: rgb(var(--c-accent)); color: rgb(var(--c-ink)); font-weight: 600; }
 
 /* ── نوار پرش ───────────────────────────────────────────────────────────
    جای صفر ارتفاع چسبیده زیر نوار بالا؛ خود نوار رویش شناور است تا آمدنش صفحه را هل ندهد.
    آمدن از زیر نوار بالا (جای اصلیِ زبانه‌ها) با ease-out؛ رفتن همان مسیر. */
 .jump-bar-slot { position: sticky; top: var(--topbar-h, 64px); z-index: 19; height: 0; }
-.jump-bar { position: absolute; inset-inline: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 5px 24px; border-bottom: 1px solid rgb(var(--c-line)); background: rgb(var(--c-surface) / .97); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+.jump-bar { position: absolute; inset-inline: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 5px 24px; border-bottom: 1px solid rgb(var(--c-line)); background: rgb(var(--c-surface));
   opacity: 0; transform: translateY(-100%); pointer-events: none; transition: transform .2s var(--ease-out), opacity .2s var(--ease-out); }
 .jump-bar.is-shown { opacity: 1; transform: none; pointer-events: auto; }
 @media (max-width: 639px) { .jump-bar { padding-inline: 12px; } }
 @media (prefers-reduced-motion: reduce) { .jump-bar { transform: none; transition: opacity .15s ease; } }
 .jump-bar-row { display: flex; flex: 1; min-width: 0; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .jump-bar-row::-webkit-scrollbar { display: none; }
-.jump-chip { flex-shrink: 0; min-height: 30px; padding: 4px 10px; border-radius: 8px; color: rgb(var(--c-muted)); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.jump-chip.is-tab { font-weight: 700; }
+.jump-chip { flex-shrink: 0; min-height: 30px; padding: 4px 10px; border-radius: 4px; color: rgb(var(--c-muted)); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.jump-chip.is-tab { font-weight: 600; }
 .jump-chip[aria-current] { background: rgb(var(--c-accent) / .12); color: rgb(var(--c-accent)); }
 @media (hover: hover) and (pointer: fine) { .jump-chip:hover:not([aria-current]), .jump-top:hover { background: rgb(var(--c-subtle)); color: rgb(var(--c-ink)); } }
 .jump-divider { flex-shrink: 0; width: 1px; height: 16px; margin-inline: 4px; background: rgb(var(--c-line)); }

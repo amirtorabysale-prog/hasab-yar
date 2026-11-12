@@ -247,11 +247,9 @@ export function AccountingReportsPage({ access, notify }) {
     }
   })();
 
-  return <main className="accounting-reports mx-auto w-full max-w-[1080px] px-4 py-5">
+  return <main className="accounting-reports mx-auto w-full max-w-[1240px] px-4 py-5">
     <header className="report-print-hide">
-      <p className="text-xs font-extrabold text-accent">گزارش‌ها</p>
-      <h1 className="mt-1 text-xl font-extrabold">گزارش‌های حسابداری</h1>
-      <p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted">ترازها، صورت‌های مالی و دفاتر، همه از اسناد تأییدشدهٔ همین دفتر. روی هر حساب بزن تا کارتش باز شود.</p>
+      <div className="page-header"><h1>گزارش‌های حسابداری</h1></div>
     </header>
 
     <nav className="section-navigation report-print-hide" aria-label="دسته‌های گزارش">

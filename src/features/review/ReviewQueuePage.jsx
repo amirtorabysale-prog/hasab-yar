@@ -534,11 +534,10 @@ export function ReviewQueuePage({ notify, access, navigate, refresh, section = '
   const counts = (items || []).reduce((total, item) => ({ ...total, [reviewPath(item)]: (total[reviewPath(item)] || 0) + 1 }), {});
 
   // ترتیب صفحه ترتیب کار حسابدار است: آنچه اقدام می‌خواهد بالا، تنظیم صف پایین.
-  return <main className="mx-auto w-full max-w-[980px] px-4 py-5">
+  return <main className="mx-auto w-full max-w-[1240px] px-4 py-5">
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-xl font-extrabold">{policyView ? 'تنظیم صف' : 'صف بررسی'}</h1>
-        <p className="mt-1 max-w-[640px] text-[14px] leading-7 text-muted">مواردی که سیستم به‌جای حدس زدن نگه داشته. سند هیچ‌کدام هنوز زده نشده؛ هر کارت می‌گوید چرا این‌جاست و قدم بعدی چیست.</p>
+        <h1 className="text-xl font-semibold">{policyView ? 'تنظیم صف' : 'صف بررسی'}</h1>
       </div>
       {!policyView && items && items.length > 0 && <div className="flex flex-wrap gap-1.5 text-[12px]">
         {['question', 'analysis', 'approve', 'intake'].filter((path) => counts[path]).map((path) => <span key={path} className="rounded-full border border-line bg-surface px-2.5 py-1 font-bold">{PATHS[path].badge}: <span className="numbers">{toPersianDigits(counts[path])}</span></span>)}

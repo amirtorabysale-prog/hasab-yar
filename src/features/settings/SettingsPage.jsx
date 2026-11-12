@@ -10,7 +10,7 @@ export function SettingsPage({ initial, accounts = [], notify, refresh, onLogout
   const save = async () => { if (!canManage) return notify('برای تغییر تنظیمات، نقش مدیر یا مالک لازم است.'); const result = await api.settings(settings); setSettings(result.settings); notify('تنظیمات ذخیره شد.'); };
   const selectedProfile = profileDefinition(settings.profileType);
   return <main className="mx-auto max-w-[760px] px-4 py-5">
-    <h1 className="text-xl font-extrabold">تنظیمات</h1>
+    <div className="page-header"><h1>تنظیمات</h1></div>
     <section className="mt-5 space-y-4 rounded-xl border border-line bg-surface p-4">
       <div className="grid grid-cols-2 gap-2">
         <button onClick={() => setSettings({ ...settings, profileType: 'business' })} className={`tap rounded-lg border text-sm font-bold ${settings.profileType === 'business' ? 'border-accent bg-accent/10 text-accent' : 'border-line'} hover:bg-paper hover:text-ink`}>کسب‌وکار</button>

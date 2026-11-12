@@ -17,7 +17,7 @@ export function ScreenAreaTabs({ area, screen, section = '', allowed = [], navig
       {label}{badges[key] > 0 && <span className="numbers mr-1.5 rounded-full bg-expense/10 px-1.5 text-xs text-expense">{toPersianDigits(badges[key])}</span>}
     </button>)}
   </nav>;
-  return standalone ? <div className="mx-auto w-full max-w-[980px] px-4 pt-5">{nav}</div> : nav;
+  return standalone ? <div className="mx-auto w-full max-w-[1240px] px-4 pt-5">{nav}</div> : nav;
 }
 
 export default ScreenAreaTabs;

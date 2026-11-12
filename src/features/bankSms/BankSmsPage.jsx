@@ -60,17 +60,16 @@ export function BankSmsPage({ categories = [], notify, refresh }) {
     finally { setBusy(false); }
   };
 
-  if (!settings) return <main className="mx-auto w-full max-w-[980px] px-4 py-5"><p className="text-sm text-muted">در حال بارگذاری…</p></main>;
+  if (!settings) return <main className="mx-auto w-full max-w-[1240px] px-4 py-5"><p className="text-sm text-muted">در حال بارگذاری…</p></main>;
   const accountName = (id) => settings.accounts.find((account) => account.id === id)?.name;
   const accountsOf = (bankId) => settings.accounts.filter((account) => account.bankId === bankId);
   const draft = (id) => drafts[id] || {};
   const setDraft = (id, patch) => setDrafts({ ...drafts, [id]: { ...draft(id), ...patch } });
 
-  return <main className="mx-auto w-full max-w-[980px] px-4 py-5">
+  return <main className="mx-auto w-full max-w-[1240px] px-4 py-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 className="flex items-center gap-2 text-xl font-extrabold"><MessageSquareText size={22} /> پیامک‌های بانکی</h1>
-        <p className="mt-1 max-w-[620px] text-[13px] leading-6 text-muted">هر پیامک برداشت یا واریز با ثبت دفتر تطبیق می‌خورد؛ اگر ثبتی نبود، بابتش را می‌گویی و ثبت می‌شود. بابت هیچ پیامکی حدس زده نمی‌شود، و رمز یک‌بارمصرف هیچ‌وقت ذخیره نمی‌شود.</p>
+        <h1 className="text-xl font-semibold">پیامک‌های بانکی</h1>
       </div>
       <div className="flex items-center gap-2">
         <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-bold">
