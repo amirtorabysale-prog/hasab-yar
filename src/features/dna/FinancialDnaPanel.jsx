@@ -74,7 +74,7 @@ export function FinancialDnaPanel({ notify }) {
         ({toPersianDigits(dna.basis.rows)} ردیف درآمد و هزینه). وقتی ثبت روزانه در همین دفتر کافی شد، DNA از ثبت‌های تازه ساخته می‌شود.
         انضباط ثبت و سهم ثبت صوتی از بکاپ سنجیدنی نیستند و ادعا نمی‌شوند.
       </p>}
-      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="stat-strip mt-4">
         {[
           ['شکل پرونده', brief.shape],
           ['سند در ماه', toPersianDigits(brief.documentsPerMonth)],

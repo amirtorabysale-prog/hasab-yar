@@ -165,10 +165,10 @@ export function ReviewAssistant({ item, ai, setAi, onSaved, notify, busy }) {
         <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-extrabold ${brief.ready ? 'bg-income/10 text-income' : 'bg-warn-bg text-warn'}`}>{brief.ready ? 'آمادهٔ ثبت' : brief.unsupported ? 'هنوز پشتیبانی نمی‌شود' : 'هنوز قابل ثبت نیست'}</span>
       </div>
       <dl className="mt-3 space-y-2.5 text-[14px] leading-7">
-        {!brief.ready && <div role="status" className="rounded-lg border-s-4 border-warn bg-warn-bg/60 px-3 py-2"><dt className="text-[12px] font-extrabold text-warn">مشکل</dt><dd className="font-bold text-ink">{brief.problem}</dd><dd className="mt-0.5 text-[13px] text-muted">{brief.fix}</dd>
+        {!brief.ready && <div role="status" className="rounded-lg border border-warn bg-warn-bg/60 px-3 py-2"><dt className="text-[12px] font-extrabold text-warn">مشکل</dt><dd className="font-bold text-ink">{brief.problem}</dd><dd className="mt-0.5 text-[13px] text-muted">{brief.fix}</dd>
           {/* پیام می‌گفت «تحلیل دوباره» را بزن و دکمه‌ای نبود (آزمون صف روی سایت). */}
           {brief.restart && <dd><button type="button" disabled={loading || busy} onClick={analyze} className="tap mt-2 inline-flex items-center gap-2 rounded-xl bg-accent px-4 text-[14px] font-bold text-on-fill disabled:opacity-40"><Sparkles size={17} aria-hidden="true" />تحلیل دوباره</button></dd>}</div>}
-        {brief.solution && <div className="rounded-lg border-s-4 border-accent bg-accent/5 px-3 py-2"><dt className="text-[12px] font-extrabold text-accent">{brief.ready ? 'سند پیشنهادی' : 'راه‌حل'}</dt><dd className="text-ink">{brief.solution}</dd></div>}
+        {brief.solution && <div className="rounded-lg border border-accent bg-accent/5 px-3 py-2"><dt className="text-[12px] font-extrabold text-accent">{brief.ready ? 'سند پیشنهادی' : 'راه‌حل'}</dt><dd className="text-ink">{brief.solution}</dd></div>}
       </dl>
       {otherBlockers.length > 0 && <ol className="mt-2 list-decimal space-y-1 ps-5 text-[13px] leading-6">{otherBlockers.map((blocker) => <li key={blocker.problem}>{blocker.problem} <span className="text-muted">— {blocker.fix}</span></li>)}</ol>}
       {brief.more && <details className="mt-2 text-[13px] leading-6"><summary className="cursor-pointer font-bold text-muted">چرا؟</summary><p className="mt-1 text-ink">{brief.more}</p></details>}

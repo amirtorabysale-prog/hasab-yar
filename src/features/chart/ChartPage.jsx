@@ -159,7 +159,7 @@ export function ChartPage({ access, notify, initialTab = '', onTabChange, refres
       <div className="page-header"><h1>{inData ? 'ورود و تحویل داده' : 'کدینگ و اطلاعات پایه'}</h1></div>
     </div>
 
-    {!inData && mapping && <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+    {!inData && mapping && <div className="stat-strip mt-4">
       <FirmSummaryTile label="حساب کدینگ" value={toPersianDigits(mapping.chartAccountCount)} hint={`${toPersianDigits(mapping.postableCount)} معین قابل ثبت`} />
       <FirmSummaryTile label="نگاشت‌شده" value={toPersianDigits(mapping.mappedCount)} tone="text-income" />
       {/* فقط حسابی که سند خورده جلوی خروجی را می‌گیرد؛ بقیه فهرستِ کار

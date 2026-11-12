@@ -96,7 +96,7 @@ function StatementSection({ title, rows, total, previousRows, previousTotal, com
       <td className="px-3 py-2.5">
         <details className="report-details">
           <summary className="cursor-pointer list-none font-bold">{group.name}<span className="mr-2 text-xs font-normal text-muted">{toPersianDigits(group.accounts.length)} حساب</span></summary>
-          <ul className="mt-2 space-y-1.5 border-r-2 border-line pr-3">
+          <ul className="mt-2 space-y-1.5 border-r border-line pr-3">
             {group.accounts.map((account) => <li key={account.key} className="flex items-center justify-between gap-3 text-[13px]">
               <DrillCell onOpen={() => onDrill({ level: 'account', key: account.key, title: account.name })}>{account.name}</DrillCell>
               <span className="numbers shrink-0 text-muted">{show(account.amount)}</span>

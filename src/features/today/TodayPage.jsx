@@ -1,5 +1,5 @@
 import { Check, CircleAlert, Mic, ReceiptText, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { buildTodayPulse, buildTodayTasks, closingDifference, todayComposerState, todayExamples } from '../../lib/todayExperience.js';
 import { clock, formatAmount, formatSignedAmount, persianDate, toPersianDigits, unitLabel } from '../../lib/format.js';
@@ -8,8 +8,6 @@ import { liveSpeechSupported } from '../../lib/liveSpeech.js';
 import { profileDefinition } from '../../../shared/product.js';
 import { DecisionQuestionCard, questionCardKey } from '../../components/DecisionQuestionCard.jsx';
 import { useSheetA11y } from '../../components/sheetA11y.js';
-import { HesabiMascot } from '../../components/HesabiMascot.jsx';
-import { typedAmount } from '../../lib/mascotMood.js';
 
 const IDLE_MASCOT = Object.freeze({ mood: 'idle', alert: '' });
 
@@ -18,7 +16,6 @@ export function TodayPage({ data, loading, manualText, setManualText, parseManua
   const examples = todayExamples(profileType);
   const composerState = todayComposerState({ recordState, manualText, reviewing, savedRecently });
   // حسابی مبلغی را که کاربر می‌نویسد روی LCDِ خودش نشان می‌دهد («۱۵ میلیون» ← ۱۵٬۰۰۰٬۰۰۰).
-  const typedMoney = useMemo(() => typedAmount(manualText), [manualText]);
   const composerLabels = {
     ready: ['آماده', 'یک اتفاق مالی را بگو یا بنویس'],
     listening: ['در حال شنیدن', 'هم‌زمان متن و عدد را می‌سازم'],
@@ -46,17 +43,19 @@ export function TodayPage({ data, loading, manualText, setManualText, parseManua
       </header>
 
       <div className="space-y-5 px-4 py-4 sm:py-5">
-        <section className={`voice-composer rounded-2xl border p-4 shadow-paper sm:p-5 voice-state-${composerState}`} aria-label="ثبت سریع امروز">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0"><h2 className="mt-1 text-xl font-extrabold sm:text-2xl">امروز چه اتفاقی افتاد؟</h2><p className="mt-1 text-[13px] leading-6 text-muted">{composerLabels[composerState][1]}</p></div>
-            <div className="composer-status flex shrink-0 items-end gap-2"><span aria-live="polite" className="rounded-full border border-line bg-surface/80 px-2.5 py-1 text-xs font-extrabold">{composerLabels[composerState][0]}</span><HesabiMascot mood={mascot.mood} alert={mascot.alert} typed={manualText} amount={typedMoney} levels={levels} /></div>
+        <section className={`voice-composer rounded-lg border p-4 voice-state-${composerState}`} aria-label="ثبت رویداد">
+          {/* شخصیت کارتونی از این‌جا برداشته شد (docs/projects/design/ai-tells.md، D1)؛ وضعیت ضبط
+              با یک برچسب متنی گفته می‌شود. کامپوننت HesabiMascot برای برگشت احتمالی مانده است. */}
+          <div className="flex items-baseline justify-between gap-3">
+            <div className="min-w-0"><h2 className="text-base font-semibold">ثبت رویداد</h2><p className="mt-0.5 text-[13px] text-muted">{composerLabels[composerState][1]}</p></div>
+            <div className="composer-status flex shrink-0 items-center gap-2"><span aria-live="polite" className="page-header-status">{composerLabels[composerState][0]}</span></div>
           </div>
 
-          {readOnly && <div className="mt-3 rounded-xl border-r-4 border-accent bg-warn-bg px-3 py-3 text-sm leading-6">دسترسی تو «فقط مشاهده» است؛ می‌توانی گزارش‌ها و ثبت‌ها را ببینی اما چیزی تغییر نمی‌کند.</div>}
+          {readOnly && <div className="mt-3 rounded-xl border border-accent bg-warn-bg px-3 py-3 text-sm leading-6">دسترسی تو «فقط مشاهده» است؛ می‌توانی گزارش‌ها و ثبت‌ها را ببینی اما چیزی تغییر نمی‌کند.</div>}
           {/* سهمیه پیش از رسیدن به صفر گفته می‌شود؛ غافلگیرشدن وسط ثبت روزانه،
               همان تجربه‌ای است که کاربر را از ابزار دور می‌کند. */}
           {!readOnly && voiceQuota && (voiceQuota.exhausted || voiceQuota.nearLimit) && (
-            <div className={`mt-3 rounded-xl border-r-4 px-3 py-3 text-[12px] leading-6 ${voiceQuota.exhausted ? 'border-expense bg-expense/5' : 'border-accent bg-warn-bg'}`}>
+            <div className={`mt-3 rounded-xl border px-3 py-3 text-[12px] leading-6 ${voiceQuota.exhausted ? 'border-expense bg-expense/5' : 'border-accent bg-warn-bg'}`}>
               {voiceQuota.exhausted
                 ? <><b>سهمیهٔ پردازش صوت هوشمند {commercial.monthLabel || 'این ماه'} تمام شد.</b> ضبط و تایپ زندهٔ Chrome و ثبت دستی همچنان کار می‌کنند؛ فقط بررسی فایل روی سرور تا شروع سهمیهٔ تازه بسته است.</>
                 : <><b>{toPersianDigits(voiceQuota.remaining)} پردازش صوت هوشمند</b> تا پایان {commercial.monthLabel || 'این ماه'} مانده است. تایپ Chrome و ثبت دستی از این سهمیه کم نمی‌کنند.</>}
@@ -157,7 +156,7 @@ function PendingQuestionCard({ notify, refresh, reloadKey = 0 }) {
  */
 export function PendingQuestionView({ question, more = 0, busy = false, onYes, onHandover, onAnswer }) {
   const ask = question.ask || null;
-  return <section className="rounded-2xl border-r-4 border-accent bg-warn-bg px-4 py-3.5" aria-label="یک پرسش">
+  return <section className="rounded-2xl border border-accent bg-warn-bg px-4 py-3.5" aria-label="یک پرسش">
     
     <h2 className="mt-1 text-[16px] font-extrabold">{toPersianDigits(question.question)}</h2>
     {!ask && question.hint && <p className="mt-1 text-[12px] leading-6 text-muted">{question.hint}</p>}
@@ -336,20 +335,21 @@ function Recorder({ state, start, stop, cancel, levels, liveTranscript, liveVoic
  * پس فقط مالک و مدیر می‌توانند؛ بقیه وضعیت را می‌بینند.
  */
 function AiForAllToggle({ state, toggle }) {
-  const blocked = !state.available ? 'کلید سرویس AI روی سرور تنظیم نشده است.'
-    : !state.canManage ? 'فقط مالک یا مدیر دفتر می‌تواند این را تغییر دهد.'
-      : '';
-  const note = state.halfOn ? 'موتور تصمیم ۲ در این دفتر خاموش است، پس گفته‌ها به AI نمی‌روند. کلید را بزن تا هر دو روشن شوند.'
-    : state.on && !state.online ? 'آفلاین هستی؛ تا وصل شوی گفته‌ها از مسیر سریع بررسی می‌شوند.'
-    : state.on ? 'هر گفته اول با AI فهمیده می‌شود و بعد موتور قاعده سندش را می‌سازد. کمی کندتر و از سهمیهٔ AI.'
-      : 'فقط گفته‌های مرکب به AI می‌روند؛ بقیه از مسیر سریع و رایگان.';
-  return <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface/70 px-3 py-2">
+  // وضعیت سرویس، کلید و نقش برای حسابدار چیزی نمی‌گوید و فقط «AI» را جلوی چشم می‌آورد
+  // (ai-tells.md، L1). کلید فقط وقتی دیده می‌شود که کاری از دست همین کاربر برمی‌آید.
+  if (!state.available || !state.canManage) return null;
+  const note = state.halfOn ? 'موتور تصمیم ۲ در این دفتر خاموش است؛ با روشن کردن این کلید هر دو روشن می‌شوند.'
+    : state.on && !state.online ? 'آفلاین؛ تا اتصال برگردد بررسی سریع انجام می‌شود.'
+    : state.on ? 'هر گفته پیش از ساخت سند کامل تحلیل می‌شود. کمی کندتر و از سهمیهٔ ماهانه.'
+      : 'فقط گفته‌های چندبخشی کامل تحلیل می‌شوند.';
+
+  return <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
     <div className="min-w-0">
-      <p className="text-[12px] font-extrabold">همه را اول AI بفهمد</p>
-      <p className="mt-0.5 text-xs leading-5 text-muted">{blocked || note}</p>
+      <p className="text-[13px] font-medium">تحلیل کامل همهٔ گفته‌ها</p>
+      <p className="mt-0.5 text-xs leading-5 text-muted">{note}</p>
     </div>
-    <button type="button" role="switch" aria-checked={state.on} aria-label="همه را اول AI بفهمد"
-      disabled={Boolean(blocked) || state.busy} onClick={toggle}
+    <button type="button" role="switch" aria-checked={state.on} aria-label="تحلیل کامل همهٔ گفته‌ها"
+      disabled={state.busy} onClick={toggle}
       className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-40 ${state.on ? 'bg-accent' : 'bg-line'}`}>
       <span className={`absolute top-1 h-5 w-5 rounded-full bg-surface shadow transition-all ${state.on ? 'right-1' : 'right-6'}`} />
     </button>

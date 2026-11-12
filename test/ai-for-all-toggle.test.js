@@ -62,7 +62,7 @@ test('مسیر برنامه: با کلید روشن، AI پیش از هر کار
   }
   const today = readFileSync(new URL('../src/features/today/TodayPage.jsx', import.meta.url), 'utf8');
   assert.match(today, /role="switch"/);
-  assert.match(today, /همه را اول AI بفهمد/);
+  assert.match(today, /تحلیل کامل همهٔ گفته‌ها/);
 });
 
 test('کلید فقط وقتی روشن نشان داده می‌شود که AI واقعاً اجرا شود؛ موتور ۲ خاموش یعنی خاموش', async () => {

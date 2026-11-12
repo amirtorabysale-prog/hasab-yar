@@ -218,7 +218,7 @@ function ReviewQueueRow({ item, busy, leaving, onApprove, onReject, onAnswered, 
       ? <blockquote dir="auto" aria-label="متن اصلی گفتهٔ کاربر" className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-[15px] leading-8 text-ink">«{transcript}»</blockquote>
       : <p className="mt-2 text-[13px] text-muted">متن اصلی برای این مورد ذخیره نشده است.</p>}
 
-    <div className={`mt-3 rounded-xl border-s-4 px-4 py-3 ${tone.box}`}>
+    <div className={`mt-3 rounded-xl border px-4 py-3 ${tone.box}`}>
       <p className={`text-[12px] font-extrabold ${tone.label}`}>چرا در صف است؟</p>
       <p className="mt-0.5 text-[15px] font-bold leading-7">{kase.headline}</p>
       {kase.detail && <p className="mt-1 text-[13px] leading-6 text-muted">{kase.detail}</p>}
@@ -444,7 +444,7 @@ function UnquantifiedReviewCard({ item, notify, onSaved }) {
       <span className="ms-auto rounded-full border border-warn/40 bg-warn-bg px-2.5 py-0.5 text-[12px] font-extrabold text-warn">{kase.badge}</span>
     </header>
     {item.transcript && <blockquote dir="auto" aria-label="متن اصلی گفتهٔ کاربر" className="whitespace-pre-wrap break-words text-[15px] leading-8 text-ink">«{item.transcript}»</blockquote>}
-    <div className="rounded-xl border-s-4 border-warn bg-warn-bg/50 px-4 py-3">
+    <div className="rounded-xl border border-warn bg-warn-bg/50 px-4 py-3">
       <p className="text-[12px] font-extrabold text-warn">چرا در صف است؟</p>
       <p className="mt-0.5 text-[15px] font-bold leading-7">{kase.headline} هیچ سند یا مبلغ فرضی ثبت نشده است.</p>
       <p className="mt-1.5 text-[13px] leading-6">{kase.next}</p>

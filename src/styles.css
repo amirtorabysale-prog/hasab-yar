@@ -24,7 +24,7 @@
   --c-income: 29 106 76;
   --c-expense: 178 58 46;
   --c-warn: 166 88 26;
-  --c-warn-bg: 253 241 231;
+  --c-warn-bg: 250 246 239;
   --c-on-fill: 255 255 255;
   --c-scrim: 11 20 24;
   --c-shadow: 15 30 38;
@@ -95,6 +95,11 @@ main h1 { line-height: 1.5; }
 /* جدول‌ها فشرده: حسابدار باید در یک پنجره ده‌ها سطر ببیند (research/round-2.md). */
 #main-content table th { padding-top: 7px; padding-bottom: 7px; font-size: 12px; font-weight: 500; color: rgb(var(--c-muted)); }
 #main-content table td { padding-top: 7px; padding-bottom: 7px; }
+/* نوار خلاصه: چند عدد کنار هم در یک قاب با خط جداکننده، نه ردیف کارت‌های هم‌اندازه
+   (نشانهٔ S4 در docs/projects/design/ai-tells.md). خانه‌ها هر قاب و سایهٔ خودشان را از دست می‌دهند. */
+.stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1px solid rgb(var(--c-line)); border-radius: 6px; background: rgb(var(--c-surface)); overflow: hidden; }
+.stat-strip > * { margin: 0; padding: 10px 14px; border: 0; border-radius: 0; background: transparent; box-shadow: none; border-inline-start: 1px solid rgb(var(--c-line)); margin-inline-start: -1px; min-width: 0; }
+.stat-strip :is(b, strong, .text-2xl, .text-xl, .text-lg) { font-size: 17px; font-weight: 500; }
 /* با ماوس، کنترل داخل سطر جدول ارتفاع لمسی ۴۴ پیکسل نمی‌خواهد؛ با لمس همان ۴۴ می‌ماند. */
 @media (pointer: fine) { #main-content table .tap { min-height: 30px; min-width: 0; } }
 main table th { white-space: nowrap; }
@@ -102,7 +107,7 @@ main table tbody tr:hover { background: rgb(var(--c-subtle)); }
 
 /* ── ضبط صدا ──────────────────────────────────────────────────────────── */
 .voice-dock { position: relative; z-index: 1; }
-.voice-composer { background: linear-gradient(150deg, rgb(var(--c-surface)), rgb(var(--c-accent) / .06)); border-color: rgb(var(--c-accent) / .22); transition: border-color .2s ease, box-shadow .2s ease; }
+.voice-composer { background: rgb(var(--c-surface)); border-color: rgb(var(--c-line)); transition: border-color .2s ease, box-shadow .2s ease; }
 .voice-state-listening { border-color: rgb(var(--c-expense) / .55); box-shadow: 0 12px 34px rgb(var(--c-expense) / .09); }
 .voice-state-typing, .voice-state-review { border-color: rgb(var(--c-warn) / .5); }
 .voice-state-success { border-color: rgb(var(--c-income) / .5); }
@@ -112,10 +117,10 @@ main table tbody tr:hover { background: rgb(var(--c-subtle)); }
 
 /* ── نبض امروز ────────────────────────────────────────────────────────── */
 .today-pulse { color: rgb(var(--c-muted)); }
-.pulse-good { color: rgb(var(--c-income)); border-right: 4px solid rgb(var(--c-income)); }
-.pulse-warning { color: rgb(var(--c-warn)); border-right: 4px solid rgb(var(--c-warn)); }
-.pulse-danger { color: rgb(var(--c-expense)); border-right: 4px solid rgb(var(--c-expense)); }
-.pulse-neutral { color: rgb(var(--c-muted)); border-right: 4px solid rgb(var(--c-line)); }
+.pulse-good { color: rgb(var(--c-income)); }
+.pulse-warning { color: rgb(var(--c-warn)); }
+.pulse-danger { color: rgb(var(--c-expense)); }
+.pulse-neutral { color: rgb(var(--c-muted)); }
 
 .sheet-in { animation: sheet-in .22s cubic-bezier(.2, .8, .2, 1); }
 /* انتخاب‌گر تاریخ: از همان لبهٔ فیلد باز می‌شود، کوتاه و بی‌پرش. */

@@ -12,10 +12,11 @@ const FIRM_LEVEL_STYLE = {
 const FIRM_BATCH_LABELS = { generated: 'ساخته شده', delivered: 'تحویل شده', accepted: 'تأیید شده', rejected: 'رد شده' };
 
 export function FirmSummaryTile({ label, value, hint, tone = '' }) {
-  return <div className="rounded-xl border border-line bg-surface px-3 py-3">
+  // یک خانه از نوار خلاصه (`.stat-strip`)، نه کارت جدا.
+  return <div>
     <p className="text-[12px] text-muted">{label}</p>
-    <p className={`numbers mt-1 text-2xl font-extrabold ${tone}`}>{value}</p>
-    {hint && <p className="mt-1 text-xs leading-5 text-muted">{hint}</p>}
+    <p className={`numbers mt-0.5 text-lg font-medium ${tone}`}>{value}</p>
+    {hint && <p className="mt-0.5 text-[11px] leading-5 text-muted">{hint}</p>}
   </div>;
 }
 
@@ -110,7 +111,7 @@ export function FirmConsolePage({ access, notify, switchWorkspace, refreshAccess
 
     {error && <p className="mt-4 rounded-lg border border-expense/40 bg-expense/10 px-3 py-2 text-sm font-bold text-expense">{error}</p>}
 
-    {summary && <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+    {summary && <div className="stat-strip mt-4">
       <FirmSummaryTile label="پروندهٔ من" value={toPersianDigits(summary.clientCount)} hint={summary.unavailableCount ? `${toPersianDigits(summary.unavailableCount)} پرونده خوانده نشد` : ''} />
       <FirmSummaryTile label="نیازمند رفع ایراد" value={toPersianDigits(summary.blocked)} tone="text-expense" hint="تا رفع نشوند، تحویل ماه معنا ندارد" />
       <FirmSummaryTile label="در انتظار کنترل" value={toPersianDigits(summary.attention)} tone="text-accent" hint="ثبت بررسی‌نشده یا پاسخ کنترل‌نشده" />
@@ -129,11 +130,9 @@ export function FirmConsolePage({ access, notify, switchWorkspace, refreshAccess
       </div>
     </div>}
 
-    {!loading && clients.length <= 1 && <div className="mt-5 rounded-xl border border-accent/40 bg-warn-bg px-4 py-4">
-      <p className="font-bold text-accent">میز کار وقتی می‌درخشد که چند پروندهٔ مشتری داشته باشی.</p>
-      <p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted">
-        هر مشتری یک پروندهٔ کاملاً جدا با دیتابیس مستقل می‌گیرد. از همین‌جا پرونده بساز؛ بعد می‌توانی از تنظیمات، همکارانت را با نقش حسابدار یا فقط‌مشاهده به هر پرونده اضافه کنی.
-      </p>
+    {!loading && clients.length <= 1 && <div className="mt-5 border-y border-line py-3">
+      <p className="text-[13px] font-semibold">پروندهٔ مشتری تازه</p>
+      <p className="mt-0.5 text-[12px] text-muted">هر مشتری دفتر و دادهٔ جدا دارد. همکاران از تنظیمات به هر پرونده اضافه می‌شوند.</p>
       <AddClientForm notify={notify} onAdded={async () => { await refreshAccess?.(); await load(true); }} />
     </div>}
 

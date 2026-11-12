@@ -260,7 +260,7 @@ export function PilotPage({ access, notify }) {
       <Headline summary={summary} thresholds={report.thresholds} />
 
       <h2 className="mt-6 text-[15px] font-extrabold">حجم و زمان</h2>
-      <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="stat-strip mt-2">
         <Tile label="سند ثبت‌شده در حساب‌یار" value={fa(summary.volume.documents)} hint={`${fa(summary.volume.captureTotal)} ثبت گفتاری، متنی یا تصویری · ${fa(summary.volume.invoices)} فاکتور · ${fa(summary.volume.cheques)} چک`} />
         <Tile label="زمان فعال در حساب‌یار" value={`${hoursOf(summary.time.activeSeconds)} ساعت`} hint={summary.people.length ? `کار ${fa(summary.people.length)} نفر` : 'هنوز زمانی ثبت نشده'} />
         <Tile label="دقیقه برای هر سند — حساب‌یار" value={minutesOf(summary.comparison.hesabyarSecondsPerDocument)} hint="فقط با دادهٔ کافی" />
@@ -268,7 +268,7 @@ export function PilotPage({ access, notify }) {
       </div>
 
       <h2 className="mt-6 text-[15px] font-extrabold">دقت و کیفیت</h2>
-      <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="stat-strip mt-2">
         <Tile label="ثبت آماده بی‌بازبینی" value={percent(summary.quality.readyRate)} tone="text-income" hint="ثبتی که بی‌نیاز به اصلاح کاربر آماده شد" />
         <Tile label="اصلاح پس از ثبت" value={percent(summary.quality.correctionRate)} hint={`${fa(summary.quality.corrections)} سند معکوس`} />
         <Tile label="برگشت از کنترل" value={percent(summary.quality.returnRate)} hint={`${fa(summary.quality.returned)} سند با دلیل برگشت خورد`} />
@@ -276,7 +276,7 @@ export function PilotPage({ access, notify }) {
       </div>
 
       <h2 className="mt-6 text-[15px] font-extrabold">صف حسابدار و تحویل به پارسیان</h2>
-      <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="stat-strip mt-2">
         <Tile label="ورودی صف حسابدار" value={fa(summary.queue.created)} hint={`${fa(summary.queue.resolved)} رسیدگی‌شده · ${fa(summary.queue.open)} باز`} />
         <Tile label="میانهٔ زمان رسیدگی" value={summary.queue.medianResolveHours == null ? '—' : `${fa(Math.round(summary.queue.medianResolveHours * 10) / 10)} ساعت`} hint={report.scope === 'portfolio' ? 'میانهٔ میانهٔ پرونده‌ها' : 'از ورود به صف تا ثبت یا رد'} />
         <Tile label="بستهٔ انتقال پارسیان" value={fa(summary.delivery.batches)} hint={`${fa(summary.delivery.delivered)} تحویل‌شده · ${fa(summary.delivery.rows)} ردیف`} />
