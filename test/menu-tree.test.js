@@ -32,7 +32,8 @@ test('هر برگ به صفحهٔ واقعی و زبانهٔ واقعی همان
 });
 
 test('هر صفحهٔ قابل دیدن دست‌کم یک مقصد دارد و هیچ برگ تکراری نیست', () => {
-  const inMenu = new Set(leaves.flatMap(({ item }) => [item.screen, item.requires].filter(Boolean)));
+  // `also`: صفحه‌ای که برگ ندارد ولی از زبانه‌های همان برگ باز می‌شود (پیامک بانکی و تنخواه‌گردان زیر خزانه).
+  const inMenu = new Set(leaves.flatMap(({ item }) => [item.screen, item.requires, ...(item.also || [])].filter(Boolean)));
   // «یادگیری‌ها» برگ منو ندارد؛ زبانهٔ تنظیمات است و با مجوز خودش در نوار تنظیمات می‌آید.
   assert.equal(SETTINGS_REQUIRES.learning, 'learning');
   inMenu.add('learning');
@@ -81,7 +82,7 @@ test('جست‌وجو هر قابلیت را با نام یا واژهٔ هم‌
 test('مسیر بالای صفحه برگ صفحه را پیدا می‌کند و برای زبانهٔ بی‌برگ به همان صفحه برمی‌گردد', () => {
   const groups = visibleMenu(SCREENS.filter((screen) => !screen.hidden));
   assert.equal(findMenuItem(groups, 'accounting', 'payroll').item.label, 'دفتر اسناد');
-  assert.equal(findMenuItem(groups, 'ledger', 'obligations').group.label, 'دریافت و پرداخت');
+  assert.equal(findMenuItem(groups, 'ledger', 'obligations').group.label, 'اشخاص');
   assert.equal(findMenuItem(groups, 'review', '').item.label, 'صف بررسی');
   assert.equal(findMenuItem(groups, 'report', 'runway').item.screen, 'report');
   assert.equal(findMenuItem(groups, 'nowhere', ''), null);

@@ -211,10 +211,12 @@ function AccountList({ items, empty, onOpen }) {
   );
 }
 
-export function AccountCardsPanel({ accounts = [], contacts = [], notify, refresh, initialSection = '', pettyAvailable = false, onNewPetty = null, canManage = false }) {
-  const [section, setSection] = useState(initialSection || 'banks');
+export function AccountCardsPanel({ accounts = [], contacts = [], notify, refresh, initialSection = '', pettyAvailable = false, onNewPetty = null, canManage = false, sections = null }) {
+  // «خزانه و بانک» فقط بانک و صندوق را نشان می‌دهد و «اشخاص» فقط اشخاص را؛ بی `sections` هر سه.
+  const shown = sections ? SECTIONS.filter(([id]) => sections.includes(id)) : SECTIONS;
+  const [section, setSection] = useState(shown.some(([id]) => id === initialSection) ? initialSection : shown[0][0]);
   // برگ منو («کارت بانک‌ها»، «کارت اشخاص» …) همان بخش را باز می‌کند.
-  useEffect(() => { if (initialSection) setSection(initialSection); }, [initialSection]);
+  useEffect(() => { if (shown.some(([id]) => id === initialSection)) setSection(initialSection); }, [initialSection]);
   const [adding, setAdding] = useState(false);
   const [opened, setOpened] = useState(null);
   const banks = useMemo(() => accounts.filter((account) => account.kind === 'bank'), [accounts]);
@@ -227,14 +229,14 @@ export function AccountCardsPanel({ accounts = [], contacts = [], notify, refres
 
   return (
     <section className="mt-4">
-      <div className="flex gap-2">
-        {SECTIONS.map(([id, label, Icon]) => (
+      {shown.length > 1 && <div className="flex gap-2">
+        {shown.map(([id, label, Icon]) => (
           <button key={id} onClick={() => setSection(id)}
             className={`tap flex flex-1 items-center justify-center gap-1 rounded-lg px-2 text-[12px] font-bold ${section === id ? 'border border-accent/30 bg-accent/10 text-accent' : 'border border-line bg-surface text-muted hover:bg-paper hover:text-ink'}`}>
             <Icon size={15} /> {label}
           </button>
         ))}
-      </div>
+      </div>}
 
       <div className="mt-4 flex items-center justify-between gap-2">
         <p className="text-xs text-muted">

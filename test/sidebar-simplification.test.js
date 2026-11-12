@@ -31,8 +31,9 @@ test('گروه‌های منو تک‌مقصدها‌ند؛ فقط میز کار
 test('زبانه‌های بالای صفحه‌ها در سایدبار تکرار نشده‌اند', () => {
   // هر زبانه‌ای که نوار بالای دفتر مالی، حسابداری، کدینگ، همکاری یا تنظیمات
   // می‌سازد، دیگر برگ منو نیست.
-  const topBarSections = ['obligations', 'cheques', 'timing', 'invoices', 'inventory', 'reconciliation', 'recurring', 'tools',
-    'cards-banks', 'cards-cash', 'cards-people', 'trial', 'entry', 'worklist', 'payroll', 'period',
+  // «cards-people» و «invoices» از آبان ۱۴۰۵ اولین زبانهٔ «اشخاص» و «خرید، فروش و انبار»اند، یعنی خودِ مقصد.
+  const topBarSections = ['obligations', 'cheques', 'timing', 'inventory', 'reconciliation', 'recurring', 'tools',
+    'cards-banks', 'cards-cash', 'trial', 'entry', 'worklist', 'payroll', 'period',
     'mapping', 'dimensions', 'import', 'questions', 'dna', 'accounts', 'team', 'backup', 'privacy', 'security', 'learning'];
   for (const { group, item } of leaves) {
     assert.ok(!topBarSections.includes(item.section), `${group.label}/${item.label}: زبانهٔ بالای صفحه در منو تکرار شده`);
@@ -46,10 +47,13 @@ test('صف حسابدار بخش جدا است و قانون ثبت خودکار
   assert.match(source('src/features/review/ReviewQueuePage.jsx'), /id="automation-policy"/);
 });
 
-test('دریافت و پرداخت و بانک/صندوق/اشخاص یک گزینه‌اند؛ تعریف صندوق و بانک فقط در کارت حساب', () => {
-  const cash = MENU.find((group) => group.id === 'cash');
-  assert.equal(cash.label, 'دریافت و پرداخت');
-  assert.ok(!MENU.some((group) => group.label.includes('بانک، صندوق و اشخاص')), 'گروه جداگانهٔ بانک/صندوق/اشخاص حذف شده است');
+// مهر ۱۴۰۵: «دریافت و پرداخت» و «بانک، صندوق و اشخاص» یک گزینه شدند. آبان ۱۴۰۵، با تأیید مالک
+// محصول پس از بررسی بخش‌به‌بخش: همان صفحه سه مقصد شد، چون ده زبانه پنج موضوع را قاطی کرده بود.
+test('دفتر مالی سه مقصد است؛ پیامک بانکی و تنخواه‌گردان گزینهٔ منو نیستند', () => {
+  assert.deepEqual(MENU.filter((group) => group.items.some((item) => item.screen === 'ledger')).map((group) => group.label), ['خزانه و بانک', 'اشخاص', 'خرید، فروش و انبار']);
+  assert.ok(!MENU.some((group) => ['cash', 'bank-sms', 'petty'].includes(group.id)));
+  assert.ok(!leaves.some(({ item }) => ['bank-sms', 'petty-cash'].includes(item.screen)), 'برگ منو نیستند');
+  assert.deepEqual(MENU.find((group) => group.id === 'treasury').items[0].also, ['bank-sms', 'petty-cash'], 'ولی زیر خزانه‌اند');
   assert.ok(!leaves.some(({ item }) => item.section === 'accounts'), 'تعریف صندوق و بانک از منو بیرون است');
   // آبان ۱۴۰۵: دو فهرست با یک داده بود؛ زبانهٔ تنظیمات برداشته شد و همان فرم (با ویرایش و
   // اجازهٔ اضافه‌برداشت) در کارت حساب است.

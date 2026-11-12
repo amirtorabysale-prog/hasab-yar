@@ -6,9 +6,15 @@
  * گروه منو فقط یک مقصد دارد: دفتر مالی، دفتر اسناد، کدینگ و تنظیمات هرکدام
  * نوار زبانهٔ خودشان را بالای صفحه دارند و کاربر از همان‌جا بین بخش‌ها می‌رود.
  *
- * ادغام‌های این نسخه:
- * - «دریافت و پرداخت» و «بانک، صندوق و اشخاص» یک گزینه‌اند؛ کارت‌ها و تطبیق بانک
- *   زبانهٔ همان دفتر مالی‌اند. تعریف و ویرایش صندوق و بانک هم در «کارت حساب» همان
+ * آبان ۱۴۰۵ — «دفتر مالی» با ده زبانه پنج موضوع را قاطی کرده بود (پول، بانک، اشخاص،
+ * خرید و فروش، ابزار). حالا سه مقصد است، هر کدام با زبانه‌های خودش:
+ * «خزانه و بانک»، «اشخاص» و «خرید، فروش و انبار» (`LEDGER_AREAS`). صفحه و مجوز همان
+ * `ledger` است و نشانی‌های قدیمی (`#/ledger/…`) سر جایشان‌اند. «پیامک بانکی» و
+ * «تنخواه‌گردان» دیگر گزینهٔ منو نیستند: از زبانه‌های «تطبیق بانک» و «بانک‌ها و صندوق»
+ * باز می‌شوند و با جست‌وجوی منو هم پیدا می‌شوند (`search`).
+ *
+ * ادغام‌های پیشین:
+ * - کارت‌ها و تطبیق بانک زبانهٔ همان دفتر مالی‌اند. تعریف و ویرایش صندوق و بانک هم در «کارت حساب» همان
  *   دفتر است (آبان ۱۴۰۵)؛ نسخهٔ دومش در تنظیمات برداشته شد.
  * - «حسابداری و اسناد» یک گزینه است؛ اسناد، ثبت سند، کارتابل، حقوق و دوره مالی
  *   زبانه‌های بالای همان صفحه‌اند. تراز آزمایشی فقط در «گزارش‌های حسابداری» است.
@@ -32,19 +38,40 @@ export const MENU = Object.freeze([
     ],
   },
   {
-    id: 'cash', label: 'دریافت و پرداخت', icon: 'wallet', items: [
-      { label: 'دفتر مالی', screen: 'ledger', section: 'transactions', ledgerTab: 'transactions',
-        keywords: 'دریافت پرداخت تراکنش طلب بدهی چک چک ضمانت سررسید چک پیش پرداخت پیش دریافت ثبت دوره ای فاکتور انبار موجودی تطبیق بانک کارت بانک صندوق اشخاص شرکت تعریف صندوق و بانک حساب تازه ابزار رسید بستن صندوق پرسش از دفتر' },
+    id: 'treasury', label: 'خزانه و بانک', icon: 'landmark',
+    items: [
+      { label: 'خزانه و بانک', screen: 'ledger', section: 'transactions', ledgerTab: 'transactions', area: 'treasury', also: ['bank-sms', 'petty-cash'],
+        keywords: 'دریافت پرداخت تراکنش دفتر مالی کارت بانک صندوق تعریف صندوق و بانک حساب تازه خزانه' },
+    ],
+    search: [
+      { label: 'بانک‌ها و صندوق', screen: 'ledger', section: 'cards-banks', ledgerTab: 'counterparties', keywords: 'کارت حساب بانک صندوق تعریف بانک حساب تازه موجودی' },
+      { label: 'چک‌ها', screen: 'ledger', section: 'cheques', ledgerTab: 'cheques', keywords: 'چک ضمانت سررسید وصول برگشتی واگذاری' },
+      { label: 'تطبیق بانک', screen: 'ledger', section: 'reconciliation', ledgerTab: 'reconciliation', keywords: 'مغایرت صورت حساب بانک csv' },
+      { label: 'پیامک بانکی', screen: 'bank-sms', keywords: 'پیامک اس ام اس sms بانک برداشت واریز مانده تطبیق' },
+      { label: 'تنخواه‌گردان', screen: 'petty-cash', keywords: 'تنخواه شارژ دارنده سقف پرداخت' },
+      { label: 'ثبت دوره‌ای', screen: 'ledger', section: 'recurring', ledgerTab: 'recurring', keywords: 'دوره ای حقوق اجاره قسط ثابت' },
+      { label: 'ابزارها', screen: 'ledger', section: 'tools', ledgerTab: 'tools', keywords: 'رسید بستن صندوق پرسش از دفتر' },
     ],
   },
   {
-    id: 'bank-sms', label: 'پیامک بانکی', icon: 'sms', items: [
-      { label: 'پیامک‌های بانکی', screen: 'bank-sms', keywords: 'پیامک اس ام اس sms بانک برداشت واریز مانده تطبیق' },
+    id: 'persons', label: 'اشخاص', icon: 'contact',
+    items: [
+      { label: 'اشخاص', screen: 'ledger', section: 'cards-people', ledgerTab: 'counterparties', area: 'persons',
+        keywords: 'شخص شرکت مشتری تأمین کننده طرف حساب کارت حساب اشخاص' },
+    ],
+    search: [
+      { label: 'طلب و بدهی', screen: 'ledger', section: 'obligations', ledgerTab: 'obligations', keywords: 'طلب بدهی بدهکار بستانکار قسط سررسید تسویه' },
+      { label: 'پیش‌پرداخت و پیش‌دریافت', screen: 'ledger', section: 'timing', ledgerTab: 'timing', keywords: 'پیش پرداخت پیش دریافت قرارداد ماهانه' },
     ],
   },
   {
-    id: 'petty', label: 'تنخواه‌گردان', icon: 'petty', items: [
-      { label: 'مدیریت تنخواه', screen: 'petty-cash', keywords: 'تنخواه شارژ دارنده سقف پرداخت' },
+    id: 'trade', label: 'خرید، فروش و انبار', icon: 'box',
+    items: [
+      { label: 'خرید، فروش و انبار', screen: 'ledger', section: 'invoices', ledgerTab: 'invoices', area: 'trade',
+        keywords: 'فاکتور خرید فروش صدور مالیات ارزش افزوده' },
+    ],
+    search: [
+      { label: 'موجودی و تولید', screen: 'ledger', section: 'inventory', ledgerTab: 'inventory', keywords: 'انبار موجودی کالا تولید بهای تمام شده فرمول' },
     ],
   },
   {
@@ -92,6 +119,53 @@ export const MENU = Object.freeze([
   },
 ]);
 
+/**
+ * سه بخش دفتر مالی و زبانه‌هایشان: [نشانی، نام، زبانه‌ای از `ledgerTabs` که نوع پرونده باید داشته باشد].
+ * تنها منبع نام و ترتیب زبانه‌ها؛ صفحه، مسیر بالای صفحه و جست‌وجوی منو از همین می‌خوانند.
+ */
+export const LEDGER_AREAS = Object.freeze({
+  treasury: Object.freeze({
+    label: 'خزانه و بانک', description: 'پول نقد، بانک، صندوق، تنخواه و چک',
+    tabs: Object.freeze([
+      ['transactions', 'تراکنش‌ها', 'transactions'], ['cards-banks', 'بانک‌ها و صندوق', 'counterparties'], ['cheques', 'چک‌ها', 'cheques'],
+      ['reconciliation', 'تطبیق بانک', 'reconciliation'], ['recurring', 'دوره‌ای', 'recurring'], ['tools', 'ابزارها', 'tools'],
+    ]),
+  }),
+  persons: Object.freeze({
+    label: 'اشخاص', description: 'مشتری، تأمین‌کننده، پرسنل و شریک؛ طلب و بدهی و قراردادهای پیش‌پرداخت',
+    tabs: Object.freeze([
+      ['cards-people', 'اشخاص و شرکت‌ها', 'counterparties'], ['obligations', 'طلب و بدهی', 'obligations'], ['timing', 'پیش‌پرداخت و پیش‌دریافت', 'timing'],
+    ]),
+  }),
+  trade: Object.freeze({
+    label: 'خرید، فروش و انبار', description: 'فاکتور خرید و فروش، موجودی و تولید',
+    tabs: Object.freeze([['invoices', 'فاکتور', 'invoices'], ['inventory', 'موجودی و تولید', 'inventory']]),
+  }),
+});
+
+/** نشانی‌هایی که زبانهٔ خودشان نیستند: نشانی قدیمی «کارت حساب» و بخش صندوق همان زبانه. */
+const LEDGER_ALIASES = Object.freeze({ '': 'transactions', counterparties: 'cards-banks', 'cards-cash': 'cards-banks' });
+
+/**
+ * بخشِ نشانی در دفتر مالی کجاست: کدام بخش (`area`)، کدام زبانه (`tab`) و کدام دستهٔ کارت
+ * حساب (`card`). بخش ناشناخته به اولین زبانهٔ خزانه برمی‌گردد.
+ */
+export function ledgerLocation(section = '') {
+  const tab = LEDGER_ALIASES[section] ?? section;
+  const card = { 'cards-banks': 'banks', 'cards-cash': 'cash', 'cards-people': 'people' }[section] || (tab === 'cards-banks' ? 'banks' : '');
+  for (const [area, { tabs }] of Object.entries(LEDGER_AREAS)) if (tabs.some(([id]) => id === tab)) return { area, tab, card };
+  return { area: 'treasury', tab: 'transactions', card: '' };
+}
+
+/** در پروندهٔ شخصی دو زبانهٔ دفتر مالی نام دیگری دارند. */
+const PERSONAL_LEDGER_LABELS = Object.freeze({ transactions: 'ثبت‌ها', obligations: 'قسط و بدهی' });
+
+/** زبانه‌های یک بخش برای همین نوع پرونده، با نام درست: [نشانی، نام]. */
+export function ledgerAreaTabs(area, { ledgerTabs = null, profileType = 'business' } = {}) {
+  return (LEDGER_AREAS[area]?.tabs || []).filter(([, , needs]) => !ledgerTabs || ledgerTabs.includes(needs))
+    .map(([id, label]) => [id, (profileType === 'personal' && PERSONAL_LEDGER_LABELS[id]) || label]);
+}
+
 /** زبانه‌های دفتر مالی که نشانی‌های قدیمی (`#/ledger/…`) به آن‌ها می‌روند. */
 export const LEDGER_SECTIONS = Object.freeze({
   transactions: 'transactions', obligations: 'obligations', cheques: 'cheques', timing: 'timing', invoices: 'invoices', reconciliation: 'reconciliation',
@@ -120,18 +194,17 @@ export const ADMIN_SETTINGS_SECTIONS = Object.freeze([
  */
 export const SECTION_LABELS = Object.freeze({
   ledger: Object.freeze({
-    transactions: 'تراکنش‌ها', obligations: 'طلب و بدهی', cheques: 'چک‌ها', timing: 'پیش‌پرداخت و پیش‌دریافت',
-    counterparties: 'کارت حساب', 'cards-banks': 'کارت حساب', 'cards-cash': 'کارت حساب', 'cards-people': 'کارت حساب',
-    invoices: 'فاکتور', reconciliation: 'تطبیق بانک', recurring: 'دوره‌ای', inventory: 'موجودی', tools: 'ابزارها',
+    ...Object.fromEntries(Object.values(LEDGER_AREAS).flatMap(({ tabs }) => tabs.map(([id, label]) => [id, label]))),
+    '': 'تراکنش‌ها', counterparties: 'بانک‌ها و صندوق', 'cards-cash': 'بانک‌ها و صندوق',
   }),
+  // این دو صفحهٔ جدا از زبانه‌های خزانه باز می‌شوند و برگ منو ندارند.
+  'bank-sms': Object.freeze({ '': 'پیامک بانکی' }),
+  'petty-cash': Object.freeze({ '': 'تنخواه‌گردان', new: 'تنخواه‌گردان' }),
   accounting: Object.freeze({ journals: 'اسناد ثبت‌شده', entry: 'ثبت سند', worklist: 'کارتابل اسناد', payroll: 'حقوق و دستمزد', period: 'دوره مالی' }),
   chart: Object.freeze({ mapping: 'نگاشت حساب‌ها', chart: 'درخت کدینگ', dimensions: 'تفصیلی و مرکز هزینه', import: 'ورود کدینگ', parsian: 'بکاپ پارسیان' }),
   collaboration: Object.freeze({ delivery: 'تحویل به حسابدار', questions: 'سؤال و پاسخ' }),
   settings: Object.freeze(Object.fromEntries([...SETTINGS_SECTIONS, ...ADMIN_SETTINGS_SECTIONS])),
 });
-/** در پروندهٔ شخصی دو زبانهٔ دفتر مالی نام دیگری دارند. */
-const PERSONAL_LEDGER_LABELS = Object.freeze({ transactions: 'ثبت‌ها', obligations: 'قسط و بدهی' });
-
 /** نام زبانهٔ فعلی، یا تهی اگر صفحه زبانه ندارد یا بخش ناشناخته است. */
 export function sectionLabel(screen, section = '', { profileType = 'business' } = {}) {
   if (screen === 'ledger' && profileType === 'personal' && PERSONAL_LEDGER_LABELS[section]) return PERSONAL_LEDGER_LABELS[section];
@@ -147,11 +220,10 @@ export const SETTINGS_REQUIRES = Object.freeze({ learning: 'learning' });
  */
 export function visibleMenu(screens = [], { ledgerTabs = null } = {}) {
   const allowed = new Map(screens.map((item) => [item.id, item]));
-  return MENU.map((group) => ({
-    ...group,
-    items: group.items.filter((item) => allowed.has(item.screen) && (!item.requires || allowed.has(item.requires))
-      && (!item.ledgerTab || !ledgerTabs || ledgerTabs.includes(item.ledgerTab))),
-  })).filter((group) => group.items.length);
+  const seen = (item) => allowed.has(item.screen) && (!item.requires || allowed.has(item.requires))
+    && (!item.ledgerTab || !ledgerTabs || ledgerTabs.includes(item.ledgerTab));
+  return MENU.map((group) => ({ ...group, items: group.items.filter(seen), search: (group.search || []).filter(seen) }))
+    .filter((group) => group.items.length);
 }
 
 /**
@@ -162,14 +234,20 @@ export function visibleMenu(screens = [], { ledgerTabs = null } = {}) {
  */
 export function findMenuItem(groups, screen, section = '') {
   let fallback = null;
+  let inArea = null;
+  let parent = null;
+  const area = screen === 'ledger' ? ledgerLocation(section).area : '';
   for (const group of groups) {
     for (const item of group.items) {
-      if (item.screen !== screen) continue;
+      // صفحه‌ای که برگ ندارد ولی از زبانه‌های این برگ باز می‌شود (پیامک بانکی، تنخواه‌گردان).
+      if (item.screen !== screen) { if (!parent && item.also?.includes(screen)) parent = { group, item }; continue; }
       if ((item.section || '') === (section || '')) return { group, item };
+      // دفتر مالی سه برگ دارد؛ زبانه به برگِ بخش خودش برمی‌گردد، نه به اولین برگ.
+      if (!inArea && area && item.area === area) inArea = { group, item };
       if (!fallback) fallback = { group, item };
     }
   }
-  return fallback;
+  return inArea || fallback || parent;
 }
 
 const normalize = (value) => String(value || '')
@@ -179,7 +257,7 @@ const normalize = (value) => String(value || '')
 
 /**
  * جست‌وجو در منو: هر واژهٔ پرسش باید در نام برگ، نام گروه یا واژه‌های هم‌معنا
- * باشد. «چک» دفتر مالی را پیدا می‌کند و «پارسیان» تحویل به حسابدار را؛ «قانون
+ * باشد. «چک» زبانهٔ چک‌ها را پیدا می‌کند و «پارسیان» تحویل به حسابدار را؛ «قانون
  * ثبت خودکار» هم به صف حسابدار می‌رسد.
  */
 export function searchMenu(groups, query) {
@@ -187,7 +265,8 @@ export function searchMenu(groups, query) {
   if (!words.length) return [];
   const results = [];
   for (const group of groups) {
-    for (const item of group.items) {
+    // میان‌بُرها (`search`) زبانه‌هایی‌اند که برگ منو ندارند ولی باید با جست‌وجو مستقیم باز شوند.
+    for (const item of [...group.items, ...(group.search || [])]) {
       const haystack = normalize(`${item.label} ${group.label} ${item.keywords || ''}`);
       if (words.every((word) => haystack.includes(word))) results.push({ group, item });
     }

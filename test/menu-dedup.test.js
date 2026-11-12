@@ -105,7 +105,7 @@ test('مسیر بالای صفحه نام زبانهٔ باز را می‌گوی
   assert.equal(sectionLabel('settings', 'problem-reports'), 'گزارش‌های کاربران');
   assert.equal(sectionLabel('chart', 'mapping'), 'نگاشت حساب‌ها');
   assert.equal(sectionLabel('accounting', 'payroll'), 'حقوق و دستمزد');
-  assert.equal(sectionLabel('ledger', 'cards-people'), 'کارت حساب');
+  assert.equal(sectionLabel('ledger', 'cards-people'), 'اشخاص و شرکت‌ها');
   assert.equal(sectionLabel('ledger', 'obligations'), 'طلب و بدهی');
   assert.equal(sectionLabel('ledger', 'obligations', { profileType: 'personal' }), 'قسط و بدهی');
   // منفی: صفحهٔ بی‌زبانه، بخش ناشناخته و زبانهٔ برداشته‌شده نامی ندارند؛ مسیر به نام برگ برمی‌گردد.
@@ -117,17 +117,18 @@ test('مسیر بالای صفحه نام زبانهٔ باز را می‌گوی
 
 test('هر نام زبانه همان است که خود صفحه روی زبانه نوشته', () => {
   const pages = {
-    ledger: 'src/features/ledger/LedgerPage.jsx', accounting: 'src/features/accounting/AccountingPage.jsx',
+    accounting: 'src/features/accounting/AccountingPage.jsx',
     chart: 'src/features/chart/ChartPage.jsx', collaboration: 'src/features/collaboration/CollaborationPage.jsx',
   };
   for (const [screen, path] of Object.entries(pages)) {
     const page = source(path);
     for (const [id, label] of Object.entries(SECTION_LABELS[screen])) {
-      if (id.startsWith('cards-')) continue;
-      // دفتر مالی نام دو زبانه را برای پروندهٔ شخصی عوض می‌کند، پس شناسه و نام جدا سنجیده می‌شوند.
-      assert.ok(page.includes(`['${id}', `) && page.includes(`'${label}']`), `${screen}/${id}: «${label}» در ${path} نیست`);
+      assert.ok(page.includes(`['${id}', '${label}']`), `${screen}/${id}: «${label}» در ${path} نیست`);
     }
   }
+  // دفتر مالی نام زبانه را جای دیگری نمی‌نویسد: صفحه و مسیر هر دو از LEDGER_AREAS می‌خوانند.
+  assert.match(source('src/features/ledger/LedgerPage.jsx'), /ledgerAreaTabs\(/);
+  assert.doesNotMatch(source('src/features/ledger/LedgerPage.jsx'), /'تراکنش‌ها'|'چک‌ها'/);
   assert.deepEqual(Object.keys(SECTION_LABELS.settings), [...SETTINGS_SECTIONS, ...ADMIN_SETTINGS_SECTIONS].map(([id]) => id));
   // هر برگ منو که بخش دارد، نام زبانه هم دارد.
   for (const group of MENU) for (const item of group.items) if (item.section) assert.ok(sectionLabel(item.screen, item.section), `${item.screen}/${item.section}`);

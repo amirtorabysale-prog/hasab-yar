@@ -5,7 +5,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { BottomNav, DesktopNav, Drawer, allowedScreens } from './app/navigation.jsx';
 import { ThemeChoice, ThemeToggle } from './components/ThemeToggle.jsx';
 import { writeRoute } from './app/route.js';
-import { ADMIN_SETTINGS_SECTIONS, CARD_SECTIONS, LEDGER_SECTIONS, SETTINGS_REQUIRES, SETTINGS_SECTIONS, findMenuItem, sectionLabel, visibleMenu } from './app/menu.js';
+import { ADMIN_SETTINGS_SECTIONS, SETTINGS_REQUIRES, SETTINGS_SECTIONS, findMenuItem, sectionLabel, visibleMenu } from './app/menu.js';
 import { profileDefinition } from '../shared/product.js';
 import { CloseDaySheet, TodayPage } from './features/today/TodayPage.jsx';
 import { ConfirmationSheet, CorrectionSheet, DecisionDetailsSheet, DuplicateSheet, FailureSheet, LearningSuggestionSheet, PossibleDuplicateSheet } from './features/capture/CaptureSheets.jsx';
@@ -65,6 +65,7 @@ const LearningPage = namedLazy(() => import('./features/learning/LearningPage.js
 const DnaPage = namedLazy(() => import('./features/dna/DnaPage.jsx'), 'DnaPage');
 const PilotPage = namedLazy(() => import('./features/pilot/PilotPage.jsx'), 'PilotPage');
 const LedgerPage = namedLazy(() => import('./features/ledger/LedgerPage.jsx'), 'LedgerPage');
+const LedgerAreaTabs = namedLazy(() => import('./features/ledger/LedgerPage.jsx'), 'LedgerAreaTabs');
 const LogoutPanel = namedLazy(() => import('./features/settings/SettingsPage.jsx'), 'LogoutPanel');
 const PasswordPanel = namedLazy(() => import('./features/settings/SettingsPage.jsx'), 'PasswordPanel');
 const ReportPage = namedLazy(() => import('./features/reports/ReportPage.jsx'), 'ReportPage');
@@ -624,7 +625,7 @@ export default function App() {
               notify={notify} refreshToday={load} experience={access.experience} mascot={mascot}
             />
           )}
-          {screen === 'ledger' && <LedgerPage profileType={data.settings.profileType} categories={data.categories} accounts={data.accounts} contacts={data.contacts} notify={notify} refresh={load} initialTab={LEDGER_SECTIONS[section] || 'transactions'} cardSection={CARD_SECTIONS[section] || ''} onTabChange={(id) => { setSection(id); writeRoute('ledger', id); }} navigate={navigate} canManageAccounts={['owner', 'manager'].includes(access.workspace?.role)} />}
+          {screen === 'ledger' && <LedgerPage profileType={data.settings.profileType} categories={data.categories} accounts={data.accounts} contacts={data.contacts} notify={notify} refresh={load} section={section} onTabChange={(id) => { setSection(id); writeRoute('ledger', id); }} navigate={navigate} canManageAccounts={['owner', 'manager'].includes(access.workspace?.role)} canSee={(id) => allowedScreens(access).some((item) => item.id === id)} />}
           {screen === 'report' && <ReportPage profileType={data.settings.profileType} navigate={navigate} notify={notify} />}
           {screen === 'accounting-reports' && <AccountingReportsPage access={access} notify={notify} />}
           {screen === 'review' && <ReviewQueuePage notify={notify} access={access} navigate={navigate} refresh={load} />}
@@ -635,7 +636,9 @@ export default function App() {
           {screen === 'collaboration' && data.settings.profileType === 'business' && <CollaborationPage access={access} notify={notify} navigate={navigate} initialTab={section} />}
           {screen === 'dna' && data.settings.profileType === 'business' && <DnaPage notify={notify} />}
           {screen === 'pilot' && data.settings.profileType === 'business' && <PilotPage access={access} notify={notify} />}
+          {screen === 'bank-sms' && <LedgerAreaTabs standalone area="treasury" active="reconciliation" profileType={data.settings.profileType} onSelect={(id) => navigate('ledger', id)} />}
           {screen === 'bank-sms' && <BankSmsPage categories={data.categories} notify={notify} refresh={load} />}
+          {screen === 'petty-cash' && data.settings.profileType === 'business' && <LedgerAreaTabs standalone area="treasury" active="cards-banks" profileType={data.settings.profileType} onSelect={(id) => navigate('ledger', id)} />}
           {screen === 'petty-cash' && data.settings.profileType === 'business' && <PettyCashPage accounts={data.accounts} access={access} notify={notify} refresh={load} autoCreate={section === 'new'} />}
           {screen === 'settings' && (() => {
             // تنظیمات یک ستون بلند بود: پشتیبان و رمز ته صفحه گم می‌شدند. حالا هر
