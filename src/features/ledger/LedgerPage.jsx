@@ -10,7 +10,7 @@ import { GuaranteeCheques } from './GuaranteeCheques.jsx';
 import { InvoicesPanel } from './InvoicesPanel.jsx';
 import { ReconciliationPanel } from './ReconciliationPanel.jsx';
 import { RecurringPanel } from './RecurringPanel.jsx';
-import { InventoryPanel } from './InventoryPanel.jsx';
+import { InventoryPanel, ProductionSection } from './InventoryPanel.jsx';
 import { CashClosePanel, ReceiptsPanel } from './ToolsPanel.jsx';
 
 /**
@@ -40,7 +40,7 @@ function SubPageLink({ title, hint, onClick }) {
  * دفتر مالی، در سه بخش. بخش و زبانه از نشانی می‌آیند (`section`)، پس پیوند، «بازگشت» مرورگر
  * و انتخاب از منو همه یک راه دارند و صفحه حالت جدا نگه نمی‌دارد.
  */
-export function LedgerPage({ profileType = 'business', categories, accounts = [], contacts: initialContacts, notify, refresh, section = '', onTabChange, navigate = null, canManageAccounts = false, canSee = () => false }) {
+export function LedgerPage({ profileType = 'business', categories, accounts = [], contacts: initialContacts, notify, refresh, section = '', onTabChange, navigate = null, canManageAccounts = false, canEditContacts = false, canSee = () => false }) {
   const here = ledgerLocation(section);
   const area = LEDGER_AREAS[here.area];
   const tabs = ledgerAreaTabs(here.area, { ledgerTabs: profileDefinition(profileType).ledgerTabs, profileType });
@@ -60,7 +60,7 @@ export function LedgerPage({ profileType = 'business', categories, accounts = []
       {business && <CashClosePanel notify={notify} />}
       {business && navigate && canSee('petty-cash') && <SubPageLink title="مدیریت تنخواه‌ها" hint="شارژ، تغییر سقف، بستن و خرج‌های هر تنخواه" onClick={() => navigate('petty-cash')} />}
     </>}
-    {tab === 'cards-people' && <AccountCardsPanel sections={['people']} accounts={accounts} contacts={initialContacts} notify={notify} refresh={refresh} initialSection="people" canManage={canManageAccounts} />}
+    {tab === 'cards-people' && <AccountCardsPanel sections={['people']} accounts={accounts} contacts={initialContacts} notify={notify} refresh={refresh} initialSection="people" canManage={canManageAccounts} canEditContacts={canEditContacts} />}
     {tab === 'obligations' && <ObligationsPanel contacts={initialContacts} notify={notify} refresh={refresh} onDefineContact={() => onTabChange?.('cards-people')} />}
     {tab === 'cheques' && <section className="mt-5"><ChequesPanel contacts={initialContacts} notify={notify} refresh={refresh} /><GuaranteeCheques /></section>}
     {tab === 'timing' && <TimingContractsPanel notify={notify} />}
@@ -71,5 +71,6 @@ export function LedgerPage({ profileType = 'business', categories, accounts = []
     </>}
     {tab === 'recurring' && <RecurringPanel categories={categories} notify={notify} />}
     {tab === 'inventory' && <InventoryPanel notify={notify} />}
+    {tab === 'production' && <ProductionSection notify={notify} />}
   </main>;
 }

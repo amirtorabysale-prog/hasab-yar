@@ -78,7 +78,8 @@ export const MENU = Object.freeze([
         keywords: 'فاکتور خرید فروش صدور مالیات ارزش افزوده' },
     ],
     search: [
-      { label: 'موجودی و تولید', screen: 'ledger', section: 'inventory', ledgerTab: 'inventory', keywords: 'انبار موجودی کالا تولید بهای تمام شده فرمول' },
+      { label: 'موجودی کالا', screen: 'ledger', section: 'inventory', ledgerTab: 'inventory', keywords: 'انبار موجودی کالا گروه دسته شمارش گردش' },
+      { label: 'تولید', screen: 'ledger', section: 'production', ledgerTab: 'inventory', keywords: 'تولید فرمول ساخت بهای تمام شده مواد اولیه' },
     ],
   },
   {
@@ -155,7 +156,7 @@ export const LEDGER_AREAS = Object.freeze({
   }),
   trade: Object.freeze({
     label: 'خرید، فروش و انبار', description: 'فاکتور خرید و فروش، موجودی و تولید',
-    tabs: Object.freeze([['invoices', 'فاکتور', 'invoices'], ['inventory', 'موجودی و تولید', 'inventory']]),
+    tabs: Object.freeze([['invoices', 'فاکتور', 'invoices'], ['inventory', 'موجودی کالا', 'inventory'], ['production', 'تولید', 'inventory']]),
   }),
 });
 
@@ -215,7 +216,7 @@ export function ledgerAreaTabs(area, { ledgerTabs = null, profileType = 'busines
 /** زبانه‌های دفتر مالی که نشانی‌های قدیمی (`#/ledger/…`) به آن‌ها می‌روند. */
 export const LEDGER_SECTIONS = Object.freeze({
   transactions: 'transactions', obligations: 'obligations', cheques: 'cheques', timing: 'timing', invoices: 'invoices', reconciliation: 'reconciliation',
-  recurring: 'recurring', inventory: 'inventory', tools: 'tools', counterparties: 'counterparties',
+  recurring: 'recurring', inventory: 'inventory', production: 'production', tools: 'tools', counterparties: 'counterparties',
   'cards-banks': 'counterparties', 'cards-cash': 'counterparties', 'cards-people': 'counterparties',
 });
 

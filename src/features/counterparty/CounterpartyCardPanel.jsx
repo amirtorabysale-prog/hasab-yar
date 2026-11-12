@@ -2,6 +2,7 @@ import { ArrowRight, TriangleAlert, Wallet } from 'lucide-react';
 import { JournalEntrySheet } from '../accounting/JournalEntrySheet.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../lib/api.js';
+import { PARTY_TYPES, partyType, partyTypePayload } from './partyTypes.js';
 import { formatAmount, toPersianDigits, unitLabel } from '../../lib/format.js';
 import { FilterChips, ListCount, ListEmpty, MoreRows, SearchField, ShowMore, useListView, useRowWindow } from '../../components/LongList.jsx';
 
@@ -31,6 +32,7 @@ const KIND_LABELS = { person: 'شخص', customer: 'مشتری', vendor: 'تأم�
 // پرسنل و شریک نقش‌اند روی «شخص» (shared/partyRole.js)؛ نقش بر نوع مقدم است.
 const ROLE_LABELS = { employee: 'پرسنل', partner: 'شریک' };
 const contactLabel = (contact) => ROLE_LABELS[contact.role] || KIND_LABELS[contact.kind] || 'شخص';
+
 
 /** صفر واقعاً «تسویه» است و باید جور دیگری دیده شود، نه یک عددِ بی‌رنگ. */
 function balanceTone(balance) {
@@ -146,11 +148,24 @@ const CONTACT_FILTERS = {
 function ContactList({ contacts, onOpen }) {
   const [query, setQuery] = useState('');
   const [listFilter, setListFilter] = useState('');
-  const view = useListView(contacts, { query, keys: contactKeys, filter: CONTACT_FILTERS[listFilter] || null });
-  const counts = useMemo(() => Object.fromEntries(Object.entries(CONTACT_FILTERS).map(([key, test]) => [key, contacts.filter(test).length])), [contacts]);
+  const [type, setType] = useState('');
+  // نوع اول جدا می‌کند (مشتری، تأمین‌کننده، پرسنل…) و فیلتر مانده درون همان نوع کار می‌کند.
+  const typeCounts = useMemo(() => contacts.reduce((counts, contact) => ({ ...counts, [partyType(contact)]: (counts[partyType(contact)] || 0) + 1 }), {}), [contacts]);
+  const ofType = useMemo(() => (type ? contacts.filter((contact) => partyType(contact) === type) : contacts), [contacts, type]);
+  const view = useListView(ofType, { query, keys: contactKeys, filter: CONTACT_FILTERS[listFilter] || null });
+  const counts = useMemo(() => Object.fromEntries(Object.entries(CONTACT_FILTERS).map(([key, test]) => [key, ofType.filter(test).length])), [ofType]);
+  const types = PARTY_TYPES.filter(([id]) => typeCounts[id]);
 
   return (
     <section className="mt-5">
+      {types.length > 1 && <div role="group" aria-label="نوع طرف حساب" className="scrollbar-none -mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 py-0.5">
+        {[['', 'همه', contacts.length], ...types.map(([id, label]) => [id, label, typeCounts[id]])].map(([id, label, count]) => (
+          <button key={id || 'all'} type="button" aria-pressed={type === id} onClick={() => setType(id)}
+            className={`tap flex shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-bold ${type === id ? 'border-accent/30 bg-accent/10 text-accent' : 'border-line bg-surface text-muted hover:bg-paper hover:text-ink'}`}>
+            {label}<span className="numbers text-[12px] font-normal opacity-80">{toPersianDigits(count)}</span>
+          </button>
+        ))}
+      </div>}
       <div className="space-y-2">
         <SearchField value={query} onChange={setQuery} placeholder="جست‌وجوی نام یا شماره" />
         {contacts.length > 0 && <FilterChips label="فیلتر طرف حساب" value={listFilter} onChange={setListFilter}
@@ -191,7 +206,8 @@ function ContactList({ contacts, onOpen }) {
 
 const NO_LINES = [];
 
-function Card({ contact, onBack, notify }) {
+function Card({ contact, onBack, notify, canEdit = false, onTypeChange = null }) {
+  const [savingType, setSavingType] = useState(false);
   const [card, setCard] = useState(null);
   // گردشِ زمانی با ماندهٔ جاری: تازه‌ترین ۵۰ ردیف، قدیمی‌ترها با دکمه.
   const rows = useRowWindow(card?.lines || NO_LINES, { fromEnd: true });
@@ -220,7 +236,15 @@ function Card({ contact, onBack, notify }) {
       </button>
 
       <header className="mt-3 rounded-2xl border border-line bg-surface p-4">
-        <p className="text-xs font-bold text-muted">{contactLabel(contact)}</p>
+        {canEdit && onTypeChange
+          ? <label className="flex items-center gap-2 text-xs font-bold text-muted">نوع
+              <select value={partyType(contact)} disabled={savingType} aria-label="نوع طرف حساب"
+                onChange={async (event) => { setSavingType(true); try { await onTypeChange(event.target.value); } finally { setSavingType(false); } }}
+                className="h-8 rounded-lg border border-line bg-paper px-2 text-xs font-bold text-ink">
+                {PARTY_TYPES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </label>
+          : <p className="text-xs font-bold text-muted">{contactLabel(contact)}</p>}
         <h2 className="mt-1 text-xl font-extrabold">{contact.name}</h2>
         {contact.phone && <p className="numbers mt-1 text-[12px] text-muted">{toPersianDigits(contact.phone)}</p>}
         <div className="mt-4 border-t border-line pt-3">
@@ -294,8 +318,16 @@ function Card({ contact, onBack, notify }) {
   );
 }
 
-export function CounterpartyCardPanel({ contacts = [], notify }) {
+export function CounterpartyCardPanel({ contacts = [], notify, canEdit = false, refresh = null }) {
   const [selected, setSelected] = useState(null);
+  const changeType = async (type) => {
+    try {
+      const { item } = await api.saveContact({ id: selected.id, name: selected.name, ...partyTypePayload(type) });
+      setSelected((current) => ({ ...current, ...(item || partyTypePayload(type)) }));
+      notify('نوع طرف حساب عوض شد.');
+      await refresh?.();
+    } catch (error) { notify(error.message); }
+  };
 
   if (!contacts.length && !selected) {
     return (
@@ -310,7 +342,7 @@ export function CounterpartyCardPanel({ contacts = [], notify }) {
   }
 
   return selected
-    ? <Card contact={selected} onBack={() => setSelected(null)} notify={notify} />
+    ? <Card contact={selected} onBack={() => setSelected(null)} notify={notify} canEdit={canEdit} onTypeChange={changeType} />
     : <ContactList contacts={contacts} onOpen={setSelected} />;
 }
 

@@ -211,7 +211,7 @@ function AccountList({ items, empty, onOpen }) {
   );
 }
 
-export function AccountCardsPanel({ accounts = [], contacts = [], notify, refresh, initialSection = '', pettyAvailable = false, onNewPetty = null, canManage = false, sections = null }) {
+export function AccountCardsPanel({ accounts = [], contacts = [], notify, refresh, initialSection = '', pettyAvailable = false, onNewPetty = null, canManage = false, sections = null, canEditContacts = false }) {
   // «خزانه و بانک» فقط بانک و صندوق را نشان می‌دهد و «اشخاص» فقط اشخاص را؛ بی `sections` هر سه.
   const shown = sections ? SECTIONS.filter(([id]) => sections.includes(id)) : SECTIONS;
   const [section, setSection] = useState(shown.some(([id]) => id === initialSection) ? initialSection : shown[0][0]);
@@ -266,7 +266,7 @@ export function AccountCardsPanel({ accounts = [], contacts = [], notify, refres
 
       {section === 'banks' && <AccountList items={banks} onOpen={setOpened} empty="هنوز بانکی تعریف نشده است. با «تعریف بانک» بانک را از فهرست انتخاب کن تا گفتهٔ «از ملت دادم» به همین حساب برسد." />}
       {section === 'cash' && <AccountList items={boxes} onOpen={setOpened} empty="هنوز صندوقی تعریف نشده است." />}
-      {section === 'people' && <CounterpartyCardPanel contacts={contacts} notify={notify} />}
+      {section === 'people' && <CounterpartyCardPanel contacts={contacts} notify={notify} canEdit={canEditContacts} refresh={refresh} />}
     </section>
   );
 }

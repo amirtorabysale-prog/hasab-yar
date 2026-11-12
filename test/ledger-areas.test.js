@@ -42,7 +42,7 @@ test('نشانی → بخش، زبانه و دستهٔ کارت حساب', () =>
     // نشانی قدیمیِ «کارت حساب» بی‌دسته: بانک‌ها، همان پیش‌فرض قبلی.
     ['counterparties', 'treasury', 'cards-banks', 'banks'],
     ['cards-people', 'persons', 'cards-people', 'people'], ['obligations', 'persons', 'obligations', ''], ['timing', 'persons', 'timing', ''],
-    ['invoices', 'trade', 'invoices', ''], ['inventory', 'trade', 'inventory', ''],
+    ['invoices', 'trade', 'invoices', ''], ['inventory', 'trade', 'inventory', ''], ['production', 'trade', 'production', ''],
     // منفی: بخش ناشناخته حدس زده نمی‌شود؛ اولین زبانهٔ خزانه.
     ['nope', 'treasury', 'transactions', ''], ['trial', 'treasury', 'transactions', ''], ['tools', 'treasury', 'transactions', ''],
   ];
@@ -53,7 +53,7 @@ test('منو: هر زبانه به برگِ بخش خودش برمی‌گردد�
   const group = (screen, section) => findMenuItem(all, screen, section)?.group.id;
   for (const section of ['', 'transactions', 'cheques', 'cards-banks', 'cards-cash', 'counterparties', 'reconciliation', 'recurring']) assert.equal(group('ledger', section), 'treasury', section);
   for (const section of ['cards-people', 'obligations', 'timing']) assert.equal(group('ledger', section), 'persons', section);
-  for (const section of ['invoices', 'inventory']) assert.equal(group('ledger', section), 'trade', section);
+  for (const section of ['invoices', 'inventory', 'production']) assert.equal(group('ledger', section), 'trade', section);
   // دو صفحه‌ای که برگ ندارند، زیر خزانه‌اند.
   assert.equal(group('bank-sms', ''), 'treasury');
   assert.equal(group('petty-cash', 'new'), 'treasury');
@@ -68,7 +68,8 @@ test('مسیر بالای صفحه نام زبانهٔ باز را می‌گوی
   assert.equal(sectionLabel('ledger', 'cards-cash'), 'بانک‌ها و صندوق');
   assert.equal(sectionLabel('ledger', 'counterparties'), 'بانک‌ها و صندوق');
   assert.equal(sectionLabel('ledger', 'cards-people'), 'اشخاص و شرکت‌ها');
-  assert.equal(sectionLabel('ledger', 'inventory'), 'موجودی و تولید');
+  assert.equal(sectionLabel('ledger', 'inventory'), 'موجودی کالا');
+  assert.equal(sectionLabel('ledger', 'production'), 'تولید');
   assert.equal(sectionLabel('bank-sms', ''), 'پیامک بانکی');
   assert.equal(sectionLabel('petty-cash', 'new'), 'تنخواه‌گردان');
   assert.equal(sectionLabel('ledger', 'transactions', { profileType: 'personal' }), 'ثبت‌ها');

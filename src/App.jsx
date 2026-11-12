@@ -627,7 +627,7 @@ export default function App() {
               notify={notify} refreshToday={load} experience={access.experience} mascot={mascot}
             />
           )}
-          {screen === 'ledger' && <LedgerPage profileType={data.settings.profileType} categories={data.categories} accounts={data.accounts} contacts={data.contacts} notify={notify} refresh={load} section={section} onTabChange={(id) => { setSection(id); writeRoute('ledger', id); }} navigate={navigate} canManageAccounts={['owner', 'manager'].includes(access.workspace?.role)} canSee={(id) => allowedScreens(access).some((item) => item.id === id)} />}
+          {screen === 'ledger' && <LedgerPage profileType={data.settings.profileType} categories={data.categories} accounts={data.accounts} contacts={data.contacts} notify={notify} refresh={load} section={section} onTabChange={(id) => { setSection(id); writeRoute('ledger', id); }} navigate={navigate} canManageAccounts={['owner', 'manager'].includes(access.workspace?.role)} canEditContacts={['owner', 'manager', 'accountant'].includes(access.workspace?.role)} canSee={(id) => allowedScreens(access).some((item) => item.id === id)} />}
           {screen === 'report' && <ReportPage profileType={data.settings.profileType} navigate={navigate} notify={notify} />}
           {screen === 'accounting-reports' && <AccountingReportsPage access={access} notify={notify} />}
           {screen === 'review' && <ReviewQueuePage notify={notify} access={access} navigate={navigate} refresh={load} section={section} tabs={<ScreenAreaTabs area="review" screen={screen} section={section} allowed={allowedScreens(access).map((item) => item.id)} navigate={navigate} />} />}
