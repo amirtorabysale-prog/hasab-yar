@@ -2,7 +2,7 @@ import JournalExplorer from './JournalExplorer.jsx';
 import PayrollPanel from './PayrollPanel.jsx';
 import PersonnelPanel from './PersonnelPanel.jsx';
 import YearClosePanel from './YearClosePanel.jsx';
-import { Check, RotateCcw } from 'lucide-react';
+import { RotateCcw, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { digitsOnly } from '../../components/common.jsx';
@@ -67,7 +67,7 @@ export function AccountingPage({ access, notify, initialSection = '', onSectionC
   };
   const typeLabels = { asset: 'دارایی', liability: 'بدهی', equity: 'سرمایه', income: 'درآمد', expense: 'هزینه' };
   return <main className="mx-auto w-full max-w-[1240px] px-4 py-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><h1 className="text-xl font-semibold">حسابداری و اسناد</h1><div className={`rounded-lg border px-3 py-2 text-xs font-bold ${trial.balanced ? 'border-income/30 bg-income/5 text-income' : 'border-expense/30 bg-warn-bg text-expense'}`}><Check size={16} className="ml-1 inline" />{trial.balanced ? 'جمع بدهکار و بستانکار برابر است' : 'عدم توازن نیازمند بررسی'}</div></div>
+    <div className="page-header"><h1>حسابداری و اسناد</h1><span className={`page-header-status ${trial.balanced ? '' : 'text-expense'}`}>{trial.balanced ? 'دفتر متوازن است' : 'دفتر متوازن نیست'}</span></div>
     <nav className="section-navigation" aria-label="بخش‌های حسابداری">{[
       ['journals', 'اسناد ثبت‌شده'], ...(canWrite ? [['entry', 'ثبت سند']] : []),
       ['payroll', 'حقوق و دستمزد'], ['period', 'دوره مالی'],
@@ -88,48 +88,81 @@ const APPROVAL_STYLE = {
 
 const EMPTY_GRID_ROW = { accountId: '', description: '', debit: '', credit: '', analyticId: '', costCenterId: '' };
 
+const ACCOUNT_TYPE_LABELS = { asset: 'دارایی', liability: 'بدهی', equity: 'سرمایه', income: 'درآمد', expense: 'هزینه' };
+
+/** نام کامل حساب سطر انتخاب‌شده، همان نوار پایین فرم سند در سپیدار و پارسیان: کد، نام، معین، نوع و ماهیت. */
+export function accountFullName(account) {
+  if (!account) return '';
+  return [
+    [account.code && toPersianDigits(account.code), account.name].filter(Boolean).join(' · '),
+    account.chartCode ? `معین ${toPersianDigits(account.chartCode)} ${account.chartName || ''}`.trim() : '',
+    ACCOUNT_TYPE_LABELS[account.type] || '',
+    account.normalSide === 'debit' ? 'ماهیت بدهکار' : account.normalSide === 'credit' ? 'ماهیت بستانکار' : '',
+  ].filter(Boolean).join('، ');
+}
+
 /**
- * گرید ثبت انبوه: کمک‌حسابدار روزی صدها ردیف می‌زند و باید بدون لمس ماوس کار کند.
- * Enter ردیف بعد، Ctrl+D کپی ردیف بالا، Ctrl+Enter ثبت سند.
+ * فرم ثبت سند به چیدمان سپیدار و پارسیان (پروژهٔ دیزاین، ۲۲ آبان ۱۴۰۵): ردیف، حساب، شرح، تفصیلی،
+ * مرکز هزینه، بدهکار و بستانکار در یک جدول بی‌قاب؛ جمع و اختلاف زیر همان ستون‌ها؛ نام کامل حساب
+ * سطر فعال زیر جدول. کمک‌حسابدار روزی صدها ردیف می‌زند و باید بی‌ماوس کار کند:
+ * Tab خانهٔ بعد، Enter یا ↓ سطر بعد، ↑ سطر قبل، Insert سطر تازه زیر همین سطر، Ctrl+Delete حذف سطر،
+ * Ctrl+D کپی سطر بالا، Ctrl+Enter ثبت سند. در خانهٔ حساب، کد را بنویس و Tab بزن.
  */
 function JournalGridPanel({ accounts, analytics, costCenters, templates, notify, refresh }) {
   const [memo, setMemo] = useState('');
   const [rows, setRows] = useState([{ ...EMPTY_GRID_ROW }, { ...EMPTY_GRID_ROW }]);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState([]);
+  const [activeRow, setActiveRow] = useState(0);
   const gridRef = useRef(null);
 
   const postable = accounts.filter((item) => item.active !== 0);
+  const accountOptions = ledgerAccountOptions(postable);
   const totals = rows.reduce((sum, row) => ({
     debit: sum.debit + Number(digitsOnly(row.debit) || 0),
     credit: sum.credit + Number(digitsOnly(row.credit) || 0),
   }), { debit: 0, credit: 0 });
   const difference = totals.debit - totals.credit;
   const balanced = totals.debit > 0 && difference === 0;
+  const activeAccount = postable.find((item) => item.id === rows[activeRow]?.accountId);
 
-  const update = (index, field, value) => setRows(rows.map((row, position) => (position === index ? { ...row, [field]: value } : row)));
-  const addRow = () => setRows([...rows, { ...EMPTY_GRID_ROW }]);
-
+  const update = (index, field, value) => setRows((current) => current.map((row, position) => (position === index ? { ...row, [field]: value } : row)));
   const focusCell = (rowIndex, field) => {
     requestAnimationFrame(() => {
       gridRef.current?.querySelector(`[data-cell="${rowIndex}-${field}"]`)?.focus();
     });
   };
+  const insertRow = (after) => {
+    setRows((current) => [...current.slice(0, after + 1), { ...EMPTY_GRID_ROW }, ...current.slice(after + 1)]);
+    focusCell(after + 1, 'accountId');
+  };
+  const removeRow = (index) => {
+    if (rows.length <= 2) return;
+    setRows((current) => current.filter((_, position) => position !== index));
+    focusCell(Math.max(0, Math.min(index, rows.length - 2)), 'accountId');
+  };
 
   const onKeyDown = (event, index, field) => {
+    const isSelect = event.target.tagName === 'SELECT';
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); submit(); return; }
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      if (index === rows.length - 1) { setRows([...rows, { ...EMPTY_GRID_ROW }]); focusCell(index + 1, 'accountId'); }
-      else focusCell(index + 1, field);
-      return;
-    }
+    if (event.key === 'Insert') { event.preventDefault(); insertRow(index); return; }
+    if (event.key === 'Delete' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); removeRow(index); return; }
     // کپی ردیف بالا — همان چیزی که در نرم‌افزارهای حسابداری با Ctrl+D انجام می‌شود.
     if (event.key.toLowerCase() === 'd' && (event.ctrlKey || event.metaKey) && index > 0) {
       event.preventDefault();
-      setRows(rows.map((row, position) => (position === index ? { ...rows[index - 1] } : row)));
+      setRows((current) => current.map((row, position) => (position === index ? { ...current[index - 1] } : row)));
+      return;
     }
+    // پیکان بالا و پایین در فهرست بازشو مقدار را عوض می‌کند؛ آن‌جا جابه‌جایی سطر فقط با Enter است.
+    if (event.key === 'Enter' || (!isSelect && event.key === 'ArrowDown')) {
+      event.preventDefault();
+      if (index === rows.length - 1) { setRows((current) => [...current, { ...EMPTY_GRID_ROW }]); focusCell(index + 1, event.key === 'Enter' ? 'accountId' : field); }
+      else focusCell(index + 1, field);
+      return;
+    }
+    if (!isSelect && event.key === 'ArrowUp' && index > 0) { event.preventDefault(); focusCell(index - 1, field); }
   };
+  const cell = (index, field) => ({ 'data-cell': `${index}-${field}`, onKeyDown: (event) => onKeyDown(event, index, field), onFocus: () => setActiveRow(index) });
 
   const applyTemplate = (templateId) => {
     const template = templates.find((item) => item.id === templateId);
@@ -155,12 +188,14 @@ function JournalGridPanel({ accounts, analytics, costCenters, templates, notify,
         costCenterId: row.costCenterId || null,
       }));
     if (lines.length < 2) { notify('سند باید حداقل دو آرتیکل با مبلغ داشته باشد.'); return; }
+    if (!balanced) { notify('جمع بدهکار و بستانکار برابر نیست.'); return; }
     setBusy(true);
     try {
       const result = await api.journalBatch([{ memo: memo || 'سند دستی', lines }]);
       notify(`سند شمارهٔ ${toPersianDigits(result.documentNumbers[0])} به‌شکل پیش‌نویس ثبت شد.`);
       setRows([{ ...EMPTY_GRID_ROW }, { ...EMPTY_GRID_ROW }]);
       setMemo('');
+      setActiveRow(0);
       await refresh();
       focusCell(0, 'accountId');
     } catch (error) {
@@ -170,57 +205,79 @@ function JournalGridPanel({ accounts, analytics, costCenters, templates, notify,
     setBusy(false);
   };
 
-  return <section className="mt-5 rounded-xl border border-line bg-surface p-4">
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <div>
-        <p className="font-bold">ثبت سند با کیبورد</p>
-        <p className="mt-1 text-[12px] leading-6 text-muted">
-          <b>Enter</b> ردیف بعد · <b>Ctrl+D</b> کپی ردیف بالا · <b>Ctrl+Enter</b> ثبت سند. سند به‌شکل پیش‌نویس ثبت می‌شود و تا کنترل نشود در خروجی حسابدار نمی‌آید.
-        </p>
-      </div>
+  return <section className="mt-4">
+    <div className="flex flex-wrap items-end gap-3">
+      <label className="min-w-[240px] flex-1 text-[12px] text-muted">شرح سند
+        <input value={memo} onChange={(event) => setMemo(event.target.value)} className="tap mt-1 block w-full rounded-lg border border-line bg-surface px-3 text-[13px] text-ink" />
+      </label>
       {templates.length > 0 && <label className="text-[12px] text-muted">الگوی سند
-        <select onChange={(event) => applyTemplate(event.target.value)} value="" className="tap mr-2 rounded-lg border border-line bg-paper px-2 text-[13px] text-ink">
+        <select onChange={(event) => applyTemplate(event.target.value)} value="" className="tap mt-1 block rounded-lg border border-line bg-surface px-2 text-[13px] text-ink">
           <option value="">— انتخاب —</option>
           {templates.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
       </label>}
     </div>
 
-    <input value={memo} onChange={(event) => setMemo(event.target.value)} placeholder="شرح سند" className="tap mt-3 w-full rounded-lg border border-line bg-paper px-3 text-[13px]" />
-
-    <div ref={gridRef} className="mt-3 overflow-x-auto">
-      <table className="w-full min-w-[720px] text-right text-[13px]">
-        <thead className="border-b border-line text-[12px] text-muted"><tr>
-          <th className="pb-2 pl-2 font-bold">حساب</th><th className="pb-2 pl-2 font-bold">شرح</th>
-          <th className="pb-2 pl-2 font-bold">تفصیلی</th><th className="pb-2 pl-2 font-bold">مرکز هزینه</th>
-          <th className="pb-2 pl-2 font-bold">بدهکار</th><th className="pb-2 font-bold">بستانکار</th>
+    <div ref={gridRef} className="journal-grid mt-3 rounded-lg border border-line bg-surface">
+      <table className="w-full min-w-[880px] table-fixed text-right text-[13px]">
+        <caption className="sr-only">سطرهای سند</caption>
+        <thead><tr>
+          <th className="w-10 text-center">ردیف</th>
+          <th className="w-[24%]">حساب</th>
+          <th>شرح</th>
+          <th className="w-36">تفصیلی</th>
+          <th className="w-32">مرکز هزینه</th>
+          <th className="w-32 text-left">بدهکار</th>
+          <th className="w-32 text-left">بستانکار</th>
+          <th className="w-9"><span className="sr-only">حذف سطر</span></th>
         </tr></thead>
         <tbody>
-          {rows.map((row, index) => <tr key={index} className="border-b border-line">
-            <td className="py-1 pl-2"><select data-cell={`${index}-accountId`} value={row.accountId} onChange={(event) => update(index, 'accountId', event.target.value)} onKeyDown={(event) => onKeyDown(event, index, 'accountId')} className="tap w-44 rounded border border-line bg-paper px-1 text-[13px]"><option value="">—</option>{postable.map((item) => <option key={item.id} value={item.id}>{item.chartCode || item.code} · {item.name}</option>)}</select></td>
-            <td className="py-1 pl-2"><input data-cell={`${index}-description`} value={row.description} onChange={(event) => update(index, 'description', event.target.value)} onKeyDown={(event) => onKeyDown(event, index, 'description')} className="tap w-36 rounded border border-line bg-paper px-1 text-[13px]" /></td>
-            <td className="py-1 pl-2"><select data-cell={`${index}-analyticId`} value={row.analyticId} onChange={(event) => update(index, 'analyticId', event.target.value)} onKeyDown={(event) => onKeyDown(event, index, 'analyticId')} className="tap w-32 rounded border border-line bg-paper px-1 text-[13px]"><option value="">—</option>{analytics.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></td>
-            <td className="py-1 pl-2"><select data-cell={`${index}-costCenterId`} value={row.costCenterId} onChange={(event) => update(index, 'costCenterId', event.target.value)} onKeyDown={(event) => onKeyDown(event, index, 'costCenterId')} className="tap w-32 rounded border border-line bg-paper px-1 text-[13px]"><option value="">—</option>{costCenters.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></td>
-            <td className="py-1 pl-2"><input data-cell={`${index}-debit`} inputMode="numeric" value={row.debit} onChange={(event) => update(index, 'debit', digitsOnly(event.target.value))} onKeyDown={(event) => onKeyDown(event, index, 'debit')} className="numbers tap w-28 rounded border border-line bg-paper px-1 text-[13px]" /></td>
-            <td className="py-1"><input data-cell={`${index}-credit`} inputMode="numeric" value={row.credit} onChange={(event) => update(index, 'credit', digitsOnly(event.target.value))} onKeyDown={(event) => onKeyDown(event, index, 'credit')} className="numbers tap w-28 rounded border border-line bg-paper px-1 text-[13px]" /></td>
+          {rows.map((row, index) => <tr key={index} className={index === activeRow ? 'is-active' : ''}>
+            <td className="numbers text-center text-muted">{toPersianDigits(index + 1)}</td>
+            <td><SearchPicker className="journal-picker" value={row.accountId} onChange={(value) => update(index, 'accountId', value)} options={accountOptions}
+              ariaLabel={`حساب سطر ${index + 1}`} placeholder="کد یا نام حساب" inputProps={cell(index, 'accountId')} /></td>
+            <td><input aria-label={`شرح سطر ${index + 1}`} value={row.description} onChange={(event) => update(index, 'description', event.target.value)} {...cell(index, 'description')} className="journal-cell" /></td>
+            <td><select aria-label={`تفصیلی سطر ${index + 1}`} value={row.analyticId} onChange={(event) => update(index, 'analyticId', event.target.value)} {...cell(index, 'analyticId')} className="journal-cell"><option value="">—</option>{analytics.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></td>
+            <td><select aria-label={`مرکز هزینه سطر ${index + 1}`} value={row.costCenterId} onChange={(event) => update(index, 'costCenterId', event.target.value)} {...cell(index, 'costCenterId')} className="journal-cell"><option value="">—</option>{costCenters.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></td>
+            <td><input aria-label={`بدهکار سطر ${index + 1}`} inputMode="numeric" value={row.debit ? formatAmount(Number(row.debit)) : ''} onChange={(event) => update(index, 'debit', digitsOnly(event.target.value))} {...cell(index, 'debit')} className="journal-cell numbers text-left" /></td>
+            <td><input aria-label={`بستانکار سطر ${index + 1}`} inputMode="numeric" value={row.credit ? formatAmount(Number(row.credit)) : ''} onChange={(event) => update(index, 'credit', digitsOnly(event.target.value))} {...cell(index, 'credit')} className="journal-cell numbers text-left" /></td>
+            <td className="text-center">{rows.length > 2 && <button type="button" tabIndex={-1} onClick={() => removeRow(index)} aria-label={`حذف سطر ${index + 1}`} className="journal-remove"><X size={14} aria-hidden="true" /></button>}</td>
           </tr>)}
         </tbody>
-        <tfoot><tr className="text-[13px] font-bold">
-          <td colSpan={4} className="py-2 pl-2 text-muted">جمع</td>
-          <td className="numbers py-2 pl-2">{formatAmount(totals.debit)}</td>
-          <td className="numbers py-2">{formatAmount(totals.credit)}</td>
-        </tr></tfoot>
+        <tfoot>
+          <tr>
+            <td colSpan={5} className="text-muted">جمع</td>
+            <td className="numbers text-left font-semibold">{formatAmount(totals.debit)}</td>
+            <td className="numbers text-left font-semibold">{formatAmount(totals.credit)}</td>
+            <td />
+          </tr>
+          <tr>
+            <td colSpan={5} className="text-muted">اختلاف</td>
+            {/* اختلاف زیر ستونی می‌نشیند که کم دارد: بدهکار بیشتر است، پس بستانکار کم دارد. */}
+            <td className={`numbers text-left ${difference < 0 ? 'font-semibold text-expense' : 'text-muted'}`}>{difference < 0 ? formatAmount(-difference) : '—'}</td>
+            <td className={`numbers text-left ${difference > 0 ? 'font-semibold text-expense' : 'text-muted'}`}>{difference > 0 ? formatAmount(difference) : '—'}</td>
+            <td />
+          </tr>
+        </tfoot>
       </table>
     </div>
 
-    <div className="mt-3 flex flex-wrap items-center gap-3">
-      <button type="button" onClick={addRow} className="tap rounded-lg border border-line bg-paper px-3 text-[13px] font-bold hover:bg-paper hover:text-ink">افزودن ردیف</button>
-      <button type="button" disabled={busy || !balanced} onClick={submit} className="tap rounded-lg bg-accent px-4 font-bold text-on-fill disabled:opacity-45 hover:bg-accent/90 active:bg-accent/80">{busy ? 'در حال ثبت…' : 'ثبت سند (Ctrl+Enter)'}</button>
-      {!balanced && totals.debit + totals.credit > 0 && <span className="text-[13px] font-bold text-expense">اختلاف <span className="numbers">{formatAmount(Math.abs(difference))}</span> {unitLabel()}</span>}
-      {balanced && <span className="text-[13px] font-bold text-income">سند متوازن است</span>}
-    </div>
+    <p className="journal-status" aria-live="polite">
+      <span className="text-muted">سطر <span className="numbers">{toPersianDigits(activeRow + 1)}</span>:</span>{' '}
+      {activeAccount ? accountFullName(activeAccount) : <span className="text-muted">حسابی انتخاب نشده</span>}
+    </p>
 
-    {errors.length > 0 && <ul className="mt-3 space-y-1 rounded-lg border border-expense/40 bg-expense/5 p-3 text-[12px] leading-6 text-expense">
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      <button type="button" disabled={busy || !balanced} onClick={submit} className="tap rounded-lg bg-accent px-4 text-[13px] font-semibold text-on-fill disabled:opacity-45 hover:bg-accent/90 active:bg-accent/80">{busy ? 'در حال ثبت…' : 'ثبت پیش‌نویس سند'}</button>
+      <button type="button" onClick={() => insertRow(rows.length - 1)} className="tap rounded-lg border border-line bg-surface px-3 text-[13px] font-semibold hover:text-ink">افزودن سطر</button>
+      {balanced && <span className="text-[13px] text-muted">سند متوازن است</span>}
+    </div>
+    <p className="journal-keys">
+      <span><kbd>Tab</kbd> خانهٔ بعد</span><span><kbd>Enter</kbd> سطر بعد</span><span><kbd>Insert</kbd> سطر تازه</span>
+      <span><kbd>Ctrl</kbd>+<kbd>Delete</kbd> حذف سطر</span><span><kbd>Ctrl</kbd>+<kbd>D</kbd> کپی سطر بالا</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> ثبت</span>
+    </p>
+
+    {errors.length > 0 && <ul role="alert" className="mt-3 space-y-1 rounded-lg border border-expense/40 bg-expense/5 p-3 text-[12px] leading-6 text-expense">
       {errors.map((item, index) => <li key={index}>{item.position ? `سند ${toPersianDigits(item.position)}: ` : ''}{item.message}</li>)}
     </ul>}
   </section>;

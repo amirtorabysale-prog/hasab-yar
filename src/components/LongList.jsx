@@ -148,7 +148,7 @@ export const ledgerAccountOptions = (accounts) => cached(accounts, 'ledger', (ac
  * کادر بسته برچسبِ انتخاب‌شده را نشان می‌دهد؛ با کلیک یا تایپ، ۳۰ نتیجهٔ اول باز می‌شود.
  * صفحه‌کلید: بالا/پایین، Enter، Escape. `emptyLabel` گزینهٔ «هیچ‌کدام» است (مثل «بدون شخص»).
  */
-export function SearchPicker({ value, onChange, options, placeholder = 'جست‌وجو…', emptyLabel = null, ariaLabel, className = '', disabled = false }) {
+export function SearchPicker({ value, onChange, options, placeholder = 'جست‌وجو…', emptyLabel = null, ariaLabel, className = '', disabled = false, inputProps = {} }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -160,7 +160,10 @@ export function SearchPicker({ value, onChange, options, placeholder = 'جست�
   const selected = options.find((option) => String(option.value) === String(value ?? '')) || null;
   const results = useMemo(() => {
     if (!open) return [];
-    const found = query.trim() ? indexed.filter(([, text]) => matchesQuery(text, query)).map(([option]) => option) : options;
+    const needle = searchText(query.trim());
+    const hits = needle ? indexed.filter(([, text]) => matchesQuery(text, query)) : null;
+    // کدی که با رقم‌های تایپ‌شده شروع می‌شود جلوتر از کدی است که آن رقم‌ها را فقط در میانه دارد («۱۱» → ۱۱۰۰ پیش از ۶۱۱۰).
+    const found = hits ? [...hits.filter(([, text]) => text.startsWith(needle)), ...hits.filter(([, text]) => !text.startsWith(needle))].map(([option]) => option) : options;
     return found.slice(0, PICKER_LIMIT);
   }, [open, indexed, options, query]);
   const rows = emptyLabel != null && !query.trim() ? [{ value: '', label: emptyLabel, empty: true }, ...results] : results;
@@ -178,9 +181,15 @@ export function SearchPicker({ value, onChange, options, placeholder = 'جست�
   const onKey = (event) => {
     if (event.key === 'ArrowDown') { event.preventDefault(); setOpen(true); setActive((index) => Math.min(index + 1, rows.length - 1)); }
     else if (event.key === 'ArrowUp') { event.preventDefault(); setActive((index) => Math.max(index - 1, 0)); }
-    else if (event.key === 'Enter' && open && rows[active]) { event.preventDefault(); choose(rows[active]); }
+    // Ctrl+Enter مال میزبان است (ثبت سند)، نه انتخاب گزینه.
+    else if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && open && rows[active]) { event.preventDefault(); choose(rows[active]); }
     else if (event.key === 'Escape') { setOpen(false); setQuery(''); }
+    // عادت سپیدار و پارسیان: کد را بنویس و Tab بزن. نتیجهٔ اول انتخاب می‌شود و فوکوس جلو می‌رود.
+    else if (event.key === 'Tab' && open) { if (query.trim() && rows[active] && !rows[active].empty) choose(rows[active]); else { setOpen(false); setQuery(''); } }
+    // کلیدی که فهرست مصرف نکرد به میزبان می‌رسد (مثلاً Enter با فهرست بسته در گرید سند = سطر بعد).
+    if (!event.defaultPrevented) inputProps.onKeyDown?.(event);
   };
+  const { onKeyDown: _hostKeyDown, onFocus: hostFocus, ...hostInput } = inputProps;
 
   return (
     <div ref={root} className={`relative min-w-0 ${className}`}>
@@ -188,7 +197,7 @@ export function SearchPicker({ value, onChange, options, placeholder = 'جست�
         <input ref={input} role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-label={ariaLabel || placeholder}
           aria-activedescendant={open && rows[active] ? `${listId}-${active}` : undefined} disabled={disabled}
           value={open ? query : (selected?.label || '')} placeholder={open ? placeholder : (selected ? '' : (emptyLabel || placeholder))}
-          onFocus={() => setOpen(true)} onChange={(event) => { setQuery(event.target.value); setOpen(true); }} onKeyDown={onKey}
+          {...hostInput} onFocus={(event) => { setOpen(true); hostFocus?.(event); }} onChange={(event) => { setQuery(event.target.value); setOpen(true); }} onKeyDown={onKey}
           className="min-w-0 flex-1 truncate bg-transparent text-[13px] outline-none" />
         <ChevronDown size={16} className={`shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </div>
