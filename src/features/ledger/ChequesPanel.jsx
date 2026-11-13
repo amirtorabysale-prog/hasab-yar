@@ -5,6 +5,7 @@ import { PersianDateInput } from '../../components/common.jsx';
 import { formatAmount, persianDate, toPersianDigits, unitLabel } from '../../lib/format.js';
 import { ListCount, ListEmpty, SearchField, SearchPicker, ShowMore, contactOptions, useListView } from '../../components/LongList.jsx';
 import { useStickyState } from '../../lib/stickyState.js';
+import { askConfirm } from '../../components/AppDialog.jsx';
 
 const chequeKeys = (cheque) => [cheque.counterpartyName, cheque.serial, cheque.sayad, cheque.bankName, cheque.amount, cheque.statusLabel];
 
@@ -172,7 +173,7 @@ export default function ChequesPanel({ contacts = [], notify, refresh }) {
             {cheque.status === 'deposited' && <button disabled={busy === cheque.id} onClick={() => act(cheque, () => api.chequeAction(cheque.id, 'withdraw'), 'چک از بانک پس گرفته شد.')}
               className="tap rounded-lg border border-line px-3 text-xs font-bold text-muted hover:text-ink">پس‌گرفتن</button>}
             <button disabled={busy === cheque.id}
-              onClick={() => { if (window.confirm(`چک ${cheque.counterpartyName} برگشت خورده؟ مبلغ به ${cheque.direction === 'payable' ? 'بدهی ما به' : 'طلب از'} همان شخص برمی‌گردد.`)) act(cheque, () => api.bounceCheque(cheque.id), 'چک برگشتی ثبت شد.'); }}
+              onClick={async () => { if (await askConfirm(`چک ${cheque.counterpartyName} برگشت خورده؟ مبلغ به ${cheque.direction === 'payable' ? 'بدهی ما به' : 'طلب از'} همان شخص برمی‌گردد.`, { confirmLabel: 'ثبت برگشت چک', danger: true })) act(cheque, () => api.bounceCheque(cheque.id), 'چک برگشتی ثبت شد.'); }}
               className="tap rounded-lg border border-expense/60 px-3 text-xs font-bold text-expense">برگشت</button>
           </>}
           {cheque.status === 'review' && <button disabled={busy === cheque.id} onClick={() => toggle(cheque, 'resolve')}

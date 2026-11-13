@@ -3,6 +3,7 @@ import { QuickDateInput } from '../../components/QuickDateInput.jsx';
 import { api } from '../../lib/api.js';
 import { formatAmount, persianDate, toPersianDigits, unitLabel } from '../../lib/format.js';
 import { SearchPicker, contactOptions } from '../../components/LongList.jsx';
+import { askConfirm } from '../../components/AppDialog.jsx';
 
 /**
  * وجوه ناشناس — تعیین تکلیف پولی که منشأش بعداً معلوم شد.
@@ -70,7 +71,7 @@ export function UnidentifiedFundsPanel({ notify }) {
   }, [notify]);
   useEffect(() => { load(); }, [load]);
   const reverse = async (resolution) => {
-    if (!window.confirm('این تعیین تکلیف برگردانده شود؟ سندش معکوس و وجه دوباره باز می‌شود.')) return;
+    if (!await askConfirm('این تعیین تکلیف برگردانده شود؟ سندش معکوس و وجه دوباره باز می‌شود.', { confirmLabel: 'برگرداندن', danger: true })) return;
     try { await api.reverseUnidentifiedResolution(resolution.id); notify('تعیین تکلیف برگشت خورد.'); await load(); }
     catch (error) { notify(error.message); }
   };

@@ -5,6 +5,7 @@ import { CalendarClock, ChevronLeft, RefreshCw, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { formatAmount, persianDate, toPersianDigits, unitLabel } from '../../lib/format.js';
+import { askConfirm } from '../../components/AppDialog.jsx';
 
 const DECIDERS = ['owner', 'manager'];
 const ANALYZERS = ['owner', 'manager', 'accountant'];
@@ -77,8 +78,8 @@ export function HistoryLessons({ notify, role = '', onLearned }) {
     setState(await api.historyLessons());
     if (action !== 'dismiss') { notify(item.kind === 'recurring' && item.amountMode === 'fixed' ? `ثبت دوره‌ای «${item.title}» ساخته شد.` : `از این به بعد «${item.keyword || item.title}» در «${item.category}» ثبت می‌شود.`); onLearned?.(); }
   });
-  const forget = () => {
-    if (!window.confirm('همهٔ آنچه از سابقهٔ دفتر یاد گرفته شد (واژه‌ها و ثبت‌های دوره‌ای) برگردانده شود؟')) return;
+  const forget = async () => {
+    if (!await askConfirm('همهٔ آنچه از سابقهٔ دفتر یاد گرفته شد (واژه‌ها و ثبت‌های دوره‌ای) برگردانده شود؟', { confirmLabel: 'برگرداندن', danger: true })) return;
     run('forget', api.forgetHistoryLessons, async (result) => {
       setState(await api.historyLessons());
       notify(`${toPersianDigits(result.learnings)} واژه و ${toPersianDigits(result.recurring)} ثبت دوره‌ای برگشت.`);

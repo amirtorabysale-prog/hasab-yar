@@ -2,6 +2,7 @@ import { ArrowDownLeft, ArrowUpRight, Check, MessageSquareText, RotateCcw, Setti
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { formatAmount, toPersianDigits } from '../../lib/format.js';
+import { askText } from '../../components/AppDialog.jsx';
 
 /**
  * پیامک‌های بانکی — یک صفحه برای دیدن، تطبیق و تعیین تکلیف هر پیامک.
@@ -161,7 +162,7 @@ export function BankSmsPage({ categories = [], notify, refresh }) {
               </select>
               <input value={draft(item.id).description || ''} onChange={(event) => setDraft(item.id, { description: event.target.value })} placeholder="شرح (اختیاری)، مثلاً قبض برق مهر" className="tap rounded-lg border border-line px-3 text-sm" />
               <button disabled={busy || !draft(item.id).category || !item.accountId} onClick={() => run(api.recordBankSms(item.id, draft(item.id)), 'از روی پیامک در دفتر ثبت شد.')} className="tap rounded-lg bg-accent px-3 text-xs font-bold text-on-fill disabled:opacity-40">ثبت در دفتر</button>
-              <button disabled={busy} onClick={() => { const reason = window.prompt('چرا این پیامک ثبت نمی‌خواهد؟ (مثلاً انتقال بین حساب‌های خودمان)'); if (reason !== null) run(api.ignoreBankSms(item.id, reason), 'کنار گذاشته شد.'); }} className="tap flex items-center gap-1 rounded-lg border border-line px-3 text-xs font-bold text-muted"><X size={14} /> کنار بگذار</button>
+              <button disabled={busy} onClick={async () => { const reason = await askText('چرا این پیامک ثبت نمی‌خواهد؟ (مثلاً انتقال بین حساب‌های خودمان)', '', { confirmLabel: 'کنار بگذار' }); if (reason !== null) run(api.ignoreBankSms(item.id, reason), 'کنار گذاشته شد.'); }} className="tap flex items-center gap-1 rounded-lg border border-line px-3 text-xs font-bold text-muted"><X size={14} /> کنار بگذار</button>
             </div>
           </div>}
 

@@ -11,6 +11,7 @@ import { ADMIN_SETTINGS_SECTIONS, SETTINGS_REQUIRES, SETTINGS_SECTIONS, findMenu
 import { profileDefinition } from '../shared/product.js';
 import { CloseDaySheet, TodayPage } from './features/today/TodayPage.jsx';
 import { VoiceBar } from './features/today/VoiceBar.jsx';
+import { DialogHost } from './components/AppDialog.jsx';
 import { ConfirmationSheet, CorrectionSheet, DecisionDetailsSheet, DuplicateSheet, FailureSheet, LearningSuggestionSheet, PossibleDuplicateSheet } from './features/capture/CaptureSheets.jsx';
 import CounterpartyMatchSheet from './features/counterparty/CounterpartyMatchSheet.jsx';
 import { ProblemReportButton } from './features/support/ProblemReportButton.jsx';
@@ -694,6 +695,8 @@ export default function App() {
       {chequeDraft && <ChequeActionSheet draft={chequeDraft} accounts={data.accounts || []} close={() => setChequeDraft(null)} notify={notify} onDone={load}
         queueReview={async (draft) => { await queueSettlementReview(draft); setChequeDraft(null); }} />}
       {settleDraft && <SettleSheet draft={settleDraft} obligations={data.obligations || []} contacts={data.contacts || []} close={() => setSettleDraft(null)} confirm={applySettlement} queueReview={queueSettlementReview} />}
+      {/* پنجرهٔ تأیید و پرسش داخل برنامه، جای confirm و prompt مرورگر (AppDialog.jsx). */}
+      <DialogHost />
       {selectedDecision && <DecisionDetailsSheet access={access} navigate={navigate} item={selectedDecision} close={() => setSelectedDecision(null)} />}
       {closeDayOpen && <CloseDaySheet data={data} close={() => setCloseDayOpen(false)} onComplete={async () => { setCloseDayOpen(false); await load(); notify('امروز بسته شد و نتیجه در سابقهٔ صندوق ماند.'); }} />}
       {undoSave && <div role="status" className="fixed bottom-[156px] lg:bottom-24 left-1/2 z-[80] flex w-[calc(100%-32px)] max-w-[460px] -translate-x-1/2 items-center gap-3 rounded-lg bg-ink px-4 py-3 text-sm text-on-fill shadow-paper"><Check size={19} className="shrink-0 text-income" /><span className="min-w-0 flex-1">{undoSave.count > 1 ? `${toPersianDigits(undoSave.count)} مورد ذخیره شد؛ وضعیت نهایی را در فهرست بررسی کن.` : 'مورد ذخیره شد؛ وضعیت نهایی را در فهرست بررسی کن.'}</span><button disabled={undoing} onClick={undoLastSave} className="tap min-w-0 rounded-md border border-on-fill/30 px-3 text-xs font-extrabold">برگردان</button></div>}

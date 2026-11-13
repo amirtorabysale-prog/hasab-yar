@@ -9,6 +9,7 @@ import { formatAmount, toPersianDigits } from '../../lib/format.js';
 import { SearchPicker, ledgerAccountOptions } from '../../components/LongList.jsx';
 import { FilterChips, ListCount, ListEmpty, SearchField, ShowMore, useListView } from '../../components/LongList.jsx';
 import { useStickyState } from '../../lib/stickyState.js';
+import { askConfirm } from '../../components/AppDialog.jsx';
 
 const CHART_LEVEL_STYLE = { group: 'font-extrabold', general: 'font-bold pr-4', subsidiary: 'pr-8 text-muted' };
 
@@ -203,7 +204,7 @@ export function ChartPage({ access, notify, initialTab = '', onTabChange, refres
               بدون این دکمه، دفتری با ده‌ها حساب عملاً نمی‌توانست کدینگ
               پیشنهادی را با کدینگ خودش عوض کند. */}
           {canManage && mapping.mappedCount > 0 && <button
-            onClick={() => { if (window.confirm(`همهٔ ${toPersianDigits(mapping.mappedCount)} نگاشت برداشته شود؟ سند و ثبتی پاک نمی‌شود؛ فقط پیوند حساب‌ها به کدینگ برداشته می‌شود تا بتوانی کدینگ دفتر را جایگزین کنی.`)) run(() => api.clearChartMappings(), 'همهٔ نگاشت‌ها برداشته شد؛ حالا می‌توانی کدینگ دفتر را با گزینهٔ جایگزینی وارد کنی.'); }}
+            onClick={async () => { if (await askConfirm(`همهٔ ${toPersianDigits(mapping.mappedCount)} نگاشت برداشته شود؟ سند و ثبتی پاک نمی‌شود؛ فقط پیوند حساب‌ها به کدینگ برداشته می‌شود تا بتوانی کدینگ دفتر را جایگزین کنی.`, { confirmLabel: 'برداشتن نگاشت‌ها', danger: true })) run(() => api.clearChartMappings(), 'همهٔ نگاشت‌ها برداشته شد؛ حالا می‌توانی کدینگ دفتر را با گزینهٔ جایگزینی وارد کنی.'); }}
             className="tap rounded-lg border border-expense/50 px-4 text-sm font-bold text-expense">برداشتن همهٔ نگاشت‌ها</button>}
           {canManage && mapping.suggestionsAvailable > 0 && <button onClick={() => run(() => api.applyChartSuggestions(), 'پیشنهادها اعمال شدند.')} className="tap rounded-lg border border-line bg-surface px-4 text-sm font-bold hover:bg-paper hover:text-ink">اعمال {toPersianDigits(mapping.suggestionsAvailable)} پیشنهاد</button>}
           {/* نگاشت‌های قدیمی پیش از شناختن معین اختصاصی دسته‌ها ساخته شده‌اند و

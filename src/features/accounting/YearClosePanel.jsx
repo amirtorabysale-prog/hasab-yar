@@ -3,6 +3,7 @@ import { api } from '../../lib/api.js';
 import { formatAmount, toPersianDigits, unitLabel } from '../../lib/format.js';
 import { PERSIAN_MONTH_NAMES, fiscalYearLabel } from '../../../shared/fiscalYear.js';
 import InventoryClosePanel from './InventoryClosePanel.jsx';
+import { askConfirm, askText } from '../../components/AppDialog.jsx';
 
 const SOURCE_LABEL = { hesabyar: 'ساخته می‌شود', parsian: 'از بکاپ پارسیان' };
 
@@ -34,7 +35,7 @@ export default function YearClosePanel({ isOwner, notify, refresh }) {
   useEffect(() => { load(); }, [load]);
 
   const close = async () => {
-    if (!window.confirm(`سال مالی ${toPersianDigits(fiscalYearLabel(year, startMonth))} بسته شود؟ سند بستن حساب‌های موقت، اختتامیه و افتتاحیهٔ سال بعد ثبت و دوازده دورهٔ سال قفل می‌شود.`)) return;
+    if (!await askConfirm(`سال مالی ${toPersianDigits(fiscalYearLabel(year, startMonth))} بسته شود؟ سند بستن حساب‌های موقت، اختتامیه و افتتاحیهٔ سال بعد ثبت و دوازده دورهٔ سال قفل می‌شود.`, { confirmLabel: 'بستن سال مالی', danger: true })) return;
     setBusy(true);
     try {
       const result = await api.closeFiscalYear(year, retained);
@@ -44,7 +45,7 @@ export default function YearClosePanel({ isOwner, notify, refresh }) {
     setBusy(false);
   };
   const reopen = async () => {
-    const reason = window.prompt('دلیل بازگشایی سال را دقیق ثبت کن (حداقل ۱۰ نویسه). سه سند بستن با سند معکوس خنثی می‌شوند.');
+    const reason = await askText('دلیل بازگشایی سال را دقیق ثبت کن (حداقل ۱۰ نویسه). سه سند بستن با سند معکوس خنثی می‌شوند.', '', { minLength: 10, multiline: true, confirmLabel: 'بازگشایی سال' });
     if (!reason) return;
     setBusy(true);
     try { await api.reopenFiscalYear(year, reason); notify(`سال ${toPersianDigits(year)} بازگشایی شد.`); await Promise.all([load(), refresh()]); }
@@ -54,7 +55,7 @@ export default function YearClosePanel({ isOwner, notify, refresh }) {
 
   const changeStart = async (value) => {
     const month = Number(value);
-    if (!window.confirm(`سال مالی از ${PERSIAN_MONTH_NAMES[month - 1]} شروع شود؟ سال مالی و شمارهٔ همهٔ سندهای دفتر از نو ساخته می‌شود.`)) return;
+    if (!await askConfirm(`سال مالی از ${PERSIAN_MONTH_NAMES[month - 1]} شروع شود؟ سال مالی و شمارهٔ همهٔ سندهای دفتر از نو ساخته می‌شود.`, { confirmLabel: 'تغییر شروع سال' })) return;
     setBusy(true);
     try {
       const result = await api.setFiscalYearStart(month);

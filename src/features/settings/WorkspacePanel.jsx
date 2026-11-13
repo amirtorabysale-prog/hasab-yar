@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Trash2, Users } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { toPersianDigits } from '../../lib/format.js';
+import { askConfirm, askText } from '../../components/AppDialog.jsx';
 
 const ROLE_LABELS = { owner: 'مالک', manager: 'مدیر', accountant: 'حسابدار', viewer: 'فقط مشاهده' };
 
@@ -40,14 +41,14 @@ export default function WorkspacePanel({ access, notify, switchWorkspace, refres
   useEffect(() => { loadArchived(); }, [loadArchived]);
   const owned = access.workspaces.filter((workspace) => workspace.role === 'owner');
   const rename = async (workspace) => {
-    const name = window.prompt('نام تازهٔ دفتر:', workspace.name);
+    const name = await askText('نام تازهٔ دفتر:', workspace.name, { confirmLabel: 'تغییر نام' });
     if (!name?.trim() || name.trim() === workspace.name) return;
     try { await api.renameWorkspace(workspace.id, name.trim()); await refreshAccess(); notify('نام دفتر عوض شد.'); }
     catch (error) { notify(error.message); }
   };
   // بایگانی حذف نیست: دفتر از فهرست بیرون می‌رود، داده‌اش دست‌نخورده می‌ماند و برمی‌گردد.
   const archive = async (workspace) => {
-    if (!window.confirm(`دفتر «${workspace.name}» بایگانی شود؟\n\nاز فهرست و از دسترسی همه بیرون می‌رود، ولی داده‌اش پاک نمی‌شود و از همین‌جا قابل بازگرداندن است.`)) return;
+    if (!await askConfirm(`دفتر «${workspace.name}» بایگانی شود؟\n\nاز فهرست و از دسترسی همه بیرون می‌رود، ولی داده‌اش پاک نمی‌شود و از همین‌جا قابل بازگرداندن است.`, { confirmLabel: 'بایگانی دفتر', danger: true })) return;
     try {
       const result = await api.archiveWorkspace(workspace.id);
       if (workspace.id === access.workspace?.id && result.workspace?.id) await switchWorkspace(result.workspace.id);
@@ -73,7 +74,7 @@ export default function WorkspacePanel({ access, notify, switchWorkspace, refres
     catch (error) { notify(error.message); }
   };
   const remove = async (userId) => {
-    if (!window.confirm('دسترسی این عضو از دفتر حذف شود؟')) return;
+    if (!await askConfirm('دسترسی این عضو از دفتر حذف شود؟', { confirmLabel: 'حذف دسترسی', danger: true })) return;
     try { await api.removeMember(userId); await loadMembers(); await refreshAccess(); notify('دسترسی عضو حذف شد.'); }
     catch (error) { notify(error.message); }
   };

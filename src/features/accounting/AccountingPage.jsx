@@ -8,6 +8,7 @@ import { api } from '../../lib/api.js';
 import { digitsOnly } from '../../components/common.jsx';
 import { formatAmount, persianDate, toPersianDigits, unitLabel } from '../../lib/format.js';
 import { SearchPicker, ledgerAccountOptions } from '../../components/LongList.jsx';
+import { askConfirm, askText } from '../../components/AppDialog.jsx';
 
 function currentPersianPeriod(date = new Date()) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA-u-ca-persian', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit' }).formatToParts(date).filter((part) => part.type !== 'literal').map((part) => [part.type, part.value]));
@@ -51,14 +52,14 @@ export function AccountingPage({ access, notify, initialSection = '', onSectionC
   }, [notify]);
   useEffect(() => { load(); }, [load, access.workspace?.id]);
   const lock = async () => {
-    if (!window.confirm(`دورهٔ ${toPersianDigits(period.replace('-', '/'))} بسته شود؟ بعد از بستن، ثبت‌ها و اصلاحات این ماه تغییر نمی‌کنند.`)) return;
+    if (!await askConfirm(`دورهٔ ${toPersianDigits(period.replace('-', '/'))} بسته شود؟ بعد از بستن، ثبت‌ها و اصلاحات این ماه تغییر نمی‌کنند.`, { confirmLabel: 'بستن دوره', danger: true })) return;
     setBusy('period');
     try { await api.lockAccountingPeriod(period); await load(); notify('دوره مالی بسته شد.'); }
     catch (error) { notify(error.message); }
     finally { setBusy(''); }
   };
   const reopen = async () => {
-    const reason = window.prompt('دلیل بازگشایی را دقیق ثبت کن؛ این توضیح در سابقه حسابرسی می‌ماند.');
+    const reason = await askText('دلیل بازگشایی را دقیق ثبت کن؛ این توضیح در سابقه حسابرسی می‌ماند.', '', { minLength: 8, multiline: true, confirmLabel: 'بازگشایی دوره' });
     if (!reason) return;
     setBusy('period');
     try { await api.reopenAccountingPeriod(period, reason); await load(); notify('دوره با ثبت دلیل بازگشایی شد.'); }
@@ -289,7 +290,7 @@ export function JournalWorklistPanel({ worklist, canApprove, notify, refresh }) 
   const summary = worklist?.summary;
 
   const move = async (id, state) => {
-    const reason = state === 'returned' ? window.prompt('دلیل برگشت سند (حداقل ۱۰ نویسه):') : '';
+    const reason = state === 'returned' ? await askText('دلیل برگشت سند (حداقل ۱۰ نویسه):', '', { minLength: 10, multiline: true, confirmLabel: 'برگشت سند' }) : '';
     if (state === 'returned' && !reason) return;
     setBusy(id);
     try { await api.setJournalApproval(id, state, reason || ''); await refresh(); notify('وضعیت سند به‌روز شد.'); }

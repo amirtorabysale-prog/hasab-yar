@@ -15,6 +15,7 @@ import { normalizePersian } from '../../../shared/normalize.js';
 import { withCounterpartyConfirmation } from '../../lib/counterpartyPrompt.js';
 import { FilterChips, ListCount, ListEmpty, SearchField, SearchPicker, ShowMore, contactOptions, useListView } from '../../components/LongList.jsx';
 import { useStickyState } from '../../lib/stickyState.js';
+import { askText } from '../../components/AppDialog.jsx';
 
 const obligationKeys = (item) => [item.title, item.contactName];
 const OBLIGATION_FILTERS = {
@@ -209,7 +210,7 @@ export function ObligationsPanel({ contacts: initialContacts, notify, refresh, o
     const remaining = item.remaining ?? item.amount;
     let amount;
     if (partial) {
-      const answer = window.prompt(`چقدر از «${item.title}» پرداخت شد؟ مانده ${formatAmount(remaining)} ${unitLabel()} است.`, String(remaining));
+      const answer = await askText(`چقدر از «${item.title}» پرداخت شد؟ مانده ${formatAmount(remaining)} ${unitLabel()} است.`, String(remaining), { numeric: true, confirmLabel: 'ثبت پرداخت' });
       if (!answer) return;
       amount = Number(String(answer).replace(/[^\d]/g, ''));
       if (!amount) { notify('مبلغ تسویه خوانده نشد.'); return; }

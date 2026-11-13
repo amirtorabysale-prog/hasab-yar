@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { formatAmount, persianDate, toPersianDigits } from '../../lib/format.js';
+import { askText } from '../../components/AppDialog.jsx';
 
 const KIND_LABEL = { cash: 'صندوق/بانک منفی', stock: 'کالا بیش از موجودی', export: 'اصلاح سند صادرشده' };
 const STATUS_LABEL = { pending: 'منتظر تأیید', approved: 'تأییدشده — آمادهٔ اجرا', rejected: 'رد شد', executed: 'اجرا شد', cancelled: 'لغو شد' };
@@ -23,7 +24,7 @@ export function ApprovalRequestsPanel({ canApprove, notify }) {
     setBusy(item.id);
     try {
       if (action === 'approve' || action === 'reject') {
-        const reason = window.prompt(action === 'approve' ? 'دلیل تأیید (با سند می‌ماند):' : 'دلیل رد درخواست:') || '';
+        const reason = await askText(action === 'approve' ? 'دلیل تأیید (با سند می‌ماند):' : 'دلیل رد درخواست:', '', { minLength: 0, multiline: true }) || '';
         if (action === 'approve' && reason.trim().length < 3) { setBusy(''); return; }
         await api.decideApprovalRequest(item.id, { decision: action, reason });
         notify(action === 'approve' ? 'تأیید شد؛ حالا «اجرا» را بزن.' : 'درخواست رد شد.');

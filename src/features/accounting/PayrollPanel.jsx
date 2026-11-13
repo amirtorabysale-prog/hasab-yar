@@ -3,6 +3,7 @@ import { Download } from 'lucide-react';
 import { QuickMonthInput } from '../../components/QuickDateInput.jsx';
 import { api } from '../../lib/api.js';
 import { formatAmount, toPersianDigits } from '../../lib/format.js';
+import { askConfirm } from '../../components/AppDialog.jsx';
 
 /**
  * لیست حقوق — از فایل دفتر تا تسویهٔ سه بدهی.
@@ -35,7 +36,7 @@ function RunCard({ run, canManage, notify, refresh }) {
       </div>
       {canManage && run.unpaidCount === run.employeeCount && !run.insurancePaidAt && !run.taxPaidAt && <button
         disabled={Boolean(busy)}
-        onClick={() => { if (window.confirm(`لیست حقوق ${run.period} برگردانده شود؟ سند پاک نمی‌شود؛ سند معکوس می‌خورد.`)) act('reverse', () => api.reversePayrollRun(run.id), 'لیست حقوق برگشت خورد.'); }}
+        onClick={async () => { if (await askConfirm(`لیست حقوق ${run.period} برگردانده شود؟ سند پاک نمی‌شود؛ سند معکوس می‌خورد.`, { confirmLabel: 'برگرداندن لیست', danger: true })) act('reverse', () => api.reversePayrollRun(run.id), 'لیست حقوق برگشت خورد.'); }}
         className="tap rounded-lg border border-expense/50 px-3 text-[12px] font-bold text-expense"
       >برگرداندن</button>}
     </div>

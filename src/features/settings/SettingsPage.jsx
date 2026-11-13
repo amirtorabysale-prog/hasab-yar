@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { profileDefinition } from '../../../shared/product.js';
 import { api } from '../../lib/api.js';
 import { formatAmount, toPersianDigits, unitLabel } from '../../lib/format.js';
+import { askConfirm } from '../../components/AppDialog.jsx';
 
 export function SettingsPage({ initial, accounts = [], notify, refresh, onLogout, canManage = false }) {
   const [settings, setSettings] = useState({ businessName: '', profileType: 'business', openingBalance: '0', lowBalanceThreshold: '2000000', alertSensitivity: 'balanced', ...initial });
@@ -108,7 +109,7 @@ export function DataPrivacyPanel({ access, notify }) {
   const load = useCallback(() => api.receipts().then((result) => setReceipts(result.items)).catch((error) => notify(error.message)), [notify]);
   useEffect(() => { load(); }, [load, access.workspace?.id]);
   const remove = async (receipt) => {
-    if (!window.confirm(`تصویر «${receipt.fileName}» برای همیشه حذف شود؟ این کار تراکنش‌های مالی را حذف نمی‌کند.`)) return;
+    if (!await askConfirm(`تصویر «${receipt.fileName}» برای همیشه حذف شود؟ این کار تراکنش‌های مالی را حذف نمی‌کند.`, { confirmLabel: 'حذف تصویر', danger: true })) return;
     try { await api.deleteReceipt(receipt.id); await load(); notify('تصویر رسید و فرادادهٔ آن حذف شد.'); }
     catch (error) { notify(error.message); }
   };

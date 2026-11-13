@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { QuickDateInput } from '../../components/QuickDateInput.jsx';
 import { api } from '../../lib/api.js';
 import { formatAmount, toPersianDigits } from '../../lib/format.js';
+import { askConfirm, askText } from '../../components/AppDialog.jsx';
 
 /**
  * وقتی یک کنترل آمادگی قرمز است، گفتن «چه چیزی خراب است» کافی نیست؛ باید
@@ -359,11 +360,11 @@ export function AccountingTransferPanel({ month, target, setTarget, overview, no
     } catch (error) { notify(error.message); }
     finally { setBusy(''); }
   };
-  const redownloadOptions = (item) => {
+  const redownloadOptions = async (item) => {
     if (!item?.redownloadRequired) return {};
-    const confirmed = window.confirm(`این بسته قبلاً ${toPersianDigits(item.downloadCount || 1)} بار دریافت شده است. پارسیان فایل تکراری را بدون هشدار دوباره وارد می‌کند. دریافت دوباره را تأیید می‌کنی؟`);
+    const confirmed = await askConfirm(`این بسته قبلاً ${toPersianDigits(item.downloadCount || 1)} بار دریافت شده است. پارسیان فایل تکراری را بدون هشدار دوباره وارد می‌کند. دریافت دوباره را تأیید می‌کنی؟`, { confirmLabel: 'دریافت دوباره' });
     if (!confirmed) return null;
-    const reason = String(window.prompt('علت دریافت دوباره را بنویس؛ این متن در سابقهٔ حسابرسی ذخیره می‌شود:') || '').trim();
+    const reason = String(await askText('علت دریافت دوباره را بنویس؛ این متن در سابقهٔ حسابرسی ذخیره می‌شود:', '', { minLength: 8, multiline: true }) || '').trim();
     if (reason.length < 8) {
       notify('برای دریافت دوباره، علت را حداقل در ۸ نویسه بنویس.');
       return null;
@@ -374,7 +375,7 @@ export function AccountingTransferPanel({ month, target, setTarget, overview, no
     setBusy('batch');
     try {
       const result = await api.createAccountingTransferBatch({ month, targetSystem: target });
-      const options = redownloadOptions(result.item);
+      const options = await redownloadOptions(result.item);
       if (options === null) return;
       const downloaded = await api.downloadAccountingTransferBatch(result.item.id, result.item.fileName, options);
       await refresh();
@@ -383,7 +384,7 @@ export function AccountingTransferPanel({ month, target, setTarget, overview, no
     finally { setBusy(''); }
   };
   const downloadBatch = async (item) => {
-    const options = redownloadOptions(item);
+    const options = await redownloadOptions(item);
     if (options === null) return;
     try {
       const result = await api.downloadAccountingTransferBatch(item.id, item.fileName, options);
@@ -393,7 +394,7 @@ export function AccountingTransferPanel({ month, target, setTarget, overview, no
     catch (error) { notify(error.message); }
   };
   const updateStatus = async (item, status) => {
-    const note = status === 'rejected' ? window.prompt('دلیل رد خروجی را بنویس:') : '';
+    const note = status === 'rejected' ? await askText('دلیل رد خروجی را بنویس:', '', { multiline: true, confirmLabel: 'رد خروجی' }) : '';
     if (status === 'rejected' && !note) return;
     try { await api.updateAccountingTransferBatchStatus(item.id, status, note || ''); await refresh(); notify('وضعیت تحویل خروجی ثبت شد.'); }
     catch (error) { notify(error.message); }

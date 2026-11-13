@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
 import { currentAmountUnit, formatAmount, toPersianDigits, unitLabel } from '../../lib/format.js';
+import { askConfirm } from '../../components/AppDialog.jsx';
 
 /**
  * ورود بکاپ پارسیان (.bak) به یک دفتر خام.
@@ -71,7 +72,7 @@ export default function ParsianBackupPanel({ canManage, notify, refresh }) {
       ? `${toPersianDigits(importableCount)} سند به‌صورت پیش‌نویس وارد شود و این‌ها فقط در همین گزارش بمانند: ${skippedParts.join('، ')}؟`
       : `${toPersianDigits(importableCount)} سند به‌صورت پیش‌نویس وارد شود؟`;
     const extrasLine = extrasSentence(preview.extras);
-    if (!window.confirm(`${question}${extrasLine ? `\nهمراهش: ${extrasLine}.` : ''}\nاین کار فقط در دفتر خام مجاز است و یک‌بار انجام می‌شود.`)) return;
+    if (!await askConfirm(`${question}${extrasLine ? `\nهمراهش: ${extrasLine}.` : ''}\nاین کار فقط در دفتر خام مجاز است و یک‌بار انجام می‌شود.`)) return;
     setBusy(true); setError('');
     try {
       const outcome = await api.parsianBackupCommit(file, { amountUnit, kolTypes });
@@ -274,7 +275,7 @@ function ParsianPhaseB({ canManage, notify, refresh, autoDone = false }) {
   const run = async () => {
     const moneyCount = (preview?.money || []).filter((moeen) => !moeen.bound && (moeen.kind !== 'petty' || moeen.fundPossible)).length;
     const question = `${toPersianDigits(moneyCount)} حساب پولی (صندوق/بانک/تنخواه) ساخته یا وصل شود و ${toPersianDigits(selected.size)} تفصیلی به شخص تبدیل شود؟\nهیچ سند تازه‌ای ثبت نمی‌شود و هیچ مبلغی جابه‌جا نمی‌شود؛ فقط اسناد موجود به کارت‌های درست وصل می‌شوند.`;
-    if (!window.confirm(question)) return;
+    if (!await askConfirm(question)) return;
     setBusy(true); setError('');
     try {
       const outcome = await api.parsianPhaseBCommit([...selected]);

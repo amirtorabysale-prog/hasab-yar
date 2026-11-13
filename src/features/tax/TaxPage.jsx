@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { QuickDateInput } from '../../components/QuickDateInput.jsx';
 import { api } from '../../lib/api.js';
 import { formatAmount, toPersianDigits, unitLabel } from '../../lib/format.js';
+import { askConfirm, askText } from '../../components/AppDialog.jsx';
 
 export function TaxPage({ access, notify }) {
   const [days, setDays] = useState(90);
@@ -43,7 +44,7 @@ export function TaxPage({ access, notify }) {
     const message = payable > 0
       ? `مالیات فروشِ تسویه‌نشده ${formatAmount(ledger.outputTax || 0)} ${unitLabel()} است و اعتبار خرید ${formatAmount(ledger.inputTax || 0)} ${unitLabel()}. سند تسویه ثبت شود و ${formatAmount(payable)} ${unitLabel()} پرداخت شود؟`
       : `مالیات فروشِ تسویه‌نشده ${formatAmount(ledger.outputTax || 0)} ${unitLabel()} با اعتبار خرید خنثی می‌شود و پرداختی ندارد. سند تسویه ثبت شود؟`;
-    if (!window.confirm(message)) return;
+    if (!await askConfirm(message)) return;
     setBusy(true);
     try {
       const result = await api.settleVatPeriod({});
@@ -62,10 +63,10 @@ export function TaxPage({ access, notify }) {
    */
   const claimRefund = async () => {
     const claimable = ledger.refundClaimable || 0;
-    const amountText = window.prompt(`مبلغ درخواست استرداد (حداکثر ${formatAmount(claimable)} ${unitLabel()}):`, String(claimable));
+    const amountText = await askText(`مبلغ درخواست استرداد (حداکثر ${formatAmount(claimable)} ${unitLabel()}):`, String(claimable), { numeric: true });
     if (!amountText) return;
     const amount = Number(String(amountText).replace(/[۰-۹]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)).replace(/[^\d]/g, ''));
-    const reference = window.prompt('شمارهٔ اظهارنامه یا درخواست استرداد (وصول بعدی با همین شماره به این طلب وصل می‌شود):');
+    const reference = await askText('شمارهٔ اظهارنامه یا درخواست استرداد (وصول بعدی با همین شماره به این طلب وصل می‌شود):');
     if (!reference?.trim()) return;
     setBusy(true);
     try {
@@ -152,7 +153,7 @@ function TaxAssistantPanel({ access, notify }) {
   const resolveQuestion = async (item) => {
     const activeSources = sources.filter((source) => !source.expired && source.status === 'active');
     if (!activeSources.length) return notify('قبل از پاسخ متخصص، دست‌کم یک منبع رسمی فعال ثبت کن.');
-    const answer = window.prompt('پاسخ بررسی‌شدهٔ متخصص را بنویس. منبع فعال اول به پاسخ پیوست می‌شود:');
+    const answer = await askText('پاسخ بررسی‌شدهٔ متخصص را بنویس. منبع فعال اول به پاسخ پیوست می‌شود:', '', { multiline: true });
     if (!answer?.trim()) return;
     setBusy(true);
     try { await api.resolveTaxAssistantQuestion(item.id, { answer, sourceIds: [activeSources[0].id] }); await load(); notify('پاسخ متخصص همراه snapshot منبع ثبت شد.'); }
