@@ -51,6 +51,8 @@
   color-scheme: dark;
 }
 
+/* Vazirmatn متغیر: یک فایل برای همهٔ وزن‌ها، از سرور خودمان. مجوز: public/fonts/Vazirmatn-OFL.txt */
+@font-face { font-family: Vazirmatn; src: url('/fonts/Vazirmatn-33.0.3.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
 :root { color: rgb(var(--c-ink)); background: rgb(var(--c-paper)); font-family: Vazirmatn, Tahoma, sans-serif; font-synthesis: none; }
 * { box-sizing: border-box; }
 html { background: rgb(var(--c-paper)); color: rgb(var(--c-ink)); }

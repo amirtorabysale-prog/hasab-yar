@@ -13,15 +13,9 @@ installErrorCapture();
 applyTheme();
 watchSystemTheme();
 
-// برگهٔ سبک فونت بعد از شروع برنامه اضافه می‌شود، نه در مسیر اولین رنگ‌آمیزی.
-// یک `<link rel="stylesheet">` که از ابتدا در HTML باشد، تا رسیدن یا
-// timeout شدنش صفحه را سفید نگه می‌دارد؛ همین گره وقتی با JavaScript ساخته
-// شود فقط فونت را عوض می‌کند و هیچ‌وقت جلوی نمایش برنامه را نمی‌گیرد.
-// `preload` در `index.html` باعث می‌شود همین‌جا از حافظه برداشته شود.
-const vazirmatn = document.createElement('link');
-vazirmatn.rel = 'stylesheet';
-vazirmatn.href = 'https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap';
-document.head.appendChild(vazirmatn);
+// قلم Vazirmatn از سرور خودمان می‌آید (`@font-face` در styles.css، فایل در public/fonts).
+// تا ۲۲ آبان ۱۴۰۵ از Google Fonts بارگذاری می‌شد: IP هر کاربر در هر بازدید به گوگل
+// می‌رفت و در شبکه‌ای که گوگل کند یا بسته است قلم اصلاً نمی‌رسید.
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));

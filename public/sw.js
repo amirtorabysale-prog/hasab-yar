@@ -1,6 +1,6 @@
 // با هر تغییر در راهبرد کش، نسخه بالا می‌رود تا کش قدیمی در activate پاک شود.
-const SHELL_CACHE = 'hesab-yar-shell-v8';
-const ASSET_CACHE = 'hesab-yar-assets-v8';
+const SHELL_CACHE = 'hesab-yar-shell-v9';
+const ASSET_CACHE = 'hesab-yar-assets-v9';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/icon.svg'];
 // کلید ساختگی داخل کش؛ هیچ درخواست واقعی با آن برابر نمی‌شود.
 const GENERATION_KEY = '/__asset-generation';
@@ -22,7 +22,8 @@ const GENERATION_KEY = '/__asset-generation';
  * دیپلوی تازه دیده نمی‌شد. چون هر دیپلوی hash تازه می‌سازد، سندِ تازه به‌طور
  * خودکار به نشانی‌های تازه اشاره می‌کند و کش قدیمی بی‌اثر می‌شود.
  */
-const isHashedAsset = (url) => url.origin === self.location.origin && url.pathname.startsWith('/assets/');
+// assets نام هش‌دار دارند و قلم‌ها نام نسخه‌دار؛ هر دو هرگز عوض نمی‌شوند.
+const isHashedAsset = (url) => url.origin === self.location.origin && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/'));
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.addAll(APP_SHELL)));

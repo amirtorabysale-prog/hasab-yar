@@ -24,6 +24,7 @@ import {
 import { ensureSecurityEventSchema } from '../securityEvents.js';
 import { ensureIdempotencySchema } from '../requestGuards.js';
 import { ensureAuditActorColumn, setAuditActorResolver, writeAudit } from '../auditLog.js';
+import { ensureAccountDataSchema } from '../accountData.js';
 export { ensurePettyCashSchema };
 
 const databasePath = resolve(process.env.DATABASE_PATH || './data/hesab-yar.sqlite');
@@ -183,6 +184,7 @@ ensureColumnOn(controlDb, 'users', "password_kdf TEXT NOT NULL DEFAULT 'scrypt-n
 // رویدادهای امنیتی، صندوق خطای سرور و کلیدهای اجرای یک‌باره مال سامانه‌اند، نه پرونده.
 ensureSecurityEventSchema(controlDb);
 ensureIdempotencySchema(controlDb);
+ensureAccountDataSchema(controlDb);
 // کاربر انجام‌دهندهٔ هر ردیف دفتر کار (`server/auditLog.js`).
 ensureAuditActorColumn(controlDb);
 setAuditActorResolver(() => workspaceContext.getStore()?.member?.userId || null);
@@ -349,7 +351,7 @@ export function repairAccountBanks(database, key = null) {
 }
 
 // جدول‌های سامانه که فقط در پایگاه کنترل معنا دارند و در فایل دفترها کپی نمی‌شوند.
-export const SYSTEM_ONLY_TABLES = new Set(['security_events', 'server_errors', 'idempotency_keys']);
+export const SYSTEM_ONLY_TABLES = new Set(['security_events', 'server_errors', 'idempotency_keys', 'account_deletion_requests']);
 
 export function workspaceDatabase(workspaceId) {
   if (workspaceId === 'primary') { repairWorkspaceProfileType('primary', controlDb); repairAccountBanks(controlDb, 'primary'); return controlDb; }

@@ -120,8 +120,9 @@ export function setSecurityHeaders(response, { production = false } = {}) {
     "frame-ancestors 'none'",
     "object-src 'none'",
     "script-src 'self'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com data:",
+    // قلم از سرور خودمان است؛ هیچ دامنهٔ بیرونی در این سیاست نیست.
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
     "img-src 'self' data: blob:",
     "media-src 'self' blob:",
     "connect-src 'self'",

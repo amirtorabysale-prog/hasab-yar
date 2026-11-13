@@ -7,11 +7,9 @@
     <meta name="description" content="دفتر مالی صوتی با دفتر کل دوطرفه، کارتابل سند، تطبیق بانکی و خروجی استاندارد برای دفتر حسابداری" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
-    <!-- فقط گرم‌کردن اتصال و پیش‌بارگذاری: هیچ‌کدام رنگ‌آمیزی را نگه نمی‌دارند.
-         برگهٔ سبک واقعی را `main.jsx` اضافه می‌کند و همین نسخهٔ آماده را برمی‌دارد. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" />
+    <!-- قلم از سرور خودمان (public/fonts، مجوز OFL کنارش): هیچ درخواستی به گوگل نمی‌رود.
+         پیش‌بارگذاری رنگ‌آمیزی را نگه نمی‌دارد؛ @font-face در styles.css با swap است. -->
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/Vazirmatn-33.0.3.woff2" crossorigin />
     <title>حساب‌یار</title>
     <!--
       صفحهٔ آغاز، درون خود HTML.

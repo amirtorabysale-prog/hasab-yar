@@ -30,6 +30,11 @@ export const EVENT_LABELS = Object.freeze({
   'workspace-restored': 'بازگرداندن دفتر',
   'backup-exported': 'خروجی پشتیبان',
   'backup-restored': 'بازیابی پشتیبان',
+  'data-exported': 'دانلود دادهٔ خود',
+  'account-deletion-requested': 'درخواست حذف حساب',
+  'account-deletion-cancelled': 'لغو درخواست حذف',
+  'account-deletion-rejected': 'رد درخواست حذف',
+  'account-deleted': 'حذف حساب',
 });
 
 // رویدادهایی که باید به چشم بیایند؛ بقیه کار عادی‌اند.

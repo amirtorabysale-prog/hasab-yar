@@ -87,6 +87,8 @@ const WorkspacePanel = lazy(() => import('./features/settings/WorkspacePanel.jsx
 const SiteSectionsPanel = namedLazy(() => import('./features/support/SiteSectionsPanel.jsx'), 'SiteSectionsPanel');
 const ProblemReportsInbox = namedLazy(() => import('./features/support/ProblemReportsInbox.jsx'), 'ProblemReportsInbox');
 const SecurityLogPanel = namedLazy(() => import('./features/support/SecurityLogPanel.jsx'), 'SecurityLogPanel');
+const AccountDataPanel = namedLazy(() => import('./features/settings/AccountDataPanel.jsx'), 'AccountDataPanel');
+const DeletionRequestsPanel = namedLazy(() => import('./features/settings/AccountDataPanel.jsx'), 'DeletionRequestsPanel');
 const LoginHistoryPanel = namedLazy(() => import('./features/support/SecurityLogPanel.jsx'), 'LoginHistoryPanel');
 
 /** تا رسیدن قطعهٔ صفحه، همان چرخندهٔ آشنای برنامه — نه یک پرش به سفیدی. */
@@ -652,12 +654,12 @@ export default function App() {
               {part === 'general' && <><section className="mx-auto mt-2 w-full max-w-[760px] px-4"><div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4"><div><h2 className="font-extrabold">ظاهر برنامه</h2><p className="mt-1 text-xs text-muted">«خودکار» از تنظیم دستگاه پیروی می‌کند.</p></div><ThemeChoice /></div></section><SettingsPage initial={data.settings} accounts={data.accounts} notify={notify} refresh={load} onLogout={logout} canManage={canManageWorkspace} /></>}
               {part === 'team' && <><ExportAccessCard access={access} notify={notify} refreshAccess={refreshAccess} /><Suspense fallback={null}><WorkspacePanel access={access} notify={notify} switchWorkspace={switchWorkspace} refreshAccess={refreshAccess} /></Suspense></>}
               {part === 'backup' && <BackupPanel access={access} notify={notify} refresh={load} />}
-              {part === 'privacy' && <DataPrivacyPanel access={access} notify={notify} />}
+              {part === 'privacy' && <><AccountDataPanel notify={notify} /><DataPrivacyPanel access={access} notify={notify} /></>}
               {part === 'security' && <><SessionsPanel notify={notify} /><LoginHistoryPanel /><PasswordPanel notify={notify} onChanged={logout} /><LogoutPanel onLogout={logout} /></>}
               {part === 'learning' && <LearningPage categories={data.categories} notify={notify} role={access.workspace?.role} />}
               {part === 'problem-reports' && <ProblemReportsInbox notify={notify} />}
               {part === 'site-sections' && <SiteSectionsPanel notify={notify} />}
-              {part === 'security-log' && <SecurityLogPanel notify={notify} />}
+              {part === 'security-log' && <><DeletionRequestsPanel notify={notify} /><SecurityLogPanel notify={notify} /></>}
             </>;
           })()}
           </div>

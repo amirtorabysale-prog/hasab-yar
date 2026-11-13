@@ -27,6 +27,8 @@ import {
 } from './requestGuards.js';
 import { setAiActorResolver, setAiBudgetListener } from './aiBudget.js';
 import { registerSecurityRoutes } from './routes/security.js';
+import { registerAccountDataRoutes } from './routes/accountData.js';
+import { enforceRetention } from './accountData.js';
 import { staleEditConflict, staleEditTarget } from './staleEdit.js';
 import { verifyAuditChain } from './auditLog.js';
 import { activeWorkspaceDatabase } from './db/core.js';
@@ -335,6 +337,7 @@ registerPilotRoutes(app);
 registerProblemReportRoutes(app);
 registerSiteSectionRoutes(app);
 registerSecurityRoutes(app);
+registerAccountDataRoutes(app);
 
 app.use('/api', (_request, response) => response.status(404).json({ code: 'API_NOT_FOUND', message: 'مسیر درخواستی پیدا نشد.' }));
 
@@ -349,6 +352,8 @@ if (existsSync(dist)) {
   // تا پایان عمر کش برای مرورگر کاربر نامرئی می‌ماند و کاربر مجبور می‌شود
   // Ctrl+Shift+R بزند. no-cache یعنی «هر بار بپرس»، نه «کش نکن»؛ با ETag
   // پاسخ معمولاً یک 304 کوتاه است.
+  // قلم‌ها نام نسخه‌دار دارند (Vazirmatn-33.0.3.woff2)، پس مثل assets یک سال کش می‌شوند.
+  app.use('/fonts', express.static(resolve(dist, 'fonts'), { maxAge: '1y', immutable: true, etag: true, index: false }));
   const alwaysRevalidate = /(?:index\.html|sw\.js|manifest\.webmanifest)$/;
   app.use(express.static(dist, {
     etag: true,
@@ -521,8 +526,16 @@ function logAuditChainHeads() {
     } catch (error) { jobFailed('audit-chain', workspace.id, error); }
   }
 }
-logAuditChainHeads();
-const auditChainTimer = setInterval(logAuditChainHeads, 24 * 60 * 60 * 1000);
+// پاک‌سازی روزانهٔ آنچه سیاست نگهداری برایش مدت گذاشته (`server/accountData.js`).
+function runRetention() {
+  try {
+    const result = enforceRetention(controlDb);
+    if (result.reportAttachments) log.info('retention-enforced', result);
+  } catch (error) { jobFailed('retention', null, error); }
+}
+function runDailyJobs() { logAuditChainHeads(); runRetention(); }
+runDailyJobs();
+const auditChainTimer = setInterval(runDailyJobs, 24 * 60 * 60 * 1000);
 auditChainTimer.unref();
 
 void runBackupJob();
