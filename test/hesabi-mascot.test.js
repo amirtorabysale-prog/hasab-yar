@@ -70,10 +70,12 @@ test('حرکت‌ها: پلک‌زدن پایان دارد، hover فقط با �
   // گوشی: کوچک‌تر و نشانِ وضعیت زیرش؛ دسکتاپ همان ۳px.
   assert.match(css, /\.hs \{ --hs-u: 3px;/);
   assert.match(css, /@media \(max-width: 639px\) \{\s*\.hs \{ --hs-u: 2\.6px; \}\s*\.composer-status \{ flex-direction: column-reverse;/);
-  const today = readFileSync(new URL('../src/features/today/TodayPage.jsx', import.meta.url), 'utf8');
-  // شخصیت از صفحهٔ امروز برداشته شد (docs/projects/design/ai-tells.md، D1): وضعیت ضبط فقط با
-  // برچسب متنی زنده گفته می‌شود. خود کامپوننت و حرکت‌هایش برای برگشت احتمالی سالم می‌مانند.
-  assert.match(today, /<span aria-live="polite"[^>]*>\{composerLabels\[composerState\]\[0\]\}<\/span>/);
-  assert.doesNotMatch(today, /<HesabiMascot /);
-  assert.match(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8'), /mascot=\{mascot\}/);
+  // شخصیت از صفحهٔ امروز برداشته شد (docs/projects/design/ai-tells.md، D1) و ثبت گفتاری از ۲۲ آبان
+  // ۱۴۰۵ نوار ثابت VoiceBar است: وضعیت ضبط فقط با برچسب متنی زنده گفته می‌شود. خود کامپوننت،
+  // حرکت‌هایش و mascotMood برای برگشت احتمالی سالم می‌مانند (تصمیم کاربر: «بماند برای بعد»).
+  const bar = readFileSync(new URL('../src/features/today/VoiceBar.jsx', import.meta.url), 'utf8');
+  assert.match(bar, /<span aria-live="polite"[^>]*>\{composerLabels\[composerState\]\[0\]\}<\/span>/);
+  for (const path of ['src/features/today/TodayPage.jsx', 'src/features/today/VoiceBar.jsx']) {
+    assert.doesNotMatch(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'), /<HesabiMascot /, path);
+  }
 });

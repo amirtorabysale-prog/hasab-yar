@@ -10,6 +10,7 @@ import { writeRoute } from './app/route.js';
 import { ADMIN_SETTINGS_SECTIONS, SETTINGS_REQUIRES, SETTINGS_SECTIONS, findMenuItem, sectionLabel, visibleMenu } from './app/menu.js';
 import { profileDefinition } from '../shared/product.js';
 import { CloseDaySheet, TodayPage } from './features/today/TodayPage.jsx';
+import { VoiceBar } from './features/today/VoiceBar.jsx';
 import { ConfirmationSheet, CorrectionSheet, DecisionDetailsSheet, DuplicateSheet, FailureSheet, LearningSuggestionSheet, PossibleDuplicateSheet } from './features/capture/CaptureSheets.jsx';
 import CounterpartyMatchSheet from './features/counterparty/CounterpartyMatchSheet.jsx';
 import { ProblemReportButton } from './features/support/ProblemReportButton.jsx';
@@ -21,7 +22,6 @@ import { LoginPage, Onboarding } from './features/auth/AuthScreens.jsx';
 import { api, queueTransactions, setDuplicateConfirmer, setOverdraftApprover } from './lib/api.js';
 import { OverdraftApprovalSheet } from './features/capture/OverdraftApprovalSheet.jsx';
 import { applyDnaSignals } from '../shared/dnaSignals.js';
-import { mascotAlert, mascotMood } from './lib/mascotMood.js';
 import { detectVoiceIntent } from '../shared/voiceIntent.js';
 import { countOfflineAudio, releaseOfflineAudio, removeOfflineAudio } from './lib/offlineAudio.js';
 import { detectSettleIntent } from '../shared/settleSpeech.js';
@@ -586,16 +586,6 @@ export default function App() {
     catch (error) { notify(error.message); }
   };
 
-  // حالِ حسابی (نماد نوار ضبط) از همان وضعیت‌هایی که برگه‌ها را باز می‌کنند.
-  const mascot = {
-    mood: mascotMood({
-      recordState, manualText, savedRecently: Boolean(undoSave), reviewing: Boolean(parseResult),
-      analyzing: understandingDraft?.status === 'extracting',
-      asking: Boolean((understandingDraft && understandingDraft.status !== 'extracting') || possibleDuplicate || duplicatePrompt || intentDraft || correctionDraft),
-      worried: Boolean(overdraftPrompt || failure),
-    }),
-    alert: mascotAlert({ overdraftPrompt, failure }),
-  };
   if (authenticated === null) return <div dir="rtl" className="grid min-h-screen place-items-center bg-paper text-ink"><span className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-accent" aria-label="در حال بارگذاری" /></div>;
   if (!authenticated) return <LoginPage onLogin={login} error={authError} />;
   if (access.user?.mustChangePassword) return <main dir="rtl" className="min-h-screen bg-paper py-10 text-ink"><div className="mx-auto max-w-[760px] px-4"><h1 className="text-xl font-semibold">تعیین رمز شخصی</h1><p className="mt-2 text-sm leading-7 text-muted">برای حفاظت از اطلاعات مالی، تا تعیین رمز شخصی امکان ورود به دفتر وجود ندارد.</p></div><Suspense fallback={<ScreenLoading />}><PasswordPanel notify={notify} onChanged={logout} /></Suspense></main>;
@@ -619,15 +609,11 @@ export default function App() {
           <div key={screen} className="screen-enter">
           {screen === 'today' && (
             <TodayPage
-              data={data} loading={loading} manualText={manualText} setManualText={setManualText}
-              parseManual={parseManual} recordState={recordState}
-              stopRecording={stopRecording} cancelProcessing={cancelProcessing} beginRecording={() => { holdingRef.current = true; startRecording(); }}
-              levels={levels} liveTranscript={liveTranscript} liveVoiceNote={liveVoiceNote} livePreview={livePreview} fastVoiceAvailable={fastVoiceAvailable}
-              voicePath={voicePath} voiceSystemStatus={voiceSystemStatus} readOnly={!canWrite}
+              data={data} loading={loading} setManualText={setManualText} readOnly={!canWrite}
               aiForAll={{ ...aiForAll, busy: aiToggleBusy, online }} onToggleAiForAll={toggleAiForAll}
-              reviewing={Boolean(parseResult)} savedRecently={Boolean(undoSave)} pendingAudioCount={pendingAudioCount}
+              pendingAudioCount={pendingAudioCount}
               navigate={navigate} onOpenClosing={() => setCloseDayOpen(true)} onSelectTransaction={setSelectedDecision} onSnoozeAlert={snoozeAlert}
-              notify={notify} refreshToday={load} experience={access.experience} mascot={mascot}
+              notify={notify} refreshToday={load}
             />
           )}
           {screen === 'ledger' && <LedgerPage profileType={data.settings.profileType} categories={data.categories} accounts={data.accounts} contacts={data.contacts} notify={notify} refresh={load} section={section} onTabChange={(id) => { setSection(id); writeRoute('ledger', id); }} navigate={navigate} canManageAccounts={['owner', 'manager'].includes(access.workspace?.role)} canEditContacts={['owner', 'manager', 'accountant'].includes(access.workspace?.role)} canSee={(id) => allowedScreens(access).some((item) => item.id === id)} />}
@@ -672,6 +658,17 @@ export default function App() {
           })()}
           </div>
           </Suspense>
+          {/* ثبت گفتاری در همهٔ صفحه‌ها (تصمیم ۵ پروژهٔ دیزاین). وضعیت ضبط همین‌جا در App است،
+              پس رفتن به صفحهٔ دیگر ضبط یا متن نیمه‌کاره را از بین نمی‌برد. */}
+          {canWrite && <VoiceBar
+            manualText={manualText} setManualText={setManualText} parseManual={parseManual} recordState={recordState}
+            stopRecording={stopRecording} cancelProcessing={cancelProcessing} beginRecording={() => { holdingRef.current = true; startRecording(); }}
+            levels={levels} liveTranscript={liveTranscript} liveVoiceNote={liveVoiceNote} livePreview={livePreview} fastVoiceAvailable={fastVoiceAvailable}
+            voicePath={voicePath} voiceSystemStatus={voiceSystemStatus} reviewing={Boolean(parseResult)} savedRecently={Boolean(undoSave)}
+            voiceQuota={data.overview?.commercial?.quotas?.find((item) => item.id === 'smartVoiceRequests') || null}
+            monthLabel={data.overview?.commercial?.monthLabel || ''} monthEndsAt={data.overview?.commercial?.monthEndsAt || ''}
+            showDiagnostics={access.experience === 'professional'}
+          />}
         </div>
         <CounterpartyMatchSheet />
       </div>
@@ -699,9 +696,9 @@ export default function App() {
       {settleDraft && <SettleSheet draft={settleDraft} obligations={data.obligations || []} contacts={data.contacts || []} close={() => setSettleDraft(null)} confirm={applySettlement} queueReview={queueSettlementReview} />}
       {selectedDecision && <DecisionDetailsSheet access={access} navigate={navigate} item={selectedDecision} close={() => setSelectedDecision(null)} />}
       {closeDayOpen && <CloseDaySheet data={data} close={() => setCloseDayOpen(false)} onComplete={async () => { setCloseDayOpen(false); await load(); notify('امروز بسته شد و نتیجه در سابقهٔ صندوق ماند.'); }} />}
-      {undoSave && <div role="status" className="fixed bottom-28 left-1/2 z-[80] flex w-[calc(100%-32px)] max-w-[460px] -translate-x-1/2 items-center gap-3 rounded-lg bg-ink px-4 py-3 text-sm text-on-fill shadow-paper"><Check size={19} className="shrink-0 text-income" /><span className="min-w-0 flex-1">{undoSave.count > 1 ? `${toPersianDigits(undoSave.count)} مورد ذخیره شد؛ وضعیت نهایی را در فهرست بررسی کن.` : 'مورد ذخیره شد؛ وضعیت نهایی را در فهرست بررسی کن.'}</span><button disabled={undoing} onClick={undoLastSave} className="tap min-w-0 rounded-md border border-on-fill/30 px-3 text-xs font-extrabold">برگردان</button></div>}
-      {redoSave && <div role="status" className="fixed bottom-28 left-1/2 z-[80] flex w-[calc(100%-32px)] max-w-[460px] -translate-x-1/2 items-center gap-3 rounded-lg bg-ink px-4 py-3 text-sm text-on-fill shadow-paper"><RotateCcw size={19} className="shrink-0 text-income" /><span className="min-w-0 flex-1">{redoSave.count > 1 ? 'ثبت‌ها برگردانده شدند.' : 'ثبت برگردانده شد.'}</span><button disabled={undoing} onClick={redoLastUndo} className="tap min-w-0 rounded-md border border-on-fill/30 px-3 text-xs font-extrabold">دوباره انجام بده</button></div>}
-      {toast && <div role="status" className="fixed bottom-28 left-1/2 z-[80] w-[calc(100%-32px)] max-w-[430px] -translate-x-1/2 rounded-lg bg-ink px-4 py-3 text-center text-sm text-on-fill shadow-paper">{toast}</div>}
+      {undoSave && <div role="status" className="fixed bottom-[156px] lg:bottom-24 left-1/2 z-[80] flex w-[calc(100%-32px)] max-w-[460px] -translate-x-1/2 items-center gap-3 rounded-lg bg-ink px-4 py-3 text-sm text-on-fill shadow-paper"><Check size={19} className="shrink-0 text-income" /><span className="min-w-0 flex-1">{undoSave.count > 1 ? `${toPersianDigits(undoSave.count)} مورد ذخیره شد؛ وضعیت نهایی را در فهرست بررسی کن.` : 'مورد ذخیره شد؛ وضعیت نهایی را در فهرست بررسی کن.'}</span><button disabled={undoing} onClick={undoLastSave} className="tap min-w-0 rounded-md border border-on-fill/30 px-3 text-xs font-extrabold">برگردان</button></div>}
+      {redoSave && <div role="status" className="fixed bottom-[156px] lg:bottom-24 left-1/2 z-[80] flex w-[calc(100%-32px)] max-w-[460px] -translate-x-1/2 items-center gap-3 rounded-lg bg-ink px-4 py-3 text-sm text-on-fill shadow-paper"><RotateCcw size={19} className="shrink-0 text-income" /><span className="min-w-0 flex-1">{redoSave.count > 1 ? 'ثبت‌ها برگردانده شدند.' : 'ثبت برگردانده شد.'}</span><button disabled={undoing} onClick={redoLastUndo} className="tap min-w-0 rounded-md border border-on-fill/30 px-3 text-xs font-extrabold">دوباره انجام بده</button></div>}
+      {toast && <div role="status" className="fixed bottom-[156px] lg:bottom-24 left-1/2 z-[80] w-[calc(100%-32px)] max-w-[430px] -translate-x-1/2 rounded-lg bg-ink px-4 py-3 text-center text-sm text-on-fill shadow-paper">{toast}</div>}
       {data.settings.onboardingDone === 'false' && <Onboarding initial={data.settings} onDone={async (values) => { const result = await api.settings({ ...values, onboardingDone: 'true' }); setData((current) => ({ ...current, settings: result.settings })); }} />}
     </div>
   );
