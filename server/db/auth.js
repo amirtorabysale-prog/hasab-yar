@@ -174,8 +174,9 @@ export function changePassword(userId, currentPassword, newPassword) {
   try {
     controlDb.prepare('UPDATE users SET password_hash=?,password_salt=?,password_kdf=?,must_change_password=0 WHERE id=?').run(hashPassword(String(newPassword), salt), salt, CURRENT_PASSWORD_KDF, userId);
     controlDb.prepare('DELETE FROM sessions WHERE user_id=?').run(userId);
-    controlDb.prepare('INSERT INTO audit_log (id,action,entity_type,entity_id,payload) VALUES (?,?,?,?,?)')
-      .run(randomUUID(), 'password-change', 'user', userId, '{}');
+    // تغییر رمز رویداد سامانه است و در `security_events` ثبت می‌شود (`server/index.js`)، نه در
+    // `audit_log`. پایگاه کنترل همان پایگاه «دفتر اصلی» است: نوشتن این‌جا تغییر رمز همهٔ
+    // کاربران همهٔ دفترها را در دفتر کار، بستهٔ ماهانه و پشتیبانِ دفتر اصلی می‌گذاشت.
     controlDb.exec('COMMIT');
   } catch (error) { controlDb.exec('ROLLBACK'); throw error; }
   return { changed: true };

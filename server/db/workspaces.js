@@ -42,6 +42,17 @@ export function createWorkspace(userId, values = {}) {
   return workspaceForUser(userId, id);
 }
 
+/**
+ * رویداد نام و بایگانی در دفتر کار خودِ همان دفتر، نه در دفتری که درخواست از آن آمده.
+ * `audit()` در دفتر فعال درخواست می‌نوشت: مالکی که از «دفتر اصلی» دفتر دیگرش را
+ * تغییر نام می‌داد، نام قبلی و تازهٔ آن دفتر را در دفتر کار و بستهٔ ماهانهٔ دفتر اصلی
+ * می‌گذاشت.
+ */
+function auditIn(workspaceId, action, payload) {
+  workspaceDatabase(workspaceId).prepare('INSERT INTO audit_log (id,action,entity_type,entity_id,payload) VALUES (?,?,?,?,?)')
+    .run(randomUUID(), action, 'workspace', workspaceId, JSON.stringify(payload));
+}
+
 function ownedWorkspace(userId, workspaceId) {
   const row = controlDb.prepare(`SELECT workspaces.id,workspaces.name,workspaces.archived_at AS archivedAt,workspace_members.role
     FROM workspace_members JOIN workspaces ON workspaces.id=workspace_members.workspace_id
@@ -57,7 +68,7 @@ export function renameWorkspace(userId, workspaceId, name) {
   if (clean.length < 2) throw invalidInput('نام دفتر باید حداقل دو نویسه باشد.');
   controlDb.prepare('UPDATE workspaces SET name=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').run(clean, workspace.id);
   workspaceDatabase(workspace.id).prepare("UPDATE settings SET value=? WHERE key='businessName'").run(clean);
-  audit('rename', 'workspace', workspace.id, { from: workspace.name, to: clean });
+  auditIn(workspace.id, 'rename', { from: workspace.name, to: clean });
   return { id: workspace.id, name: clean };
 }
 
@@ -76,7 +87,7 @@ export function archiveWorkspace(userId, workspaceId) {
   }
   const archivedAt = new Date().toISOString();
   controlDb.prepare('UPDATE workspaces SET archived_at=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').run(archivedAt, workspace.id);
-  audit('archive', 'workspace', workspace.id, { name: workspace.name });
+  auditIn(workspace.id, 'archive', { name: workspace.name });
   return { id: workspace.id, name: workspace.name, archivedAt };
 }
 
@@ -89,7 +100,7 @@ export function listArchivedWorkspaces(userId) {
 export function restoreArchivedWorkspace(userId, workspaceId) {
   const workspace = ownedWorkspace(userId, workspaceId);
   controlDb.prepare('UPDATE workspaces SET archived_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?').run(workspace.id);
-  audit('unarchive', 'workspace', workspace.id, { name: workspace.name });
+  auditIn(workspace.id, 'unarchive', { name: workspace.name });
   return workspaceForUser(userId, workspace.id);
 }
 
@@ -129,9 +140,11 @@ export function addWorkspaceMember(workspaceId, values = {}) {
       user = { id: randomUUID(), username };
       controlDb.prepare(`INSERT INTO users (id,username,password_hash,password_salt,password_kdf,display_name,must_change_password,role)
         VALUES (?,?,?,?,?,?,1,?)`).run(user.id, username, hashPassword(password, salt), salt, CURRENT_PASSWORD_KDF, displayName, role);
-    } else if (displayName) {
-      controlDb.prepare('UPDATE users SET display_name=? WHERE id=?').run(displayName, user.id);
     }
+    // کاربری که از قبل هست (مثلاً حسابداری که در چند پرونده کار می‌کند) مال این دفتر
+    // نیست: مالک این دفتر نام نمایشی او را در کل سامانه عوض نمی‌کند. تا پیش از این
+    // می‌کرد، یعنی مالک هر دفتر می‌توانست نام کاربرِ دفتر دیگری را مثلاً «پشتیبان
+    // حساب‌یار» بگذارد.
     controlDb.prepare(`INSERT INTO workspace_members (workspace_id,user_id,role) VALUES (?,?,?)
       ON CONFLICT(workspace_id,user_id) DO UPDATE SET role=excluded.role,updated_at=CURRENT_TIMESTAMP`).run(workspaceId, user.id, role);
     controlDb.exec('COMMIT');
