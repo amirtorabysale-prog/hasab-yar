@@ -43,11 +43,11 @@ export function FacetSearch({ query, onQuery, groups, onSelect, placeholder = '�
         <input ref={input} type="text" inputMode="search" enterKeyHint="search" value={query} onChange={(event) => onQuery(event.target.value)} onKeyDown={onKeyDown}
           placeholder={active.length ? '' : placeholder} aria-label={label || placeholder} className="min-w-[8rem] flex-1 bg-transparent text-[13px] outline-none" />
         {(query || active.length > 0) && <button type="button" className="facet-clear" onClick={() => { onQuery(''); active.forEach((group) => onSelect(group.id, '')); input.current?.focus(); }} aria-label="پاک کردن جست‌وجو و فیلترها"><X size={14} aria-hidden="true" /></button>}
-        <button type="button" className="facet-toggle" aria-expanded={open} aria-controls={menuId} onClick={() => setOpen(!open)}>
+        {groups.length > 0 && <button type="button" className="facet-toggle" aria-expanded={open} aria-controls={menuId} onClick={() => setOpen(!open)}>
           <ListFilter size={15} aria-hidden="true" />فیلتر
-        </button>
+        </button>}
       </div>
-      {open && <div id={menuId} className="facet-menu">
+      {open && groups.length > 0 && <div id={menuId} className="facet-menu">
         {groups.map((group) => <div key={group.id} role="group" aria-label={group.label} className="facet-group">
           <p>{group.label}</p>
           {group.options.map(([value, text, count]) => <button key={value || 'all'} type="button" aria-pressed={group.value === value}

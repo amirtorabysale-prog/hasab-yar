@@ -12,6 +12,7 @@ import { api } from '../../lib/api.js';
 import { formatAmount, toPersianDigits, unitLabel } from '../../lib/format.js';
 import { ProductionPanel } from './ProductionPanel.jsx';
 import { useStickyState } from '../../lib/stickyState.js';
+import { askText } from '../../components/AppDialog.jsx';
 
 const productKeys = (item) => [item.name, item.unit, item.groupName];
 const STOCK_FILTERS = {
@@ -166,10 +167,10 @@ export function InventoryPanel({ notify }) {
   useEffect(() => { load(); }, [load]);
   const save = async (event) => { event.preventDefault(); try { await api.saveProduct(draft); setDraft({ ...draft, name: '', stock: '', lowThreshold: '', buyPrice: '', salePrice: '' }); notify('کالا و موجودی افتتاحیه ثبت شد.'); load(); } catch (error) { notify(error.message); } };
   const adjust = async (item, sign) => {
-    const value = window.prompt(sign > 0 ? `چند ${item.unit} اضافه شد؟` : `چند ${item.unit} کم شد؟`);
+    const value = await askText(sign > 0 ? `چند ${item.unit} اضافه شد؟` : `چند ${item.unit} کم شد؟`, '', { numeric: true });
     if (!value) return;
     let unitCost = null;
-    if (sign > 0) { const cost = window.prompt(`بهای هر واحد چند ${unitLabel()} است؟`, String(item.averageCost || item.buyPrice || '')); if (cost == null) return; unitCost = Number(cost.replace(/\D/g, '')); }
+    if (sign > 0) { const cost = await askText(`بهای هر واحد چند ${unitLabel()} است؟`, String(item.averageCost || item.buyPrice || ''), { numeric: true }); if (cost == null) return; unitCost = Number(cost.replace(/\D/g, '')); }
     try { await api.adjustStock(item.id, sign * Math.abs(Number(value)), sign > 0 ? 'افزایش موجودی با شمارش/رسید دستی' : 'کاهش موجودی با شمارش/مصرف دستی', unitCost); notify('تعداد، ارزش موجودی و سند حسابداری اصلاح شد.'); load(); } catch (error) { notify(error.message); }
   };
   // دفترِ پرکالا (بکاپ پارسیان): فرمِ تعریف کالا بسته می‌ماند تا فهرست زیرِ آن گم نشود.
@@ -196,7 +197,7 @@ export function ProductionSection({ notify }) {
   useEffect(() => { load(); }, [load]);
   if (!products) return <p className="mt-5 text-sm text-muted">در حال خواندن کالاها…</p>;
   return <section className="mt-5 space-y-6">
-    <div><h2 className="font-extrabold">تولید</h2><p className="mt-1 text-sm leading-7 text-muted">مواد اولیه از موجودی کم و کالای ساخته‌شده با بهای همان مواد اضافه می‌شود.</p></div>
+    <h2 className="text-base font-semibold">تولید</h2>
     <ProductionPanel products={products} notify={notify} onChange={load} />
   </section>;
 }
