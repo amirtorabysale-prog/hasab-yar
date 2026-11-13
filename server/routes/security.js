@@ -1,0 +1,37 @@
+// دفتر رویدادهای امنیتی و صندوق خطاهای سرور — فقط مدیر سامانه.
+//
+// مرز واقعی `requireSystemAdmin` است، نه نقش دفتر فعال: این داده مال همهٔ دفترهاست.
+// هر کاربر سابقهٔ ورود خودش را جداگانه می‌بیند (`/api/security/my-events`).
+
+import { controlDb } from '../db/core.js';
+import { SECURITY_EVENT_TYPES, listSecurityEvents, listServerErrors, resolveServerError } from '../securityEvents.js';
+import { requireSystemAdmin } from './http.js';
+
+const OWN_EVENT_TYPES = new Set(['login-success', 'login-failure', 'login-blocked', 'logout', 'password-changed', 'password-change-failed', 'session-revoked', 'sessions-revoked-others']);
+
+export function registerSecurityRoutes(app) {
+  app.get('/api/security/events', (request, response) => {
+    if (!requireSystemAdmin(request, response)) return undefined;
+    const type = SECURITY_EVENT_TYPES.includes(request.query.type) ? request.query.type : '';
+    return response.json({
+      items: listSecurityEvents(controlDb, { type, userId: String(request.query.userId || '').slice(0, 64), before: request.query.before, limit: request.query.limit }),
+      types: SECURITY_EVENT_TYPES,
+    });
+  });
+  app.get('/api/security/my-events', (request, response) => {
+    const items = listSecurityEvents(controlDb, { userId: request.user.id, limit: 200 })
+      .filter((item) => OWN_EVENT_TYPES.has(item.type)).slice(0, 50)
+      .map(({ id, at, type, network }) => ({ id, at, type, network }));
+    return response.json({ items });
+  });
+  app.get('/api/security/server-errors', (request, response) => {
+    if (!requireSystemAdmin(request, response)) return undefined;
+    return response.json({ items: listServerErrors(controlDb, { includeResolved: request.query.all === '1' }) });
+  });
+  app.post('/api/security/server-errors/:fingerprint/resolve', (request, response) => {
+    if (!requireSystemAdmin(request, response)) return undefined;
+    return resolveServerError(controlDb, request.params.fingerprint)
+      ? response.status(204).end()
+      : response.status(404).json({ code: 'SERVER_ERROR_NOT_FOUND', message: 'این خطا پیدا نشد.' });
+  });
+}

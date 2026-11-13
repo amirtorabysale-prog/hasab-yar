@@ -42,6 +42,8 @@ export function minimumRoleForRequest(method, path) {
   if (normalizedPath === '/problem-reports' || normalizedPath.startsWith('/problem-reports/')) return 'viewer';
   // بخش‌های سایت: مرز واقعی requireSystemAdmin در خود مسیر است، نه نقش دفتر فعال.
   if (normalizedPath === '/site-sections' || normalizedPath.startsWith('/site-sections/')) return 'viewer';
+  // رویدادهای امنیتی و خطاهای سرور: مرز واقعی requireSystemAdmin در خود مسیر است.
+  if (normalizedPath.startsWith('/security/')) return 'viewer';
   if (normalizedPath.startsWith('/pilot/')) return 'manager';
   if (normalizedPath.startsWith('/operations/')) return 'manager';
   if (normalizedPath.startsWith('/commercial/admin/')) return 'owner';

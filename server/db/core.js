@@ -21,6 +21,8 @@ import {
   ensureFinancialAlertSchema, ensureCollaborationSchema, ensureCommercialSchema,
   ensureFirmConsoleSchema, ensurePettyCashSchema, ensureAccountingTransferSchema,
 } from './schema.js';
+import { ensureSecurityEventSchema } from '../securityEvents.js';
+import { ensureIdempotencySchema } from '../requestGuards.js';
 export { ensurePettyCashSchema };
 
 const databasePath = resolve(process.env.DATABASE_PATH || './data/hesab-yar.sqlite');
@@ -175,6 +177,11 @@ function ensureColumn(table, definition) {
 ensureColumnOn(controlDb, 'workspace_members', 'experience TEXT');
 // دفتر بایگانی‌شده از فهرست بیرون می‌رود ولی فایل داده‌اش دست نمی‌خورد.
 ensureColumnOn(controlDb, 'workspaces', 'archived_at TEXT');
+// هزینهٔ هش هر رمز کنار خودش (`auth.js`)؛ رمزهای پیش از این ستون با N=2^14 ساخته شده‌اند.
+ensureColumnOn(controlDb, 'users', "password_kdf TEXT NOT NULL DEFAULT 'scrypt-n14'");
+// رویدادهای امنیتی، صندوق خطای سرور و کلیدهای اجرای یک‌باره مال سامانه‌اند، نه پرونده.
+ensureSecurityEventSchema(controlDb);
+ensureIdempotencySchema(controlDb);
 
 // تسویهٔ جزئی: چقدر از این تعهد تا امروز پرداخت شده.
 ensureColumn('obligations', 'paid_amount INTEGER NOT NULL DEFAULT 0');
@@ -337,6 +344,9 @@ export function repairAccountBanks(database, key = null) {
   } catch { return 0; /* دفتر هنوز جدول حساب ندارد */ }
 }
 
+// جدول‌های سامانه که فقط در پایگاه کنترل معنا دارند و در فایل دفترها کپی نمی‌شوند.
+export const SYSTEM_ONLY_TABLES = new Set(['security_events', 'server_errors', 'idempotency_keys']);
+
 export function workspaceDatabase(workspaceId) {
   if (workspaceId === 'primary') { repairWorkspaceProfileType('primary', controlDb); repairAccountBanks(controlDb, 'primary'); return controlDb; }
   if (workspaceConnections.has(workspaceId)) return workspaceConnections.get(workspaceId);
@@ -346,9 +356,10 @@ export function workspaceDatabase(workspaceId) {
   database.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   const empty = database.prepare("SELECT COUNT(*) AS count FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").get().count === 0;
   if (empty) {
-    const schema = controlDb.prepare(`SELECT type,sql FROM sqlite_master
+    const schema = controlDb.prepare(`SELECT type,sql,tbl_name AS tableName FROM sqlite_master
       WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND type IN ('table','index')
-      ORDER BY CASE type WHEN 'table' THEN 0 ELSE 1 END,rowid`).all();
+      ORDER BY CASE type WHEN 'table' THEN 0 ELSE 1 END,rowid`).all()
+      .filter((item) => !SYSTEM_ONLY_TABLES.has(item.tableName));
     database.exec('PRAGMA foreign_keys = OFF');
     for (const item of schema) database.exec(item.sql);
     database.exec('PRAGMA foreign_keys = ON');

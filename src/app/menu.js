@@ -231,7 +231,7 @@ export const SETTINGS_SECTIONS = Object.freeze([
 
 /** زبانه‌های تنظیمات که فقط مدیر سامانه می‌بیند؛ در منو برگی ندارند. */
 export const ADMIN_SETTINGS_SECTIONS = Object.freeze([
-  ['problem-reports', 'گزارش‌های کاربران'], ['site-sections', 'بخش‌های سایت'],
+  ['problem-reports', 'گزارش‌های کاربران'], ['site-sections', 'بخش‌های سایت'], ['security-log', 'رویدادهای امنیتی'],
 ]);
 
 /**

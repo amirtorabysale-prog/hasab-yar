@@ -49,7 +49,18 @@ export const NETWORK_QUEUE_ERROR_CODES = Object.freeze(['NETWORK_OFFLINE', 'NETW
  * سرشان بی‌فایده فرستاده شود.
  */
 export function isNetworkQueueError(error) {
-  return NETWORK_QUEUE_ERROR_CODES.includes(String(error?.code || ''));
+  return NETWORK_QUEUE_ERROR_CODES.includes(String(error?.code || '')) || isServerBusyQueueError(error);
+}
+
+/**
+ * «صبر کن» از خود سرور (۴۲۹: سقف درخواست کاربر، سقف AI، همان عملیات هنوز در حال
+ * اجراست) هم همین است: سرور گفته الان نه، نه اینکه ضبط یا قلم خراب است. اگر یک
+ * تلاش شمرده می‌شد، سه بار باز کردن برنامه در یک دقیقهٔ شلوغ کافی بود تا ضبطی
+ * سالم دور ریخته شود. پس تلاشی شمرده نمی‌شود و بقیهٔ صف هم همین حالا فرستاده
+ * نمی‌شود؛ نوبت بعد دوباره امتحان می‌شود.
+ */
+export function isServerBusyQueueError(error) {
+  return Number(error?.status || 0) === 429 || (Number(error?.status || 0) === 409 && error?.code === 'IDEMPOTENCY_IN_PROGRESS');
 }
 
 export const MAX_OFFLINE_AUDIO_ATTEMPTS = 3;

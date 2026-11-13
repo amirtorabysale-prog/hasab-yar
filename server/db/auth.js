@@ -2,8 +2,25 @@ import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from
 import { controlDb } from './core.js';
 import { passwordPolicy } from '../security.js';
 
-export function hashPassword(password, salt) {
-  return scryptSync(password, salt, 64).toString('hex');
+/**
+ * هش رمز با scrypt.
+ *
+ * هزینه در ستون `password_kdf` کنار هر رمز می‌ماند تا بتوان آن را بی‌شکستن ورود کسی بالا
+ * برد: رمز قدیمی با همان هزینهٔ قدیمی سنجیده می‌شود و در اولین ورود موفق با هزینهٔ
+ * تازه دوباره هش می‌شود. N=2^15 (۳۲ مگابایت حافظه برای هر سنجش) است؛ OWASP برای scrypt
+ * دست‌کم 2^17 می‌گوید، ولی scrypt این‌جا همگام است و ۱۲۸ مگابایت و چند صد میلی‌ثانیه
+ * در هر ورود روی نمونهٔ کوچک Railway خودش راه از کار انداختن سرور می‌شد. محدودساز
+ * سه‌لایهٔ ورود و رمز دست‌کم ۱۴ نویسه‌ای بقیهٔ فاصله را پر می‌کنند.
+ */
+export const PASSWORD_KDFS = Object.freeze({
+  'scrypt-n14': { N: 16384, r: 8, p: 1 },
+  'scrypt-n15': { N: 32768, r: 8, p: 1 },
+});
+export const CURRENT_PASSWORD_KDF = 'scrypt-n15';
+
+export function hashPassword(password, salt, kdf = CURRENT_PASSWORD_KDF) {
+  const params = PASSWORD_KDFS[kdf] || PASSWORD_KDFS['scrypt-n14'];
+  return scryptSync(password, salt, 64, { ...params, maxmem: 96 * 1024 * 1024 }).toString('hex');
 }
 
 export function ensureAdmin() {
@@ -15,8 +32,8 @@ export function ensureAdmin() {
     if (!policy.valid || password === 'change-this-to-a-long-random-password') return { configured: false, username };
     const salt = randomBytes(24).toString('hex');
     existing = { id: randomUUID() };
-    controlDb.prepare('INSERT INTO users (id,username,password_hash,password_salt,display_name) VALUES (?,?,?,?,?)')
-      .run(existing.id, username, hashPassword(password, salt), salt, username);
+    controlDb.prepare('INSERT INTO users (id,username,password_hash,password_salt,password_kdf,display_name) VALUES (?,?,?,?,?,?)')
+      .run(existing.id, username, hashPassword(password, salt), salt, CURRENT_PASSWORD_KDF, username);
   }
   const primaryName = controlDb.prepare("SELECT value FROM settings WHERE key='businessName'").get()?.value || 'دفتر اصلی';
   const primaryProfile = controlDb.prepare("SELECT value FROM settings WHERE key='profileType'").get()?.value === 'personal' ? 'personal' : 'business';
@@ -27,13 +44,30 @@ export function ensureAdmin() {
   return { configured: true, username };
 }
 
-export function authenticateUser(username, password) {
-  const user = controlDb.prepare('SELECT id,username,display_name AS displayName,must_change_password AS mustChangePassword,password_hash,password_salt FROM users WHERE username=?').get(String(username || '').trim().toLowerCase());
-  if (!user) { hashPassword(String(password || ''), '000000000000000000000000000000000000000000000000'); return null; }
-  const supplied = Buffer.from(hashPassword(String(password || ''), user.password_salt), 'hex');
+/** شناسهٔ کاربر از نام کاربری، فقط برای سنجش کوکی دستگاه شناخته‌شده پیش از ورود. */
+export function userIdForUsername(username) {
+  return controlDb.prepare('SELECT id FROM users WHERE username=?').get(String(username || '').trim().toLowerCase())?.id || null;
+}
+
+function passwordMatches(user, password) {
+  const supplied = Buffer.from(hashPassword(String(password || ''), user.password_salt, user.password_kdf), 'hex');
   const expected = Buffer.from(user.password_hash, 'hex');
-  return supplied.length === expected.length && timingSafeEqual(supplied, expected)
-    ? { id: user.id, username: user.username, displayName: user.displayName, mustChangePassword: Boolean(user.mustChangePassword) } : null;
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+}
+
+export function authenticateUser(username, password) {
+  const user = controlDb.prepare('SELECT id,username,display_name AS displayName,must_change_password AS mustChangePassword,password_hash,password_salt,password_kdf FROM users WHERE username=?').get(String(username || '').trim().toLowerCase());
+  // نام کاربری ناموجود هم همان هزینه را می‌پردازد تا از زمان پاسخ نشود فهمید کاربری هست یا نه.
+  if (!user) { hashPassword(String(password || ''), '000000000000000000000000000000000000000000000000'); return null; }
+  if (!passwordMatches(user, password)) return null;
+  let rehashed = false;
+  if (user.password_kdf !== CURRENT_PASSWORD_KDF) {
+    const salt = randomBytes(24).toString('hex');
+    controlDb.prepare('UPDATE users SET password_hash=?,password_salt=?,password_kdf=? WHERE id=?')
+      .run(hashPassword(String(password), salt), salt, CURRENT_PASSWORD_KDF, user.id);
+    rehashed = true;
+  }
+  return { id: user.id, username: user.username, displayName: user.displayName, mustChangePassword: Boolean(user.mustChangePassword), ...(rehashed ? { rehashed } : {}) };
 }
 
 const SESSION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
@@ -129,18 +163,16 @@ export function clearLoginFailures(fingerprint) {
 }
 
 export function changePassword(userId, currentPassword, newPassword) {
-  const user = controlDb.prepare('SELECT id,username,password_hash,password_salt FROM users WHERE id=?').get(userId);
+  const user = controlDb.prepare('SELECT id,username,password_hash,password_salt,password_kdf FROM users WHERE id=?').get(userId);
   if (!user) return { changed: false, code: 'USER_NOT_FOUND' };
-  const supplied = Buffer.from(hashPassword(String(currentPassword || ''), user.password_salt), 'hex');
-  const expected = Buffer.from(user.password_hash, 'hex');
-  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return { changed: false, code: 'CURRENT_PASSWORD_INVALID' };
+  if (!passwordMatches(user, currentPassword)) return { changed: false, code: 'CURRENT_PASSWORD_INVALID' };
   const policy = passwordPolicy(newPassword, user.username);
   if (!policy.valid) return { changed: false, code: 'WEAK_PASSWORD', message: policy.message };
   if (String(currentPassword) === String(newPassword)) return { changed: false, code: 'PASSWORD_UNCHANGED', message: 'رمز جدید باید با رمز فعلی متفاوت باشد.' };
   const salt = randomBytes(24).toString('hex');
   controlDb.exec('BEGIN IMMEDIATE');
   try {
-    controlDb.prepare('UPDATE users SET password_hash=?,password_salt=?,must_change_password=0 WHERE id=?').run(hashPassword(String(newPassword), salt), salt, userId);
+    controlDb.prepare('UPDATE users SET password_hash=?,password_salt=?,password_kdf=?,must_change_password=0 WHERE id=?').run(hashPassword(String(newPassword), salt), salt, CURRENT_PASSWORD_KDF, userId);
     controlDb.prepare('DELETE FROM sessions WHERE user_id=?').run(userId);
     controlDb.prepare('INSERT INTO audit_log (id,action,entity_type,entity_id,payload) VALUES (?,?,?,?,?)')
       .run(randomUUID(), 'password-change', 'user', userId, '{}');

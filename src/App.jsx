@@ -86,6 +86,8 @@ const UnderstandingSheet = namedLazy(() => import('./features/understanding/Unde
 const WorkspacePanel = lazy(() => import('./features/settings/WorkspacePanel.jsx'));
 const SiteSectionsPanel = namedLazy(() => import('./features/support/SiteSectionsPanel.jsx'), 'SiteSectionsPanel');
 const ProblemReportsInbox = namedLazy(() => import('./features/support/ProblemReportsInbox.jsx'), 'ProblemReportsInbox');
+const SecurityLogPanel = namedLazy(() => import('./features/support/SecurityLogPanel.jsx'), 'SecurityLogPanel');
+const LoginHistoryPanel = namedLazy(() => import('./features/support/SecurityLogPanel.jsx'), 'LoginHistoryPanel');
 
 /** تا رسیدن قطعهٔ صفحه، همان چرخندهٔ آشنای برنامه — نه یک پرش به سفیدی. */
 function ScreenLoading() {
@@ -651,10 +653,11 @@ export default function App() {
               {part === 'team' && <><ExportAccessCard access={access} notify={notify} refreshAccess={refreshAccess} /><Suspense fallback={null}><WorkspacePanel access={access} notify={notify} switchWorkspace={switchWorkspace} refreshAccess={refreshAccess} /></Suspense></>}
               {part === 'backup' && <BackupPanel access={access} notify={notify} refresh={load} />}
               {part === 'privacy' && <DataPrivacyPanel access={access} notify={notify} />}
-              {part === 'security' && <><SessionsPanel notify={notify} /><PasswordPanel notify={notify} onChanged={logout} /><LogoutPanel onLogout={logout} /></>}
+              {part === 'security' && <><SessionsPanel notify={notify} /><LoginHistoryPanel /><PasswordPanel notify={notify} onChanged={logout} /><LogoutPanel onLogout={logout} /></>}
               {part === 'learning' && <LearningPage categories={data.categories} notify={notify} role={access.workspace?.role} />}
               {part === 'problem-reports' && <ProblemReportsInbox notify={notify} />}
               {part === 'site-sections' && <SiteSectionsPanel notify={notify} />}
+              {part === 'security-log' && <SecurityLogPanel notify={notify} />}
             </>;
           })()}
           </div>

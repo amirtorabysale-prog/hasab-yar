@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { classifyProviderLimit, providerLimitMessage } from './aiProviderLimit.js';
+import { consumeAiCall } from './aiBudget.js';
 import { UNDERSTANDING_VERSION, understandingSchema, validateUnderstanding } from '../shared/eventUnderstanding.js';
 import { normalizePersian } from '../shared/normalize.js';
 import { currentAmountUnit, tomanToLedger } from '../shared/amountUnit.js';
@@ -120,13 +121,14 @@ function requestBody(provider, model, text, rereadAnswers) {
 
 async function callModel({ provider, model, apiKey }, text, rereadAnswers, { fetcher, timeoutMs }) {
   const url = provider === 'openai' ? 'https://api.openai.com/v1/responses'
-    : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const startedAt = Date.now();
   let response;
+  consumeAiCall('understanding');
   try {
     response = await fetcher(url, {
       method: 'POST', signal: AbortSignal.timeout(timeoutMs),
-      headers: { 'Content-Type': 'application/json', ...(provider === 'openai' ? { Authorization: `Bearer ${apiKey}` } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(provider === 'openai' ? { Authorization: `Bearer ${apiKey}` } : { 'x-goog-api-key': apiKey }) },
       body: JSON.stringify(requestBody(provider, model, text, rereadAnswers)),
     });
   } catch (error) {

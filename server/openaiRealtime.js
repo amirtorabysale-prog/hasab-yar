@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { assertOpenAIAvailable, markOpenAIRateLimit } from './voiceProviderState.js';
+import { consumeAiCall } from './aiBudget.js';
 
 const DEFAULT_MODEL = 'gpt-live-transcribe';
 
@@ -86,6 +87,7 @@ export async function createRealtimeTranscriptionCall({ sdp, categories = [], le
   const safetyIdentifier = createHash('sha256').update(`hasab-yar:${userId || 'anonymous'}`).digest('hex');
 
   let response;
+  consumeAiCall('voice-realtime');
   try {
     response = await fetch('https://api.openai.com/v1/realtime/calls', {
       method: 'POST',

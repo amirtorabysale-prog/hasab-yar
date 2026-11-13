@@ -18,6 +18,7 @@ import { insuranceNature } from '../shared/insuranceNature.js';
 import { normalizePersian } from '../shared/normalize.js';
 import { availableReviewedBalance } from './reviewCashBasis.js';
 import { withLedgerFacts } from './roleResolver.js';
+import { consumeAiCall } from './aiBudget.js';
 import { currentAmountUnit } from '../shared/amountUnit.js';
 import { classifyProviderLimit, providerLimitMessage, readProviderErrorBody } from './aiProviderLimit.js';
 
@@ -220,10 +221,11 @@ ${event.amountReferenceOnly ? `بزرگ‌ترین مبلغ گفته‌شده ${
   let proposal=localProposal, body={};
   if(!localProposal) {
     let response;
+    consumeAiCall('review-proposal');
     try {
-      response = await fetcher(openai ? 'https://api.openai.com/v1/responses' : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+      response = await fetcher(openai ? 'https://api.openai.com/v1/responses' : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(openai ? { Authorization: `Bearer ${apiKey}` } : {}) },
+        headers: { 'Content-Type': 'application/json', ...(openai ? { Authorization: `Bearer ${apiKey}` } : { 'x-goog-api-key': apiKey }) },
         signal: AbortSignal.timeout(30_000),
         body: JSON.stringify(openai ? {
           model, store: false, max_output_tokens: 3000,

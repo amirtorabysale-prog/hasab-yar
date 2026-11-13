@@ -1,5 +1,6 @@
 import { currentAmountUnit, tomanToLedger } from '../shared/amountUnit.js';
 import { classifyProviderLimit } from './aiProviderLimit.js';
+import { consumeAiCall } from './aiBudget.js';
 
 const SUPPORTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const DEFAULT_MODEL = 'gpt-5.4-mini';
@@ -105,6 +106,7 @@ export async function extractReceiptData({ buffer, mimeType, note = '', categori
     `User context (may complement but never override visible monetary evidence): ${String(note || '').trim().slice(0, 600) || 'none'}`,
   ].join('\n');
   let response;
+  consumeAiCall('receipt-ocr');
   try {
     response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',

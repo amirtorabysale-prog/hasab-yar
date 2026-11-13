@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { audit, controlDb, invalidInput, workspaceDatabase } from './core.js';
-import { hashPassword } from './auth.js';
+import { CURRENT_PASSWORD_KDF, hashPassword } from './auth.js';
 import { normalizePlanId, quotaError, usageQuotaSnapshot } from '../collaboration.js';
 import { passwordPolicy } from '../security.js';
 import { workspacePlanRecord } from './commercial.js';
@@ -127,8 +127,8 @@ export function addWorkspaceMember(workspaceId, values = {}) {
       if (!policy.valid) throw invalidInput(policy.message);
       const salt = randomBytes(24).toString('hex');
       user = { id: randomUUID(), username };
-      controlDb.prepare(`INSERT INTO users (id,username,password_hash,password_salt,display_name,must_change_password,role)
-        VALUES (?,?,?,?,?,1,?)`).run(user.id, username, hashPassword(password, salt), salt, displayName, role);
+      controlDb.prepare(`INSERT INTO users (id,username,password_hash,password_salt,password_kdf,display_name,must_change_password,role)
+        VALUES (?,?,?,?,?,?,1,?)`).run(user.id, username, hashPassword(password, salt), salt, CURRENT_PASSWORD_KDF, displayName, role);
     } else if (displayName) {
       controlDb.prepare('UPDATE users SET display_name=? WHERE id=?').run(displayName, user.id);
     }

@@ -1,4 +1,5 @@
 import { parseFinancialText } from './parser.js';
+import { consumeAiCall } from './aiBudget.js';
 import { withReviewAssessment } from '../shared/review.js';
 
 const DEFAULT_MODEL = 'gemini-3.7-flash';
@@ -42,8 +43,8 @@ function providerFailure(message, code, status) {
 }
 
 async function listModels(apiKey) {
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=${encodeURIComponent(apiKey)}`, {
-    signal: AbortSignal.timeout(3_000),
+  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', {
+    headers: { 'x-goog-api-key': apiKey }, signal: AbortSignal.timeout(3_000),
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) return [];
@@ -52,9 +53,11 @@ async function listModels(apiKey) {
 
 async function generate({ apiKey, model, buffer, mimeType, prompt, vocabulary }) {
   let response;
+  consumeAiCall('voice-gemini');
   try {
-    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8_000),
+    // کلید در سرآیند، نه در نشانی: نشانی در خطای شبکه و لاگ پراکسی می‌ماند.
+    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, signal: AbortSignal.timeout(8_000),
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ inlineData: { mimeType, data: buffer.toString('base64') } }, { text: prompt }] }],
         generationConfig: {

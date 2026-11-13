@@ -124,16 +124,31 @@ export function setOverdraftApprover(approver) { overdraftApprover = approver; }
 let duplicateConfirmer = null;
 export function setDuplicateConfirmer(confirmer) { duplicateConfirmer = confirmer; }
 
+/**
+ * شناسهٔ اجرای یک‌باره برای هر عملیات تغییردهنده (`server/requestGuards.js`).
+ *
+ * اگر سرور ثبت را انجام داده باشد و پاسخ در راه گم شود، فرستادن دوبارهٔ همان
+ * درخواست با همان شناسه ثبت دوم نمی‌سازد؛ همان پاسخ اول را پس می‌گیرد. صف آفلاین
+ * شناسهٔ هر قلم را در همهٔ تلاش‌ها نگه می‌دارد. تأیید منفی‌شدن و «تکراری نیست»
+ * همان شناسه را دوباره می‌فرستند: پاسخ ۴۰۹ اول ذخیره نشده، چون کاری انجام نشده بود.
+ */
+function newIdempotencyKey() {
+  try { return crypto.randomUUID(); } catch { return `k-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`; }
+}
+
 async function request(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const mutating = !['GET', 'HEAD', 'OPTIONS'].includes(method);
   const csrfToken = currentCsrfToken();
+  if (mutating && !options.idempotencyKey) options = { ...options, idempotencyKey: newIdempotencyKey() };
+  const { idempotencyKey, ...fetchOptions } = options;
   const response = await reachServer(path, {
     credentials: 'same-origin',
-    ...options,
+    ...fetchOptions,
     headers: {
       ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       ...(mutating && csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
+      ...(mutating && idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
       ...(currentWorkspaceId() ? { 'X-Workspace-Id': currentWorkspaceId() } : {}),
       ...options.headers,
     },
@@ -303,8 +318,8 @@ export const api = {
   }),
   recordVoiceMetric: (payload) => request('/api/voice/metrics', { method: 'POST', body: JSON.stringify(payload) }),
   previewTransactions: (payload) => request('/api/transactions/preview', { method: 'POST', body: JSON.stringify(payload) }),
-  saveTransactions: (payload, { workspaceId } = {}) => request('/api/transactions', {
-    method: 'POST', body: JSON.stringify(payload),
+  saveTransactions: (payload, { workspaceId, idempotencyKey } = {}) => request('/api/transactions', {
+    method: 'POST', body: JSON.stringify(payload), idempotencyKey,
     headers: workspaceId ? { 'X-Workspace-Id': workspaceId } : undefined,
   }),
   queueUnquantifiedReview: (payload) => request('/api/transactions/unquantified-review', { method: 'POST', body: JSON.stringify(payload) }),
@@ -599,6 +614,11 @@ export const api = {
   problemReportAttachmentUrl: (id, kind) => `/api/problem-reports/${encodeURIComponent(id)}/${kind === 'image' ? 'image' : 'audio'}?${new URLSearchParams({ workspace: currentWorkspaceId() })}`,
   // بخش‌های سایت که مدیر سامانه موقتاً خاموش می‌کند (server/siteSections.js).
   siteSections: () => request('/api/site-sections'),
+  // رویدادهای امنیتی و خطاهای سرور (server/routes/security.js)؛ دو مسیر اول فقط مدیر سامانه.
+  securityEvents: ({ type = '', limit = 200 } = {}) => request(`/api/security/events?${new URLSearchParams({ ...(type ? { type } : {}), limit: String(limit) })}`),
+  serverErrors: () => request('/api/security/server-errors'),
+  resolveServerError: (fingerprint) => request(`/api/security/server-errors/${encodeURIComponent(fingerprint)}/resolve`, { method: 'POST', body: '{}' }),
+  myLoginHistory: () => request('/api/security/my-events'),
   setSiteSection: (id, enabled) => request(`/api/site-sections/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ enabled }) }),
   pilotHeartbeat: (seconds) => request('/api/office-pilot/heartbeat', { method: 'POST', body: JSON.stringify({ seconds }) }),
   pilotReport: ({ scope = 'workspace', from = '', to = '' } = {}) => request(`/api/office-pilot/report?${new URLSearchParams({ scope, ...(from ? { from } : {}), ...(to ? { to } : {}) })}`),
@@ -781,7 +801,9 @@ export async function flushTransactionQueue(scopeValue = currentOfflineScope()) 
     const item = queue[index];
     if (item.state === 'failed') { remaining.push(item); failed += 1; continue; }
     try {
-      await api.saveTransactions(item.payload, { workspaceId: scope.workspaceId });
+      // شناسهٔ قلم = شناسهٔ اجرای یک‌باره: اگر تلاش قبلی به سرور رسیده و پاسخش گم شده
+      // بود، این تلاش همان پاسخ را می‌گیرد و ثبت دوم ساخته نمی‌شود.
+      await api.saveTransactions(item.payload, { workspaceId: scope.workspaceId, idempotencyKey: item.id });
       synced += 1;
     } catch (error) {
       if (isNetworkQueueError(error)) {

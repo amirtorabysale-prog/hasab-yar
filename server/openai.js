@@ -1,4 +1,5 @@
 import { assertOpenAIAvailable, markOpenAIRateLimit } from './voiceProviderState.js';
+import { consumeAiCall } from './aiBudget.js';
 
 const DEFAULT_MODEL = 'gpt-transcribe';
 const SUPPORTED_AUDIO_TYPES = new Set(['audio/wav', 'audio/mp3', 'audio/mpeg', 'audio/aiff', 'audio/aac', 'audio/ogg', 'audio/flac', 'audio/webm']);
@@ -46,6 +47,7 @@ export async function transcribeWithOpenAI({ buffer, mimeType, categories = [], 
 
   let response;
   const startedAt = Date.now();
+  consumeAiCall('voice-transcribe');
   try {
     response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
       method: 'POST', headers: { Authorization: `Bearer ${apiKey}` }, body: form, signal: AbortSignal.timeout(timeoutMs),

@@ -747,7 +747,9 @@ const result = runVoice('۲۰ میلیون ودیعه دفتر را پرداخت
 | `OPENAI_*_MODEL`، `GEMINI_*_MODEL`، `RECEIPT_OCR_MODEL`، `VOICE_PROVIDER_ORDER`، `OPENAI_REALTIME_TRANSCRIBE_DELAY` | انتخاب مدل | اختیاری |
 | `OPENAI_TRANSCRIBE_USD_PER_MINUTE` و نرخ‌های مشابه | محاسبهٔ هزینه | اختیاری |
 | `DEFAULT_WORKSPACE_PLAN`، `SEED_DEMO` | پلن پیش‌فرض، دادهٔ نمایشی | |
-| `RAILWAY_GIT_COMMIT_SHA` | خود Railway می‌گذارد؛ برای `/api/health` | |
+| `RAILWAY_GIT_COMMIT_SHA` | خود Railway می‌گذارد؛ برای `/api/health` و تشخیص نسخهٔ تازه برای کپی پیش از migration | |
+| `RATE_LIMIT_*`، `AI_LIMIT_*` | سقف درخواست هر شبکه و هر کاربر، و سقف فراخوانی AI | اختیاری؛ پیش‌فرض‌ها در `docs/security-hardening.md` |
+| `MIGRATION_SNAPSHOTS` | `off` کپی پیش از migration را خاموش می‌کند | اختیاری |
 | `HY_USER`، `HY_PASS`، `HY_LEDGER`، `BASE_URL` | فقط اسکریپت‌های آزمون در `scripts/` | محلی |
 
 **متغیرهای Railway** طبق تصویر صفحهٔ Variables در ۷ اکتبر ۲۰۲۶:
@@ -765,7 +767,11 @@ GEMINI_API_KEY, GEMINI_MODEL, NODE_ENV, OPENAI_API_KEY, SEED_DEMO, TRUST_PROXY_H
 
 | موضوع | سازوکار |
 |---|---|
-| ورود | رمز هش‌شده، نشست HttpOnly با SameSite، محدودیت تلاش ناموفق (`auth_attempts`) |
+| ورود | رمز با scrypt (N=2^15، ارتقای خودکار رمزهای قدیمی)، نشست HttpOnly با SameSite، سه قفل تلاش ناموفق (شبکه+مرورگر، فقط شبکه، نام کاربری) و کوکی دستگاه شناخته‌شده تا قفل نام کاربری سلاح مهاجم نشود |
+| سقف درخواست | بی‌نشست برای هر شبکه، هر کاربر، تغییردهنده‌ها جدا، و سقف AI برای هر کاربر و دفتر (`requestGuards.js`، `aiBudget.js`) |
+| ثبت تکراری | `Idempotency-Key` روی هر درخواست تغییردهنده؛ صف آفلاین شناسهٔ قلم را می‌فرستد |
+| رویداد و خطا | دفتر رویدادهای امنیتی و صندوق خطای سرور در پایگاه کنترل؛ «تنظیمات › رویدادهای امنیتی» برای مدیر سامانه؛ لاگ JSON بی‌راز (`log.js`) |
+| migration | کپی پیش از migration هر نسخهٔ تازه، migrate همهٔ دفترهای فعال پیش از باز شدن پورت، health check در `railway.json`، آزمون ارتقا از schema مهرماه در CI |
 | ثبت‌نام | عمومی نیست؛ مالک اول از متغیر محیطی ساخته می‌شود |
 | نقش‌ها | مالک، مدیر، حسابدار، فقط‌مشاهده (`server/access.js`، `docs/workspaces-and-roles.md`). بازیابی پشتیبان فقط با مالک است |
 | CSRF | روی همهٔ درخواست‌های تغییر |

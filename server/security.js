@@ -53,6 +53,39 @@ export function requestFingerprint(address = '', userAgent = '') {
   return fingerprint(`network:${address}:${String(userAgent).slice(0, 240)}`);
 }
 
+/**
+ * اثرانگشت شبکه بی‌مرورگر.
+ *
+ * اثرانگشت IP+User-Agent به‌تنهایی با عوض‌کردن User-Agent در هر تلاش دور زده می‌شد:
+ * هر تلاش یک «شبکهٔ تازه» بود و قفل هشت‌تایی هرگز نمی‌رسید. این لایه فقط IP را می‌بیند
+ * و سقفش بالاتر است (۴۰ در ۱۵ دقیقه) تا یک دفتر پشت یک IP مشترک با چند اشتباه
+ * هم‌زمان قفل نشود.
+ */
+export function networkOnlyFingerprint(address = '') {
+  return fingerprint(`network-only:${address}`);
+}
+
+/**
+ * کوکی «دستگاه شناخته‌شده».
+ *
+ * قفل حساب (۲۰ خطا روی یک نام کاربری) را هر کسی که نام کاربری مالک را بداند
+ * می‌توانست عمداً بزند و مالک را نیم ساعت بیرون نگه دارد. مرورگری که پیش‌تر با
+ * همین کاربر درست وارد شده این کوکی امضاشده را دارد و قفل حساب جلویش را نمی‌گیرد؛
+ * قفل‌های شبکه همچنان برایش هست. کوکی هیچ دسترسی‌ای نمی‌دهد: بی رمز درست، هیچ.
+ */
+export function deviceTokenFor(userId, nonce = randomBytes(18).toString('base64url')) {
+  const mac = createHmac('sha256', process.env.AUTH_FINGERPRINT_SECRET || runtimeCsrfSecret).update(`device:${userId}:${nonce}`).digest('base64url');
+  return `${nonce}.${mac}`;
+}
+
+export function deviceTokenIsValid(token, userId) {
+  const [nonce, mac] = String(token || '').split('.');
+  if (!userId || !nonce || !mac || nonce.length > 64) return false;
+  const expected = Buffer.from(deviceTokenFor(userId, nonce).split('.')[1]);
+  const supplied = Buffer.from(mac);
+  return expected.length === supplied.length && timingSafeEqual(expected, supplied);
+}
+
 export function accountLoginFingerprint(username = '') {
   const normalized = String(username || '').trim().toLocaleLowerCase('en-US').slice(0, 160);
   return fingerprint(`account:${normalized || '<empty>'}`);

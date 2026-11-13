@@ -4,6 +4,9 @@ import multer from 'multer';
 import { listUserWorkspaces, automationPolicy, disabledSiteSections, scheduleShadowUnderstanding, workspaceForUser } from '../db.js';
 import { applySiteSections } from '../siteSections.js';
 import { roleAllows } from '../access.js';
+import { controlDb } from '../db/core.js';
+import { recordSecurityEvent } from '../securityEvents.js';
+import { networkOnlyFingerprint } from '../security.js';
 import { EXPERIENCES, experienceForRole, screensFor } from '../../shared/experience.js';
 
 export const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024, files: 1 } });
@@ -25,6 +28,12 @@ export function cookies(request) {
 export function sessionCookie(token, maxAge = 7 * 24 * 60 * 60) {
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
   return `hy_session=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Strict; Priority=High; Max-Age=${maxAge}${secure}`;
+}
+
+/** کوکی دستگاه شناخته‌شده (`security.js`): فقط به مسیرهای ورود فرستاده می‌شود و ۱۸۰ روز می‌ماند. */
+export function deviceCookie(token, maxAge = 180 * 24 * 60 * 60) {
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  return `hy_device=${encodeURIComponent(token)}; HttpOnly; Path=/api/auth; SameSite=Strict; Max-Age=${maxAge}${secure}`;
 }
 
 export function workspaceCookie(workspaceId) {
@@ -59,8 +68,17 @@ export function requireSystemAdmin(request, response) {
   return false;
 }
 
+/**
+ * مرز نقش؛ هم در دروازهٔ `index.js` و هم داخل مسیرها صدا زده می‌شود، پس رویداد
+ * «نقش کافی نبود» همین‌جا ثبت می‌شود تا هیچ‌کدام از دو جا جا نماند.
+ */
 export function requireRank(request, response, minimum) {
   if (roleAllows(request.workspace?.role, minimum)) return true;
+  recordSecurityEvent(controlDb, {
+    type: 'role-forbidden', userId: request.user?.id || null, workspaceId: request.workspace?.id || null,
+    network: networkOnlyFingerprint(request.ip || request.socket?.remoteAddress || 'unknown').slice(0, 16),
+    detail: { role: request.workspace?.role || null, required: minimum, method: request.method, path: String(request.path || '').slice(0, 120) },
+  });
   response.status(403).json({ code: 'ROLE_FORBIDDEN', message: 'نقش فعلی برای انجام این کار اجازه ندارد.' });
   return false;
 }
@@ -73,5 +91,5 @@ export function shadowUnderstanding(transcript, source, legacy, clientId) {
   try {
     if (!transcript || automationPolicy().understandingMode !== 'shadow') return;
     scheduleShadowUnderstanding({ text: transcript, source, legacy: legacy(), clientId });
-  } catch (error) { console.error('shadow understanding failed', error?.code || error?.message); }
+  } catch (error) { console.error(JSON.stringify({ level: 'error', event: 'shadow-understanding-failed', code: String(error?.code || error?.message || '').slice(0, 120) })); }
 }
