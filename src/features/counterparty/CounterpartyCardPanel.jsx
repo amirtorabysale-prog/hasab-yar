@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { PARTY_TYPES, partyType, partyTypePayload } from './partyTypes.js';
 import { formatAmount, toPersianDigits, unitLabel } from '../../lib/format.js';
-import { FilterChips, ListCount, ListEmpty, MoreRows, SearchField, ShowMore, useListView, useRowWindow } from '../../components/LongList.jsx';
+import { ListCount, ListEmpty, MoreRows, ShowMore, useListView, useRowWindow } from '../../components/LongList.jsx';
+import { FacetSearch } from '../../components/FacetSearch.jsx';
 
 /**
  * تاریخ کوتاه، بدون نام روز هفته.
@@ -138,6 +139,8 @@ function UnexplainedNotice({ reconciliation }) {
   );
 }
 
+/** نوع در فهرست همان است که کنار سطر انتخاب می‌شود («سایر»)، نه برچسب خام («شخص»). */
+const typeLabel = (contact) => Object.fromEntries(PARTY_TYPES)[partyType(contact)];
 const contactKeys = (contact) => [contact.name, contact.phone];
 const CONTACT_FILTERS = {
   receivable: (contact) => Number(contact.balance) > 0,
@@ -156,53 +159,56 @@ function ContactList({ contacts, onOpen, onSetType = null }) {
   const counts = useMemo(() => Object.fromEntries(Object.entries(CONTACT_FILTERS).map(([key, test]) => [key, ofType.filter(test).length])), [ofType]);
   const types = PARTY_TYPES.filter(([id]) => typeCounts[id]);
 
+  // نوع و مانده هر دو داخل جعبهٔ جست‌وجو هستند (الگوی Odoo)، نه دو ردیف تراشه بالای فهرست.
+  // گروه «نوع طرف حساب» فقط نوع‌هایی را می‌آورد که عضو دارند؛ شمار مانده‌ها از همان نوع است.
+  const facetGroups = [
+    ...(types.length > 1 ? [{ id: 'type', label: 'نوع طرف حساب', value: type, options: [['', 'همه', contacts.length], ...types.map(([id, label]) => [id, label, typeCounts[id]])] }] : []),
+    ...(contacts.length > 0 ? [{ id: 'balance', label: 'مانده', value: listFilter, options: [['', 'همه'], ['receivable', 'بدهکار به ما', counts.receivable], ['payable', 'طلبکار از ما', counts.payable], ['open', 'سند باز', counts.open]] }] : []),
+  ];
+  const selectFacet = (group, value) => (group === 'type' ? setType(value) : setListFilter(value));
+
   return (
     <section className="mt-5">
-      {types.length > 1 && <div role="group" aria-label="نوع طرف حساب" className="scrollbar-none -mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 py-0.5">
-        {[['', 'همه', contacts.length], ...types.map(([id, label]) => [id, label, typeCounts[id]])].map(([id, label, count]) => (
-          <button key={id || 'all'} type="button" aria-pressed={type === id} onClick={() => setType(id)}
-            className={`tap flex shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-bold ${type === id ? 'border-accent/30 bg-accent/10 text-accent' : 'border-line bg-surface text-muted hover:bg-paper hover:text-ink'}`}>
-            {label}<span className="numbers text-[12px] font-normal opacity-80">{toPersianDigits(count)}</span>
-          </button>
-        ))}
-      </div>}
-      <div className="space-y-2">
-        <SearchField value={query} onChange={setQuery} placeholder="جست‌وجوی نام یا شماره" />
-        {contacts.length > 0 && <FilterChips label="فیلتر طرف حساب" value={listFilter} onChange={setListFilter}
-          options={[['', 'همه'], ['receivable', 'بدهکار به ما', counts.receivable], ['payable', 'طلبکار از ما', counts.payable], ['open', 'سند باز', counts.open]]} />}
-      </div>
+      <FacetSearch query={query} onQuery={setQuery} groups={facetGroups} onSelect={selectFacet} placeholder="جست‌وجوی نام یا شماره" />
       <ListCount view={view} noun="طرف حساب" />
 
       {view.shown.length === 0 ? (
-        <ListEmpty view={view} query={query} onClear={() => { setQuery(''); setListFilter(''); }}
+        <ListEmpty view={view} query={query} onClear={() => { setQuery(''); setListFilter(''); setType(''); }}
           empty="هنوز طرف حسابی ثبت نشده است. با اولین فاکتور یا طلب، خودش ساخته می‌شود." />
       ) : (
-        <div className="mt-2 divide-y divide-line border-y border-line">
-          {view.shown.map((contact) => (
-            <div key={contact.id} className="flex items-center gap-2">
-            <button
-              onClick={() => onOpen(contact)}
-              className="tap flex min-w-0 flex-1 items-center gap-3 py-3 text-right"
-            >
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper text-[13px] font-extrabold text-muted">
-                {contact.name.trim().slice(0, 1)}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-extrabold">{contact.name}</span>
-                <span className="block text-xs text-muted">
-                  {contactLabel(contact)}
-                  {contact.openCount ? ` · ${toPersianDigits(contact.openCount)} سند باز` : ''}
-                </span>
-              </span>
-              <BalanceBadge balance={Number(contact.balance || 0)} />
-            </button>
-            {/* نوع از همین ردیف، بی باز کردن کارت: برای مرتب کردن صدها «سایر» پس از ورود بکاپ. */}
-            {onSetType && <select value={partyType(contact)} onChange={(event) => onSetType(contact, event.target.value)}
-              aria-label={`نوع ${contact.name}`} className="h-8 shrink-0 rounded-lg border border-line bg-surface px-1.5 text-[11px] font-bold text-muted">
-              {PARTY_TYPES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </select>}
-            </div>
-          ))}
+        <div className="mt-2 overflow-hidden rounded-lg border border-line bg-surface">
+          <table className="people-table w-full text-right text-[13px]">
+            <caption className="sr-only">طرف حساب‌ها</caption>
+            <thead><tr>
+              <th className="w-[38%] px-3">نام</th>
+              <th className="hidden w-36 px-3 sm:table-cell">نوع</th>
+              <th className="hidden px-3 md:table-cell">تلفن</th>
+              <th className="hidden px-3 text-left sm:table-cell">سند باز</th>
+              <th className="px-3 text-left">مانده ({unitLabel()})</th>
+            </tr></thead>
+            <tbody>
+              {view.shown.map((contact) => {
+                const balance = Number(contact.balance || 0);
+                return <tr key={contact.id} className="cursor-pointer" onClick={(event) => { if (!event.target.closest('select, button')) onOpen(contact); }}>
+                  <td className="max-w-0 px-3">
+                    <button type="button" onClick={() => onOpen(contact)} className="block w-full truncate text-right font-semibold hover:underline">{contact.name}</button>
+                    <span className="block truncate text-[12px] text-muted sm:hidden">{typeLabel(contact)}</span>
+                  </td>
+                  {/* نوع از همین ردیف، بی باز کردن کارت: برای مرتب کردن صدها «سایر» پس از ورود بکاپ. */}
+                  <td className="hidden whitespace-nowrap px-3 text-muted sm:table-cell">{onSetType
+                    ? <select value={partyType(contact)} onChange={(event) => onSetType(contact, event.target.value)}
+                      aria-label={`نوع ${contact.name}`} className="people-type h-7 w-full rounded border border-transparent bg-transparent px-1 text-[13px] text-muted">
+                      {PARTY_TYPES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                    </select>
+                    : typeLabel(contact)}</td>
+                  <td className="numbers hidden whitespace-nowrap px-3 text-muted md:table-cell">{contact.phone ? toPersianDigits(contact.phone) : '—'}</td>
+                  <td className="numbers hidden whitespace-nowrap px-3 text-left text-muted sm:table-cell">{contact.openCount ? toPersianDigits(contact.openCount) : '—'}</td>
+                  {/* بدهکار و بستانکار خنثی (تصمیم گام ۴): عدد سیاه، جهت با واژهٔ کوچک کنارش. */}
+                  <td className="numbers whitespace-nowrap px-3 text-left">{balance ? <>{formatAmount(Math.abs(balance))} <span className="text-[12px] text-muted">{balance > 0 ? 'بد' : 'بس'}</span></> : <span className="text-muted">تسویه</span>}</td>
+                </tr>;
+              })}
+            </tbody>
+          </table>
         </div>
       )}
       <ShowMore view={view} />

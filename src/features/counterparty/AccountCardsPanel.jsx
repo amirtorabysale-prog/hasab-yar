@@ -239,8 +239,8 @@ export function AccountCardsPanel({ accounts = [], contacts = [], notify, refres
       </div>}
 
       <div className="mt-4 flex items-center justify-between gap-2">
-        <p className="text-xs text-muted">
-          {section === 'banks' ? `${toPersianDigits(banks.length)} حساب بانکی` : section === 'cash' ? `${toPersianDigits(boxes.length)} صندوق و تنخواه` : `${toPersianDigits(contacts.length)} طرف حساب`}
+        {/* شمار اشخاص را خود فهرست (ListCount) می‌گوید، کنار فیلترها. */}<p className="text-xs text-muted">
+          {section === 'banks' ? `${toPersianDigits(banks.length)} حساب بانکی` : section === 'cash' ? `${toPersianDigits(boxes.length)} صندوق و تنخواه` : ''}
         </p>
         {!adding && <div className="flex shrink-0 gap-2">
           {/* خواستهٔ مالک محصول: کارت صندوق و تنخواه دکمهٔ «تنخواه تازه» هم دارد،

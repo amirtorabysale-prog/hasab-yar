@@ -632,3 +632,31 @@ main table tbody tr:hover { background: rgb(var(--c-subtle)); }
 /* روی گوشی جدول افقی می‌لغزد؛ روی میز کار سرریز آزاد است تا فهرست حساب زیر سطر بریده نشود. */
 .journal-grid { overflow-x: auto; }
 @media (min-width: 1024px) { .journal-grid { overflow: visible; } }
+
+/* ── جست‌وجو با فیلتر درون جعبه (src/components/FacetSearch.jsx، الگوی Odoo) ─────────── */
+.facet-search { position: relative; }
+.facet-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 40px; padding: 4px 10px; border: 1px solid rgb(var(--c-line)); border-radius: 6px; background: rgb(var(--c-surface)); }
+.facet-box:focus-within { border-color: rgb(var(--c-accent)); }
+.facet-token { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding-inline: 8px 4px; border-radius: 4px; background: rgb(var(--c-ink) / .06); font-size: 12px; }
+.facet-token button, .facet-clear { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 3px; color: rgb(var(--c-muted)); }
+.facet-token button:hover, .facet-clear:hover { color: rgb(var(--c-ink)); background: rgb(var(--c-ink) / .08); }
+.facet-toggle { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; margin-inline-start: auto; border-inline-start: 1px solid rgb(var(--c-line)); color: rgb(var(--c-muted)); font-size: 12px; }
+.facet-toggle:hover, .facet-toggle[aria-expanded="true"] { color: rgb(var(--c-ink)); }
+.facet-menu { position: absolute; z-index: 40; inset-inline-end: 0; top: calc(100% + 4px); display: flex; flex-wrap: wrap; gap: 4px 24px; width: min(92vw, 460px); padding: 10px 12px; border: 1px solid rgb(var(--c-line)); border-radius: 6px; background: rgb(var(--c-surface)); box-shadow: 0 8px 24px rgb(0 0 0 / .08); }
+.facet-group { min-width: 170px; flex: 1; }
+.facet-group p { margin: 0 0 4px; font-size: 11px; font-weight: 600; color: rgb(var(--c-muted)); }
+.facet-group button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; padding: 0 8px; border-radius: 4px; font-size: 13px; text-align: start; }
+.facet-group button:hover { background: rgb(var(--c-subtle)); }
+.facet-group button[aria-pressed="true"] { background: rgb(var(--c-accent) / .08); color: rgb(var(--c-ink)); font-weight: 600; }
+@media (pointer: coarse) { .facet-group button { min-height: 44px; } .facet-token button { width: 32px; height: 32px; } }
+
+/* فهرست اشخاص: یک سطر برای هر طرف حساب، بی‌آواتار. */
+.people-table thead tr { background: rgb(var(--c-paper)); border-bottom: 1px solid rgb(var(--c-line)); }
+.people-table tbody tr + tr { border-top: 1px solid rgb(var(--c-line)); }
+
+/* دورهٔ جاری کنار نام دفتر در سرآیند ثابت (src/components/PeriodContext.jsx). */
+.period-context::before { content: '·'; margin-inline: 6px; color: rgb(var(--c-line)); }
+/* نوع طرف حساب در خود سطر قابل تغییر است ولی تا hover یا فوکوس مثل متن دیده می‌شود. */
+.people-type:hover, .people-type:focus { border-color: rgb(var(--c-line)); background: rgb(var(--c-surface)); color: rgb(var(--c-ink)); }
+/* فوکوس را خود جعبه نشان می‌دهد (focus-within)؛ حلقهٔ دوم دور ورودی داخلش نشانهٔ سرهم‌بندی است. */
+.facet-box input:focus, .facet-box input:focus-visible { outline: none; box-shadow: none; }
