@@ -11,6 +11,7 @@ import { withCounterpartyConfirmation } from '../../lib/counterpartyPrompt.js';
 import { ParsianInvoiceArchive } from './ParsianInvoiceArchive.jsx';
 import { QuickDateInput } from '../../components/QuickDateInput.jsx';
 import { SearchPicker, contactOptions, productOptions } from '../../components/LongList.jsx';
+import { useStickyState } from '../../lib/stickyState.js';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[character]);
 
@@ -19,7 +20,7 @@ export function InvoicesPanel({ contacts, accounts, categories, notify, refresh 
   const [result, setResult] = useState({ items: [], summary: {} });
   const [products, setProducts] = useState([]);
   const [taxRates, setTaxRates] = useState([]);
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useStickyState('invoices.filter', 'all');
   const [draft, setDraft] = useState(emptyDraft);
   const [payment, setPayment] = useState(null);
   const paymentSheetRef = useSheetA11y(payment ? () => setPayment(null) : null);

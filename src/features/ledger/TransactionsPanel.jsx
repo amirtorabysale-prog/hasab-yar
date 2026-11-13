@@ -8,10 +8,11 @@ import { api } from '../../lib/api.js';
 import { useSheetA11y } from '../../components/sheetA11y.js';
 import { formatSignedAmount, toPersianDigits, unitLabel } from '../../lib/format.js';
 import { LIST_STEP, SearchPicker, ShowMore, contactOptions } from '../../components/LongList.jsx';
+import { useStickyState } from '../../lib/stickyState.js';
 
 export function TransactionsPanel({ categories, accounts = [], contacts, notify, refresh }) {
-  const [query, setQuery] = useState('');
-  const [type, setType] = useState('');
+  const [query, setQuery] = useStickyState('transactions.query', '');
+  const [type, setType] = useStickyState('transactions.type', '');
   const [result, setResult] = useState({ items: [], total: 0 });
   const [editing, setEditing] = useState(null);
   const editSheetRef = useSheetA11y(editing ? () => setEditing(null) : null);

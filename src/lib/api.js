@@ -12,7 +12,7 @@ const CSRF_KEY = 'hesab-yar-csrf';
 const WORKSPACE_KEY = 'hesab-yar-workspace';
 const OFFLINE_SCOPE_KEY = 'hesab-yar-offline-scope';
 
-function currentWorkspaceId() {
+export function currentWorkspaceId() {
   try { return localStorage.getItem(WORKSPACE_KEY) || ''; }
   catch { return ''; }
 }

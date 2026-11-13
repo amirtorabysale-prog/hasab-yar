@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { useSheetA11y } from '../../components/sheetA11y.js';
 import { formatAmount, toPersianDigits, unitLabel } from '../../lib/format.js';
+import { useStickyState } from '../../lib/stickyState.js';
 
 function ReviewHistory({entryId}) {
   const [history,setHistory]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState('');
@@ -80,16 +81,18 @@ function JournalDocumentSheet({ entry, close }) {
 }
 
 export default function JournalExplorer({ revision, workspaceId }) {
-  const [query, setQuery] = useState('');
-  const [search, setSearch] = useState('');
-  const [state, setState] = useState('');
-  const [page, setPage] = useState(1);
+  const [query, setQuery] = useStickyState('journal.query', '');
+  const [search, setSearch] = useStickyState('journal.search', '');
+  const [state, setState] = useStickyState('journal.state', '');
+  const [page, setPage] = useStickyState('journal.page', 1);
   const [data, setData] = useState({ items: [], total: 0, pages: 1 });
   const [openEntry, setOpenEntry] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
-  useEffect(() => { setPage(1); setOpenEntry(null); }, [workspaceId]);
+  // صفحه و جست‌وجو برای هر دفتر جدا نگه داشته می‌شوند (useStickyState)؛ برگرداندن صفحه به ۱ این‌جا
+  // با هر بار باز شدن فهرست جای حسابدار را گم می‌کرد.
+  useEffect(() => { setOpenEntry(null); }, [workspaceId]);
   useEffect(() => {
     let active = true;
     setLoading(true); setOpenEntry(null); setError(''); setData({ items: [], total: 0, pages: 1 });

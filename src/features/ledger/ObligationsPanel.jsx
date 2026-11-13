@@ -14,6 +14,7 @@ import { formatAmount, persianDate, toPersianDigits, unitLabel } from '../../lib
 import { normalizePersian } from '../../../shared/normalize.js';
 import { withCounterpartyConfirmation } from '../../lib/counterpartyPrompt.js';
 import { FilterChips, ListCount, ListEmpty, SearchField, SearchPicker, ShowMore, contactOptions, useListView } from '../../components/LongList.jsx';
+import { useStickyState } from '../../lib/stickyState.js';
 
 const obligationKeys = (item) => [item.title, item.contactName];
 const OBLIGATION_FILTERS = {
@@ -27,8 +28,8 @@ const STRIP_LIMIT = 12;
 export function ObligationsPanel({ contacts: initialContacts, notify, refresh, onDefineContact = null }) {
   const [contacts, setContacts] = useState(initialContacts || []);
   const [items, setItems] = useState([]);
-  const [query, setQuery] = useState('');
-  const [listFilter, setListFilter] = useState('');
+  const [query, setQuery] = useStickyState('obligations.query', '');
+  const [listFilter, setListFilter] = useStickyState('obligations.filter', '');
   const view = useListView(items, { query, keys: obligationKeys, filter: OBLIGATION_FILTERS[listFilter] || null });
   const counts = useMemo(() => Object.fromEntries(Object.entries(OBLIGATION_FILTERS).map(([key, test]) => [key, items.filter(test).length])), [items]);
   const withBalance = useMemo(() => contacts.filter((contact) => Number(contact.balance) !== 0)

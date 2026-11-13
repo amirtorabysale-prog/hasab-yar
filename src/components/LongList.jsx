@@ -9,6 +9,7 @@ import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { matchesQuery, searchText } from '../lib/listSearch.js';
 import { toPersianDigits } from '../lib/format.js';
+import { useStickyState } from '../lib/stickyState.js';
 
 export const LIST_STEP = 50;
 export { matchesQuery, searchText };
@@ -17,14 +18,24 @@ export { matchesQuery, searchText };
  * فیلتر، جست‌وجو و نمایشِ تدریجی. `keys(item)` متن‌هایی است که جست‌وجو در آن‌ها می‌گردد.
  * جست‌وجو با `useDeferredValue` است تا تایپ روی فهرستِ هزار ردیفی کند نشود.
  */
-export function useListView(items, { query = '', keys, filter = null, step = LIST_STEP } = {}) {
+export function useListView(items, { query = '', keys, filter = null, step = LIST_STEP, persist = '' } = {}) {
   const deferred = useDeferredValue(query);
   const indexed = useMemo(() => (items || []).map((item) => [item, searchText(...keys(item))]), [items, keys]);
   const matched = useMemo(() => indexed
     .filter(([item, text]) => (!filter || filter(item)) && (!deferred.trim() || matchesQuery(text, deferred)))
     .map(([item]) => item), [indexed, filter, deferred]);
-  const [limit, setLimit] = useState(step);
-  useEffect(() => { setLimit(step); }, [deferred, filter, step]);
+  // با `persist` شمار ردیف‌های بازشده هم با برگشت از کارت می‌ماند؛ وگرنه کسی که تا ردیف ۱۵۰ رفته بود
+  // دوباره ۵۰ ردیف می‌دید و جای اسکرولش در فهرست نبود (src/lib/stickyState.js).
+  const [stickyLimit, setStickyLimit] = useStickyState(`${persist || 'unused'}.limit`, step);
+  const [localLimit, setLocalLimit] = useState(step);
+  const limit = persist ? stickyLimit : localLimit;
+  const setLimit = persist ? setStickyLimit : setLocalLimit;
+  // جست‌وجو یا فیلتر تازه از ۵۰ ردیف اول شروع می‌کند؛ ولی سوار شدن دوبارهٔ همان فهرست نه.
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (!mounted.current) { mounted.current = true; return; }
+    setLimit(step);
+  }, [deferred, filter, step]); // eslint-disable-line react-hooks/exhaustive-deps
   return {
     shown: matched.slice(0, limit),
     all: matched,

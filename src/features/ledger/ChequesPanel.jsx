@@ -4,6 +4,7 @@ import { api } from '../../lib/api.js';
 import { PersianDateInput } from '../../components/common.jsx';
 import { formatAmount, persianDate, toPersianDigits, unitLabel } from '../../lib/format.js';
 import { ListCount, ListEmpty, SearchField, SearchPicker, ShowMore, contactOptions, useListView } from '../../components/LongList.jsx';
+import { useStickyState } from '../../lib/stickyState.js';
 
 const chequeKeys = (cheque) => [cheque.counterpartyName, cheque.serial, cheque.sayad, cheque.bankName, cheque.amount, cheque.statusLabel];
 
@@ -21,9 +22,9 @@ const EMPTY = {
 
 export default function ChequesPanel({ contacts = [], notify, refresh }) {
   const [state, setState] = useState({ items: [], summary: {} });
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useStickyState('cheques.query', '');
   const view = useListView(state.items, { query, keys: chequeKeys });
-  const [status, setStatus] = useState('open');
+  const [status, setStatus] = useStickyState('cheques.status', 'open');
   const [draft, setDraft] = useState(EMPTY);
   const [busy, setBusy] = useState('');
   const [accounts, setAccounts] = useState([]);

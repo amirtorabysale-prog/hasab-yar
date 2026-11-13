@@ -6,6 +6,7 @@ import { PARTY_TYPES, partyType, partyTypePayload } from './partyTypes.js';
 import { formatAmount, toPersianDigits, unitLabel } from '../../lib/format.js';
 import { ListCount, ListEmpty, MoreRows, ShowMore, useListView, useRowWindow } from '../../components/LongList.jsx';
 import { FacetSearch } from '../../components/FacetSearch.jsx';
+import { useListReturn, useStickyState } from '../../lib/stickyState.js';
 
 /**
  * تاریخ کوتاه، بدون نام روز هفته.
@@ -149,13 +150,13 @@ const CONTACT_FILTERS = {
 };
 
 function ContactList({ contacts, onOpen, onSetType = null }) {
-  const [query, setQuery] = useState('');
-  const [listFilter, setListFilter] = useState('');
-  const [type, setType] = useState('');
+  const [query, setQuery] = useStickyState('people.query', '');
+  const [listFilter, setListFilter] = useStickyState('people.balance', '');
+  const [type, setType] = useStickyState('people.type', '');
   // نوع اول جدا می‌کند (مشتری، تأمین‌کننده، پرسنل…) و فیلتر مانده درون همان نوع کار می‌کند.
   const typeCounts = useMemo(() => contacts.reduce((counts, contact) => ({ ...counts, [partyType(contact)]: (counts[partyType(contact)] || 0) + 1 }), {}), [contacts]);
   const ofType = useMemo(() => (type ? contacts.filter((contact) => partyType(contact) === type) : contacts), [contacts, type]);
-  const view = useListView(ofType, { query, keys: contactKeys, filter: CONTACT_FILTERS[listFilter] || null });
+  const view = useListView(ofType, { query, keys: contactKeys, filter: CONTACT_FILTERS[listFilter] || null, persist: 'people' });
   const counts = useMemo(() => Object.fromEntries(Object.entries(CONTACT_FILTERS).map(([key, test]) => [key, ofType.filter(test).length])), [ofType]);
   const types = PARTY_TYPES.filter(([id]) => typeCounts[id]);
 
@@ -332,6 +333,7 @@ function Card({ contact, onBack, notify, canEdit = false, onTypeChange = null })
 
 export function CounterpartyCardPanel({ contacts = [], notify, canEdit = false, refresh = null }) {
   const [selected, setSelected] = useState(null);
+  const listReturn = useListReturn(setSelected);
   // تغییرهای نوعِ همین نشست، تا فهرست بی‌انتظارِ بارگذاری دوبارهٔ کل دفتر درست دیده شود.
   const [changed, setChanged] = useState({});
   const merged = useMemo(() => contacts.map((contact) => (changed[contact.id] ? { ...contact, ...changed[contact.id] } : contact)), [contacts, changed]);
@@ -371,8 +373,8 @@ export function CounterpartyCardPanel({ contacts = [], notify, canEdit = false, 
   }
 
   return selected
-    ? <Card contact={selected} onBack={() => setSelected(null)} notify={notify} canEdit={canEdit} onTypeChange={changeType} />
-    : <ContactList contacts={merged} onOpen={setSelected} onSetType={canEdit ? setRowType : null} />;
+    ? <Card contact={selected} onBack={listReturn.back} notify={notify} canEdit={canEdit} onTypeChange={changeType} />
+    : <ContactList contacts={merged} onOpen={listReturn.open} onSetType={canEdit ? setRowType : null} />;
 }
 
 export default CounterpartyCardPanel;

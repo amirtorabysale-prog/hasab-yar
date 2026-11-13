@@ -9,6 +9,7 @@ import { AccountEditor } from './AccountEditor.jsx';
 import { withCounterpartyConfirmation } from '../../lib/counterpartyPrompt.js';
 import { JournalEntrySheet } from '../accounting/JournalEntrySheet.jsx';
 import { MoreRows, useRowWindow } from '../../components/LongList.jsx';
+import { useListReturn } from '../../lib/stickyState.js';
 
 /**
  * کارت حساب برای همهٔ حساب‌ها — بانک، صندوق و تنخواه، اشخاص و شرکت‌ها.
@@ -219,12 +220,13 @@ export function AccountCardsPanel({ accounts = [], contacts = [], notify, refres
   useEffect(() => { if (shown.some(([id]) => id === initialSection)) setSection(initialSection); }, [initialSection]);
   const [adding, setAdding] = useState(false);
   const [opened, setOpened] = useState(null);
+  const listReturn = useListReturn(setOpened);
   const banks = useMemo(() => accounts.filter((account) => account.kind === 'bank'), [accounts]);
   const boxes = useMemo(() => accounts.filter((account) => account.kind !== 'bank'), [accounts]);
 
   useEffect(() => { setAdding(false); setOpened(null); }, [section]);
 
-  if (opened) return <MoneyCard account={opened} onBack={() => setOpened(null)} notify={notify} canManage={canManage}
+  if (opened) return <MoneyCard account={opened} onBack={listReturn.back} notify={notify} canManage={canManage}
     onEdited={async (saved) => { await refresh?.(); if (saved?.id) setOpened((current) => ({ ...current, ...saved })); }} />;
 
   return (
@@ -264,8 +266,8 @@ export function AccountCardsPanel({ accounts = [], contacts = [], notify, refres
         <ContactForm notify={notify} onCancel={() => setAdding(false)} onSaved={async () => { setAdding(false); await refresh?.(); }} />
       )}
 
-      {section === 'banks' && <AccountList items={banks} onOpen={setOpened} empty="هنوز بانکی تعریف نشده است. با «تعریف بانک» بانک را از فهرست انتخاب کن تا گفتهٔ «از ملت دادم» به همین حساب برسد." />}
-      {section === 'cash' && <AccountList items={boxes} onOpen={setOpened} empty="هنوز صندوقی تعریف نشده است." />}
+      {section === 'banks' && <AccountList items={banks} onOpen={listReturn.open} empty="هنوز بانکی تعریف نشده است. با «تعریف بانک» بانک را از فهرست انتخاب کن تا گفتهٔ «از ملت دادم» به همین حساب برسد." />}
+      {section === 'cash' && <AccountList items={boxes} onOpen={listReturn.open} empty="هنوز صندوقی تعریف نشده است." />}
       {section === 'people' && <CounterpartyCardPanel contacts={contacts} notify={notify} canEdit={canEditContacts} refresh={refresh} />}
     </section>
   );

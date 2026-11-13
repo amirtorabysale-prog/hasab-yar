@@ -8,6 +8,7 @@ import { digitsOnly } from '../../components/common.jsx';
 import { formatAmount, toPersianDigits } from '../../lib/format.js';
 import { SearchPicker, ledgerAccountOptions } from '../../components/LongList.jsx';
 import { FilterChips, ListCount, ListEmpty, SearchField, ShowMore, useListView } from '../../components/LongList.jsx';
+import { useStickyState } from '../../lib/stickyState.js';
 
 const CHART_LEVEL_STYLE = { group: 'font-extrabold', general: 'font-bold pr-4', subsidiary: 'pr-8 text-muted' };
 
@@ -122,8 +123,8 @@ export function ChartPage({ access, notify, initialTab = '', onTabChange, refres
   const [loading, setLoading] = useState(true);
   const [csv, setCsv] = useState('');
   const [tab, setTab] = useState(CHART_TABS.includes(initialTab) ? initialTab : 'mapping');
-  const [mappingQuery, setMappingQuery] = useState('');
-  const [mappingFilter, setMappingFilter] = useState('');
+  const [mappingQuery, setMappingQuery] = useStickyState('chartMapping.query', '');
+  const [mappingFilter, setMappingFilter] = useStickyState('chartMapping.filter', '');
   useEffect(() => { if (CHART_TABS.includes(initialTab)) setTab(initialTab); }, [initialTab]);
   const [dimension, setDimension] = useState(null);
   const [chartView, setChartView] = useState(storedChartView);

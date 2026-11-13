@@ -14,6 +14,7 @@ import { DecisionQuestionCard, questionCardKey } from '../../components/Decision
 import { periodKeyLabel } from '../../components/RecognitionNote.jsx';
 import { PersianDateInput } from '../../components/common.jsx';
 import { SearchPicker, ledgerAccountOptions } from '../../components/LongList.jsx';
+import { useStickyState } from '../../lib/stickyState.js';
 
 
 /**
@@ -533,7 +534,7 @@ export function ReviewQueuePage({ notify, access, navigate, refresh, section = '
   const [notices, setNotices] = useState([]);
   const [busy, setBusy] = useState('');
   const [leaving, setLeaving] = useState('');
-  const [stage, setStage] = useState('all');
+  const [stage, setStage] = useStickyState('reviewQueue.stage', 'all');
   const [openId, setOpenId] = useState('');
 
   const load = useCallback(async () => {

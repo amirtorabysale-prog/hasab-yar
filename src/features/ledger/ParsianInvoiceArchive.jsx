@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { formatAmount, toPersianDigits, unitLabel } from '../../lib/format.js';
 import { FilterChips, ListCount, ListEmpty, SearchField, ShowMore, useListView } from '../../components/LongList.jsx';
+import { useStickyState } from '../../lib/stickyState.js';
 
 const FILTERS = [['', 'همه'], ['sales', 'فروش'], ['purchase', 'خرید']];
 // شماره، طرف حساب، تاریخ و نام کالاهای هر فاکتور جست‌وجو می‌شوند.
@@ -37,8 +38,8 @@ function MoadianSummary({ moadian }) {
 
 export function ParsianInvoiceArchive({ notify }) {
   const [data, setData] = useState(null);
-  const [kind, setKind] = useState('');
-  const [query, setQuery] = useState('');
+  const [kind, setKind] = useStickyState('parsianArchive.kind', '');
+  const [query, setQuery] = useStickyState('parsianArchive.query', '');
   const view = useListView(data?.items, { query, keys: archiveKeys });
   useEffect(() => {
     let alive = true;
