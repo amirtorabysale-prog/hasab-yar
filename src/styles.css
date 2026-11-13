@@ -489,6 +489,46 @@ main table tbody tr:hover { background: rgb(var(--c-subtle)); }
   .rq-leaving { transition: none; }
 }
 
+/* ── صف حسابدار به الگوی Ramp (docs/projects/design/research/global.md) ─────────
+   مرحله‌ها با شمار، یک سطر برای هر مورد، تیک حسابرسی در ستون آخر، کار مفصل زیر سطر. */
+.queue-stages { display: flex; flex-wrap: wrap; gap: 4px; }
+.queue-stages button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 1px solid rgb(var(--c-line)); border-radius: 5px; background: rgb(var(--c-surface)); color: rgb(var(--c-muted)); font-size: 13px; font-weight: 500; }
+.queue-stages button:hover { color: rgb(var(--c-ink)); }
+.queue-stages button[aria-pressed="true"] { border-color: rgb(var(--c-ink) / .7); color: rgb(var(--c-ink)); font-weight: 600; }
+.queue-stages button span { color: rgb(var(--c-muted)); font-weight: 500; }
+.queue-table thead tr { border-bottom: 1px solid rgb(var(--c-line)); background: rgb(var(--c-paper)); }
+.queue-table tbody tr + tr { border-top: 1px solid rgb(var(--c-line)); }
+.queue-row { cursor: pointer; }
+.queue-row td { padding-inline: 12px; vertical-align: middle; }
+.queue-row.is-open { background: rgb(var(--c-subtle)); }
+.queue-open { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; text-align: start; color: rgb(var(--c-ink)); }
+.queue-open:focus-visible { outline: 2px solid rgb(var(--c-accent)); outline-offset: 2px; border-radius: 3px; }
+.queue-chevron { flex-shrink: 0; color: rgb(var(--c-muted)); transition: transform .16s var(--ease-out); }
+.queue-row.is-open .queue-chevron { transform: rotate(-90deg); }
+.queue-reason { color: rgb(var(--c-muted)); }
+.queue-stage { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: rgb(var(--c-ink)); }
+.queue-stage::before { content: ''; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+.queue-stage.tone-accent::before { background: rgb(var(--c-accent)); }
+.queue-stage.tone-warn::before { background: rgb(var(--c-warn)); }
+.queue-stage.tone-income::before { background: rgb(var(--c-income)); }
+.queue-action { text-align: center; padding-inline: 6px !important; }
+.queue-detail, .queue-detail:hover { background: rgb(var(--c-surface)) !important; cursor: auto; }
+.queue-detail > td { padding: 0 16px 8px !important; border-top: 1px dashed rgb(var(--c-line)); }
+.queue-detail > td > * { max-width: 760px; }
+
+/* تیک حسابرسی (src/components/AuditTick.jsx): خالی، کم‌رنگ؛ با hover پررنگ؛ با تأیید کشیده می‌شود. */
+.audit-tick { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1px solid rgb(var(--c-line)); border-radius: 5px; background: rgb(var(--c-surface)); color: rgb(var(--c-muted) / .55); transition: color .12s, border-color .12s; }
+.audit-tick:hover:not(:disabled), .audit-tick:focus-visible { color: rgb(var(--c-accent)); border-color: rgb(var(--c-accent)); }
+.audit-tick:focus-visible { outline: 2px solid rgb(var(--c-accent) / .35); outline-offset: 1px; }
+.audit-tick[data-done] { color: rgb(var(--c-accent)); border-color: rgb(var(--c-accent)); }
+.audit-tick:disabled:not([data-done]) { opacity: .4; }
+@keyframes audit-tick-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.audit-tick-mark.is-done path { stroke-dasharray: 1; animation: audit-tick-draw .18s var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  .audit-tick-mark.is-done path { animation: none; }
+  .queue-chevron { transition: none; }
+}
+
 /* ── نماد DNA: مارپیچ دوگانه (تختهٔ طراحی مالک محصول) ─────────────────────────
    پله‌ها با scaleX جمع و باز می‌شوند و لایهٔ جلو هنگام عبور از محور محو می‌شود؛ هر پله با
    تأخیرِ منفیِ خودش (--i × --step) پشتِ قبلی می‌آید. فقط transform و opacity. نمادِ منو
