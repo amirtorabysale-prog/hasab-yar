@@ -694,3 +694,12 @@ main table tbody tr:hover { background: rgb(var(--c-subtle)); }
 #main-content:has(> .voice-bar) > .voice-bar { margin-top: auto; }
 #main-content:has(> .voice-bar) > .screen-enter { padding-bottom: 24px; }
 @media (min-width: 1024px) { #main-content:has(> .voice-bar) { padding-bottom: 0; } }
+
+/* کالاها (InventoryPanel.jsx): جدول فشرده به‌جای کارت ۹۴ پیکسلی؛ دکمهٔ افزایش و کاهش خنثی و کوچک. */
+.product-table thead tr { background: rgb(var(--c-paper)); border-bottom: 1px solid rgb(var(--c-line)); }
+.product-table tbody tr + tr { border-top: 1px solid rgb(var(--c-line)); }
+.product-step { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgb(var(--c-line)); border-radius: 5px; color: rgb(var(--c-muted)); }
+.product-step:hover { color: rgb(var(--c-ink)); border-color: rgb(var(--c-ink) / .4); }
+@media (pointer: coarse) { .product-step { width: 36px; height: 36px; } }
+/* گروه فیلتر بلند (دسته‌های کالا در بکاپ بزرگ): فهرست خودش اسکرول می‌خورد، نه کل صفحه. */
+.facet-group { max-height: 280px; overflow-y: auto; }
