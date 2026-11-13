@@ -84,7 +84,7 @@ export function hydrateTransaction(item) {
 }
 
 function transactionQuery(includeDeleted = false) {
-  return `SELECT transactions.id,transactions.client_id AS clientId,transactions.amount,transactions.type,transactions.category,
+  return `SELECT transactions.id,transactions.client_id AS clientId,transactions.amount,transactions.type,transactions.category,transactions.updated_at AS updatedAt,
     transactions.raw_text AS rawText,transactions.source,transactions.confidence,transactions.needs_review AS needsReview,
     transactions.confidence_details AS confidenceDetails,transactions.review_reasons AS reviewReasons,
     transactions.review_state AS reviewState,transactions.restored_from AS restoredFrom,
@@ -131,7 +131,7 @@ export function listTransactions({ query = '', type = '', category = '', from = 
   const safePage = Math.max(1, Number(page) || 1);
   const where = clauses.join(' AND ');
   const total = db.prepare(`SELECT COUNT(*) AS count FROM transactions LEFT JOIN contacts ON contacts.id=transactions.contact_id WHERE ${where}`).get(...values).count;
-  const items = db.prepare(`SELECT transactions.id,transactions.amount,transactions.type,transactions.category,
+  const items = db.prepare(`SELECT transactions.id,transactions.amount,transactions.type,transactions.category,transactions.updated_at AS updatedAt,
     transactions.raw_text AS rawText,transactions.source,transactions.confidence,transactions.needs_review AS needsReview,
     transactions.confidence_details AS confidenceDetails,transactions.review_reasons AS reviewReasons,
     transactions.review_state AS reviewState,transactions.restored_from AS restoredFrom,

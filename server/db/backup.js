@@ -2,7 +2,7 @@ import { ensureTaxRefundSchema } from '../reviewTaxRefund.js';
 import { ensureInsuranceSettlementSchema } from '../reviewInsurance.js';
 import { ensureUnidentifiedSchema } from '../unidentifiedReceipts.js';
 import { ensureChequeSchema } from './cheques.js';
-import { randomUUID } from 'node:crypto';
+import { appendRestoredAudit, writeAudit } from '../auditLog.js';
 import { OPTIONAL_BACKUP_TABLES, PRESERVED_WHEN_ABSENT_TABLES } from '../backup.js';
 import { ensureAccountingSchema } from '../accounting.js';
 import { ensurePayrollSchema } from '../payroll.js';
@@ -137,6 +137,7 @@ export function restoreFinancialSnapshot(snapshot) {
       if (!Array.isArray(rows)) throw invalidInput(`جدول ${table} در پشتیبان کامل نیست.`);
       const validColumns = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((item) => item.name));
       for (const row of rows) {
+        if (table === 'audit_log') { appendRestoredAudit(db, row); continue; }
         const columns = Object.keys(row).filter((column) => validColumns.has(column));
         if (!columns.length) continue;
         const placeholders = columns.map(() => '?').join(',');
@@ -161,8 +162,7 @@ export function restoreFinancialSnapshot(snapshot) {
     if (!cash) throw invalidInput('پشتیبان حساب صندوق اصلی را ندارد.');
     migrateAccountingLedger(db, { createdBy: currentWorkspace()?.userId });
     migrateInventory(db, { createdBy: currentWorkspace()?.userId, timeZone: currentTimeZone() });
-    db.prepare('INSERT INTO audit_log (id,action,entity_type,entity_id,payload) VALUES (?,?,?,?,?)')
-      .run(randomUUID(), 'restore', 'workspace', currentWorkspace()?.id || 'primary', JSON.stringify({ restoredAt: new Date().toISOString() }));
+    writeAudit(db, { action: 'restore', entityType: 'workspace', entityId: currentWorkspace()?.id || 'primary', payload: { restoredAt: new Date().toISOString() } });
     db.exec('COMMIT');
   } catch (error) { db.exec('ROLLBACK'); throw error; }
   return financialBackupSnapshot();

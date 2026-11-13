@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { audit, controlDb, invalidInput, workspaceDatabase } from './core.js';
+import { writeAudit } from '../auditLog.js';
 import { CURRENT_PASSWORD_KDF, hashPassword } from './auth.js';
 import { normalizePlanId, quotaError, usageQuotaSnapshot } from '../collaboration.js';
 import { passwordPolicy } from '../security.js';
@@ -49,8 +50,7 @@ export function createWorkspace(userId, values = {}) {
  * می‌گذاشت.
  */
 function auditIn(workspaceId, action, payload) {
-  workspaceDatabase(workspaceId).prepare('INSERT INTO audit_log (id,action,entity_type,entity_id,payload) VALUES (?,?,?,?,?)')
-    .run(randomUUID(), action, 'workspace', workspaceId, JSON.stringify(payload));
+  writeAudit(workspaceDatabase(workspaceId), { action, entityType: 'workspace', entityId: workspaceId, payload });
 }
 
 function ownedWorkspace(userId, workspaceId) {

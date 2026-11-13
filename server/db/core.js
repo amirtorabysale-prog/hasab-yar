@@ -23,6 +23,7 @@ import {
 } from './schema.js';
 import { ensureSecurityEventSchema } from '../securityEvents.js';
 import { ensureIdempotencySchema } from '../requestGuards.js';
+import { ensureAuditActorColumn, setAuditActorResolver, writeAudit } from '../auditLog.js';
 export { ensurePettyCashSchema };
 
 const databasePath = resolve(process.env.DATABASE_PATH || './data/hesab-yar.sqlite');
@@ -182,6 +183,9 @@ ensureColumnOn(controlDb, 'users', "password_kdf TEXT NOT NULL DEFAULT 'scrypt-n
 // رویدادهای امنیتی، صندوق خطای سرور و کلیدهای اجرای یک‌باره مال سامانه‌اند، نه پرونده.
 ensureSecurityEventSchema(controlDb);
 ensureIdempotencySchema(controlDb);
+// کاربر انجام‌دهندهٔ هر ردیف دفتر کار (`server/auditLog.js`).
+ensureAuditActorColumn(controlDb);
+setAuditActorResolver(() => workspaceContext.getStore()?.member?.userId || null);
 
 // تسویهٔ جزئی: چقدر از این تعهد تا امروز پرداخت شده.
 ensureColumn('obligations', 'paid_amount INTEGER NOT NULL DEFAULT 0');
@@ -372,6 +376,7 @@ export function workspaceDatabase(workspaceId) {
     settingInsert.run('accountOpeningMigrated', 'true');
   }
   ensureCategorySeed(database);
+  ensureAuditActorColumn(database);
   ensureColumnOn(database, 'learnings', LEARNING_SOURCE_COLUMN);
   ensureAccountingSchema(database);
   ensureTransactionReviewSchema(database);
@@ -501,8 +506,7 @@ export function dayBounds(day = localDay(), timeZone = currentTimeZone()) {
 }
 
 export function audit(action, entityType, entityId, payload = {}) {
-  db.prepare('INSERT INTO audit_log (id,action,entity_type,entity_id,payload) VALUES (?,?,?,?,?)')
-    .run(randomUUID(), action, entityType, entityId, JSON.stringify(payload));
+  writeAudit(db, { action, entityType, entityId, payload });
 }
 
 export function recordAudit(action, entityType, entityId, payload = {}) {

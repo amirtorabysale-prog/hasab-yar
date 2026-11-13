@@ -21,6 +21,7 @@
 // نمی‌سازد.
 
 import { randomUUID } from 'node:crypto';
+import { writeAudit } from './auditLog.js';
 import { convertAmount, unitLabel } from '../shared/amountUnit.js';
 import { persianToISO } from '../shared/persianDate.js';
 import { moadianOverview } from './parsianSideRecords.js';
@@ -240,8 +241,7 @@ export function importParsianExtras(database, parsed, {
         source: 'parsian-backup' };
       result.company = Boolean(database.prepare('INSERT OR IGNORE INTO settings (key,value) VALUES (?,?)').run('companyProfile', JSON.stringify(profile)).changes);
     }
-    database.prepare(`INSERT INTO audit_log (id,action,entity_type,entity_id,payload) VALUES (?,?,?,?,?)`)
-      .run(randomUUID(), 'import', 'parsian_extras', sha.slice(0, 64) || 'parsian', JSON.stringify({ ...result, warnings: undefined, createdBy }));
+    writeAudit(database, { action: 'import', entityType: 'parsian_extras', entityId: sha.slice(0, 64) || 'parsian', payload: { ...result, warnings: undefined, createdBy } });
     database.exec('COMMIT');
   } catch (error) {
     database.exec('ROLLBACK');

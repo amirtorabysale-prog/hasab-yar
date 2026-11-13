@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { writeAudit } from './auditLog.js';
 import {
   COUNTERPARTY_RESOLUTIONS, canonicalCounterpartyName, cleanCounterpartyDisplayName, exactCounterpartyKey,
 } from '../shared/counterpartyIdentity.js';
@@ -218,8 +218,7 @@ export function mergeCounterparties(database, keeperId, duplicateId, { actor = n
     }
     database.prepare('DELETE FROM contacts WHERE id=?').run(duplicate.id);
     if (tableExists(database, 'audit_log')) {
-      database.prepare('INSERT INTO audit_log (id,action,entity_type,entity_id,payload) VALUES (?,?,?,?,?)')
-        .run(randomUUID(), 'merge', 'contact', keeper.id, JSON.stringify({ kept: keeper.name, merged: duplicate.name, mergedId: duplicate.id, actor }));
+      writeAudit(database, { action: 'merge', entityType: 'contact', entityId: keeper.id, payload: { kept: keeper.name, merged: duplicate.name, mergedId: duplicate.id, actor } });
     }
     database.exec('RELEASE counterparty_merge');
   } catch (error) {

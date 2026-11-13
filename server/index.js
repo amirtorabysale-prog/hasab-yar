@@ -27,6 +27,9 @@ import {
 } from './requestGuards.js';
 import { setAiActorResolver, setAiBudgetListener } from './aiBudget.js';
 import { registerSecurityRoutes } from './routes/security.js';
+import { staleEditConflict, staleEditTarget } from './staleEdit.js';
+import { verifyAuditChain } from './auditLog.js';
+import { activeWorkspaceDatabase } from './db/core.js';
 import { registerAccountRoutes } from './routes/account.js';
 import { registerHomeRoutes } from './routes/home.js';
 import { registerCaptureRoutes } from './routes/capture.js';
@@ -232,6 +235,14 @@ app.use('/api', (request, response, next) => {
   }
   return next();
 });
+// ویرایش بر پایهٔ نسخهٔ کهنه ۴۰۹ می‌گیرد، نه «آخری برنده» (`staleEdit.js`).
+app.use('/api', (request, response, next) => {
+  const target = staleEditTarget(request.method, request.path);
+  if (!target) return next();
+  const conflict = staleEditConflict(activeWorkspaceDatabase(), target, request.body?.updatedAt);
+  return conflict ? next(conflict) : next();
+});
+
 /**
  * اجرای یک‌باره (`requestGuards.js`): با `Idempotency-Key`، تکرار همان عملیات همان پاسخ
  * را پس می‌گیرد و ثبت دوم نمی‌سازد. بی‌کلید، رفتار همان رفتار قبلی است.
@@ -490,6 +501,29 @@ async function runBackupJob() {
     } catch (error) { jobFailed('backup', workspace.id, error); }
   }
 }
+
+/**
+ * سر زنجیرهٔ دفتر کار هر دفتر، روزی یک بار در لاگ Railway (`server/auditLog.js`).
+ *
+ * لاگ بیرون از Volume است: کسی که فایل دیتابیس را عوض کند و زنجیره را از نو بسازد،
+ * سرِ تازه‌اش با سری که دیروز در لاگ ماند نمی‌خواند. زنجیرهٔ شکسته همان لحظه در
+ * صندوق خطای سرور هم می‌نشیند تا مدیر سامانه ببیند.
+ */
+function logAuditChainHeads() {
+  for (const workspace of activeWorkspaces()) {
+    try {
+      const result = verifyAuditChain(workspaceDatabase(workspace.id));
+      if (result.ok) log.info('audit-chain-head', { workspaceId: workspace.id, head: result.head, rows: result.checked, legacyRows: result.legacy });
+      else {
+        log.error('audit-chain-broken', { workspaceId: workspace.id, brokenAt: result.brokenAt, reason: result.reason });
+        recordServerError(controlDb, { error: Object.assign(new Error(`زنجیرهٔ دفتر کار در ردیف ${result.brokenAt} شکسته است (${result.reason}).`), { code: 'AUDIT_CHAIN_BROKEN' }), method: 'JOB', path: `/job/audit-chain/${workspace.id}` });
+      }
+    } catch (error) { jobFailed('audit-chain', workspace.id, error); }
+  }
+}
+logAuditChainHeads();
+const auditChainTimer = setInterval(logAuditChainHeads, 24 * 60 * 60 * 1000);
+auditChainTimer.unref();
 
 void runBackupJob();
 const backupTimer = setInterval(runBackupJob, 6 * 60 * 60 * 1000);

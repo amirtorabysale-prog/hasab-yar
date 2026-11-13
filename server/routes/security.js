@@ -6,6 +6,8 @@
 import { controlDb } from '../db/core.js';
 import { SECURITY_EVENT_TYPES, listSecurityEvents, listServerErrors, resolveServerError } from '../securityEvents.js';
 import { requireSystemAdmin } from './http.js';
+import { activeWorkspaces, workspaceDatabase } from '../db.js';
+import { verifyAuditChain } from '../auditLog.js';
 
 const OWN_EVENT_TYPES = new Set(['login-success', 'login-failure', 'login-blocked', 'logout', 'password-changed', 'password-change-failed', 'session-revoked', 'sessions-revoked-others']);
 
@@ -27,6 +29,11 @@ export function registerSecurityRoutes(app) {
   app.get('/api/security/server-errors', (request, response) => {
     if (!requireSystemAdmin(request, response)) return undefined;
     return response.json({ items: listServerErrors(controlDb, { includeResolved: request.query.all === '1' }) });
+  });
+  // سنجش زنجیرهٔ دفتر کار همهٔ دفترهای فعال، همین حالا.
+  app.get('/api/security/audit-chain', (request, response) => {
+    if (!requireSystemAdmin(request, response)) return undefined;
+    return response.json({ items: activeWorkspaces().map((workspace) => ({ workspaceId: workspace.id, name: workspace.name, ...verifyAuditChain(workspaceDatabase(workspace.id)) })) });
   });
   app.post('/api/security/server-errors/:fingerprint/resolve', (request, response) => {
     if (!requireSystemAdmin(request, response)) return undefined;
