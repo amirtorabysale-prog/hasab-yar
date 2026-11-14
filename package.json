@@ -12,6 +12,7 @@
     "start": "node server/index.js",
     "test": "node --test",
     "smoke:production": "node scripts/production-smoke.mjs",
+    "release:check": "node scripts/release-check.mjs",
     "verify:parsian": "node scripts/verify-parsian-roundtrip.mjs",
     "link:counterparties": "node scripts/link-counterparties.mjs",
     "seed": "node server/seed.js"
