@@ -28,6 +28,8 @@ import {
 import { setAiActorResolver, setAiBudgetListener } from './aiBudget.js';
 import { registerSecurityRoutes } from './routes/security.js';
 import { registerAccountDataRoutes } from './routes/accountData.js';
+import { registerLegalRoutes } from './routes/legal.js';
+import { acceptanceStatus, currentLegal, openBeforeAcceptance } from './legal.js';
 import { enforceRetention } from './accountData.js';
 import { staleEditConflict, staleEditTarget } from './staleEdit.js';
 import { verifyAuditChain } from './auditLog.js';
@@ -220,6 +222,11 @@ app.use('/api', (request, response, next) => {
   if (request.user.mustChangePassword && !['/auth/password', '/auth/logout'].includes(path)) {
     return response.status(403).json({ code: 'PASSWORD_CHANGE_REQUIRED', message: 'پیش از ادامه رمز موقت را تغییر بده.' });
   }
+  // شرایط استفادهٔ منتشرشده: تا پذیرش نسخهٔ جاری، هیچ چیزی نوشته نمی‌شود. خواندن باز می‌ماند
+  // تا رابط پشت برگهٔ پذیرش سالم بار شود؛ خود برگه جلوی کار را می‌گیرد (`LegalGate.jsx`).
+  if (MUTATING(request.method) && !openBeforeAcceptance(path) && acceptanceStatus(controlDb, request.user.id, currentLegal()).required) {
+    return response.status(403).json({ code: 'TERMS_ACCEPTANCE_REQUIRED', message: 'پیش از ادامه، شرایط استفاده را بخوان و بپذیر.' });
+  }
   const minimum = minimumRoleForRequest(request.method, path);
   // رویداد «نقش کافی نبود» در خود requireRank ثبت می‌شود (`routes/http.js`).
   if (!requireRank(request, response, minimum)) return undefined;
@@ -338,6 +345,7 @@ registerProblemReportRoutes(app);
 registerSiteSectionRoutes(app);
 registerSecurityRoutes(app);
 registerAccountDataRoutes(app);
+registerLegalRoutes(app);
 
 app.use('/api', (_request, response) => response.status(404).json({ code: 'API_NOT_FOUND', message: 'مسیر درخواستی پیدا نشد.' }));
 

@@ -620,6 +620,8 @@ export const api = {
   resolveServerError: (fingerprint) => request(`/api/security/server-errors/${encodeURIComponent(fingerprint)}/resolve`, { method: 'POST', body: '{}' }),
   myLoginHistory: () => request('/api/security/my-events'),
   // دادهٔ خود کاربر و درخواست حذف حساب (server/routes/accountData.js).
+  legal: () => request('/api/legal'),
+  acceptLegal: (version) => request('/api/legal/accept', { method: 'POST', body: JSON.stringify({ version }) }),
   retentionPolicy: () => request('/api/account/retention'),
   myData: () => request('/api/account/my-data'),
   deletionRequest: () => request('/api/account/deletion-request'),

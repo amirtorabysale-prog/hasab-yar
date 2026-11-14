@@ -46,6 +46,7 @@ export function minimumRoleForRequest(method, path) {
   if (normalizedPath.startsWith('/security/')) return 'viewer';
   // دادهٔ خود کاربر و درخواست حذف حساب: به نقش دفتر فعال بسته نیست.
   if (normalizedPath.startsWith('/account/')) return 'viewer';
+  if (normalizedPath === '/legal' || normalizedPath.startsWith('/legal/')) return 'viewer';
   if (normalizedPath.startsWith('/pilot/')) return 'manager';
   if (normalizedPath.startsWith('/operations/')) return 'manager';
   if (normalizedPath.startsWith('/commercial/admin/')) return 'owner';

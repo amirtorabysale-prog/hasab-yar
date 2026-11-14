@@ -68,6 +68,8 @@ export function exportMyData(database, userId, now = new Date()) {
     note: 'این فایل دادهٔ خود حساب شماست. داده‌های مالی هر دفتر مال همان دفتر است و مدیر دفتر آن را از «پشتیبان» یا خروجی اکسل می‌گیرد.',
     account: { username: user.username, displayName: user.displayName || '', createdAt: user.createdAt },
     memberships, sessions, securityEvents: events, problemReports: reports, deletionRequests,
+    termsAcceptances: tableExists(database, 'legal_acceptances')
+      ? database.prepare('SELECT version,accepted_at AS acceptedAt FROM legal_acceptances WHERE user_id=? ORDER BY accepted_at').all(userId) : [],
     retention: RETENTION,
   };
 }

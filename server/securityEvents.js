@@ -26,7 +26,7 @@ export const SECURITY_EVENT_TYPES = Object.freeze([
   'csrf-rejected', 'origin-rejected', 'rate-limited', 'ai-budget-exceeded', 'input-rejected',
   'member-added', 'member-updated', 'member-removed', 'workspace-created', 'workspace-archived', 'workspace-restored',
   'backup-exported', 'backup-restored',
-  'data-exported', 'account-deletion-requested', 'account-deletion-cancelled', 'account-deletion-rejected', 'account-deleted',
+  'terms-accepted', 'data-exported', 'account-deletion-requested', 'account-deletion-cancelled', 'account-deletion-rejected', 'account-deleted',
 ]);
 
 export function ensureSecurityEventSchema(database) {

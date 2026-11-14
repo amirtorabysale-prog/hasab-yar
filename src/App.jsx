@@ -87,6 +87,8 @@ const WorkspacePanel = lazy(() => import('./features/settings/WorkspacePanel.jsx
 const SiteSectionsPanel = namedLazy(() => import('./features/support/SiteSectionsPanel.jsx'), 'SiteSectionsPanel');
 const ProblemReportsInbox = namedLazy(() => import('./features/support/ProblemReportsInbox.jsx'), 'ProblemReportsInbox');
 const SecurityLogPanel = namedLazy(() => import('./features/support/SecurityLogPanel.jsx'), 'SecurityLogPanel');
+const LegalGate = namedLazy(() => import('./features/settings/LegalGate.jsx'), 'LegalGate');
+const LegalPanel = namedLazy(() => import('./features/settings/LegalGate.jsx'), 'LegalPanel');
 const AccountDataPanel = namedLazy(() => import('./features/settings/AccountDataPanel.jsx'), 'AccountDataPanel');
 const DeletionRequestsPanel = namedLazy(() => import('./features/settings/AccountDataPanel.jsx'), 'DeletionRequestsPanel');
 const LoginHistoryPanel = namedLazy(() => import('./features/support/SecurityLogPanel.jsx'), 'LoginHistoryPanel');
@@ -654,7 +656,7 @@ export default function App() {
               {part === 'general' && <><section className="mx-auto mt-2 w-full max-w-[760px] px-4"><div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4"><div><h2 className="font-extrabold">ظاهر برنامه</h2><p className="mt-1 text-xs text-muted">«خودکار» از تنظیم دستگاه پیروی می‌کند.</p></div><ThemeChoice /></div></section><SettingsPage initial={data.settings} accounts={data.accounts} notify={notify} refresh={load} onLogout={logout} canManage={canManageWorkspace} /></>}
               {part === 'team' && <><ExportAccessCard access={access} notify={notify} refreshAccess={refreshAccess} /><Suspense fallback={null}><WorkspacePanel access={access} notify={notify} switchWorkspace={switchWorkspace} refreshAccess={refreshAccess} /></Suspense></>}
               {part === 'backup' && <BackupPanel access={access} notify={notify} refresh={load} />}
-              {part === 'privacy' && <><AccountDataPanel notify={notify} /><DataPrivacyPanel access={access} notify={notify} /></>}
+              {part === 'privacy' && <><AccountDataPanel notify={notify} /><DataPrivacyPanel access={access} notify={notify} /><LegalPanel /></>}
               {part === 'security' && <><SessionsPanel notify={notify} /><LoginHistoryPanel /><PasswordPanel notify={notify} onChanged={logout} /><LogoutPanel onLogout={logout} /></>}
               {part === 'learning' && <LearningPage categories={data.categories} notify={notify} role={access.workspace?.role} />}
               {part === 'problem-reports' && <ProblemReportsInbox notify={notify} />}
@@ -702,6 +704,8 @@ export default function App() {
       {settleDraft && <SettleSheet draft={settleDraft} obligations={data.obligations || []} contacts={data.contacts || []} close={() => setSettleDraft(null)} confirm={applySettlement} queueReview={queueSettlementReview} />}
       {/* پنجرهٔ تأیید و پرسش داخل برنامه، جای confirm و prompt مرورگر (AppDialog.jsx). */}
       <DialogHost />
+      {/* شرایط استفادهٔ منتشرشده: تا پذیرش نسخهٔ جاری، برنامه پشت این برگه می‌ماند. */}
+      <Suspense fallback={null}><LegalGate onLogout={logout} notify={notify} /></Suspense>
       {selectedDecision && <DecisionDetailsSheet access={access} navigate={navigate} item={selectedDecision} close={() => setSelectedDecision(null)} />}
       {closeDayOpen && <CloseDaySheet data={data} close={() => setCloseDayOpen(false)} onComplete={async () => { setCloseDayOpen(false); await load(); notify('امروز بسته شد و نتیجه در سابقهٔ صندوق ماند.'); }} />}
       {undoSave && <div role="status" className="fixed bottom-[156px] lg:bottom-24 left-1/2 z-[80] flex w-[calc(100%-32px)] max-w-[460px] -translate-x-1/2 items-center gap-3 rounded-lg bg-ink px-4 py-3 text-sm text-on-fill shadow-paper"><Check size={19} className="shrink-0 text-income" /><span className="min-w-0 flex-1">{undoSave.count > 1 ? `${toPersianDigits(undoSave.count)} مورد ذخیره شد؛ وضعیت نهایی را در فهرست بررسی کن.` : 'مورد ذخیره شد؛ وضعیت نهایی را در فهرست بررسی کن.'}</span><button disabled={undoing} onClick={undoLastSave} className="tap min-w-0 rounded-md border border-on-fill/30 px-3 text-xs font-extrabold">برگردان</button></div>}
