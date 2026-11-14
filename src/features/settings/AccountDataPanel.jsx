@@ -74,7 +74,7 @@ export function AccountDataPanel({ notify }) {
         <td className={`${cell} text-muted`}>{item.training}</td>
       </tr>)}</tbody>
     </table></div>
-    <p className="mt-2 text-xs leading-6 text-muted">برنامه هیچ ردیاب، آنالیتیکس یا کوکی تبلیغاتی ندارد. قلم و همهٔ فایل‌ها از سرور خود برنامه می‌آیند.</p>
+    <p className="mt-2 text-xs leading-6 text-muted">برنامه هیچ ردیاب، آنالیتیکس یا کوکی تبلیغاتی ندارد. قلم و همهٔ فایل‌ها از سرور خود برنامه می‌آیند. <a href="/third-party-licenses.txt" target="_blank" rel="noreferrer" className="underline">مجوز نرم‌افزارهای متن‌باز</a></p>
 
     <h2 className="mt-8 font-extrabold">دادهٔ حساب من</h2>
     <p className="mt-1 text-[13px] leading-6 text-muted">حساب، عضویت‌ها، نشست‌ها، سابقهٔ ورود و گزارش‌های خودت در یک فایل. دادهٔ مالی دفتر در «پشتیبان» است.</p>
