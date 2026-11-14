@@ -3,6 +3,7 @@ import 'node:process';
 import { bootSnapshot, markMigrated } from './migrationSnapshot.js';
 import express from 'express';
 import multer from 'multer';
+import compression from 'compression';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -98,6 +99,10 @@ app.use((request, response, next) => {
   if (request.path.startsWith('/api/')) response.setHeader('Cache-Control', 'no-store, max-age=0');
   next();
 });
+// فشرده‌سازی پاسخ‌ها (brotli یا gzip). تا ۲۳ آبان ۱۴۰۵ هیچ فشرده‌سازی نبود و بستهٔ اصلی
+// برنامه ۶۸۰ کیلوبایت خام فرستاده می‌شد. پاسخ‌های کوچک‌تر از یک کیلوبایت و قالب‌هایی که
+// خودشان فشرده‌اند (woff2، تصویر) دست نمی‌خورند.
+app.use(compression({ threshold: 1024 }));
 app.use(express.json({ limit: '256kb' }));
 // شکل بدنه و querystring، برای هر مسیر /api، پیش از هر منطقی (`requestGuards.js`).
 app.use('/api', (request, response, next) => {
