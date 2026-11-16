@@ -82,7 +82,7 @@ export const EXTENDED_BACKUP_TABLES = [
 export const BACKUP_EXCLUDED_TABLES = Object.freeze({
   // پایگاه کنترل: حساب‌ها، عضویت و نشست‌ها مال سامانه‌اند، نه مال یک دفتر.
   users: 'پایگاه کنترل', sessions: 'پایگاه کنترل', workspaces: 'پایگاه کنترل', workspace_members: 'پایگاه کنترل',
-  workspace_plans: 'پایگاه کنترل', auth_attempts: 'پایگاه کنترل', security_events: 'پایگاه کنترل', server_errors: 'پایگاه کنترل',
+  workspace_plans: 'پایگاه کنترل', workspace_invitations: 'پایگاه کنترل', auth_attempts: 'پایگاه کنترل', security_events: 'پایگاه کنترل', server_errors: 'پایگاه کنترل',
   idempotency_keys: 'پایگاه کنترل', account_deletion_requests: 'پایگاه کنترل', legal_acceptances: 'پایگاه کنترل',
   problem_reports: 'پایگاه کنترل', site_sections: 'پایگاه کنترل',
   firm_client_cache: 'کش؛ از دفتر دوباره ساخته می‌شود',

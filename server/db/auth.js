@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import { controlDb } from './core.js';
-import { passwordPolicy } from '../security.js';
+import { passwordPolicy, systemAdminUsername } from '../security.js';
 
 /**
  * هش رمز با scrypt.
@@ -24,7 +24,7 @@ export function hashPassword(password, salt, kdf = CURRENT_PASSWORD_KDF) {
 }
 
 export function ensureAdmin() {
-  const username = String(process.env.ADMIN_USERNAME || 'owner').trim().toLowerCase();
+  const username = systemAdminUsername();
   const password = String(process.env.ADMIN_PASSWORD || '');
   let existing = controlDb.prepare('SELECT id FROM users WHERE username=?').get(username);
   if (!existing) {
@@ -96,7 +96,7 @@ export function userFromSession(token) {
   if (!token) return null;
   const tokenHash = sessionTokenHash(token);
   return controlDb.prepare(`SELECT users.id,users.username,users.display_name AS displayName,
-    users.must_change_password AS mustChangePassword,sessions.expires_at AS expiresAt
+    users.must_change_password AS mustChangePassword,users.can_create_workspaces AS canCreateWorkspaces,sessions.expires_at AS expiresAt
     FROM sessions JOIN users ON users.id=sessions.user_id
     WHERE sessions.token_hash=? AND sessions.expires_at>?`).get(tokenHash, new Date().toISOString()) || null;
 }

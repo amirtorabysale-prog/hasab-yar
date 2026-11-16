@@ -32,6 +32,18 @@ export function validateSecurityConfiguration(environment = process.env) {
   return { production: true, trustProxyHops };
 }
 
+/**
+ * نام کاربری مدیر سامانه، از یک جا.
+ *
+ * تا ۲۶ آبان ۱۴۰۵ سه جا این را می‌خواندند و پیش‌فرضشان یکی نبود: ساخت مدیر `owner` را
+ * می‌ساخت و «مدیر سامانه کیست» و «حساب چه کسی حذف‌نشدنی است» دنبال `admin` می‌گشتند.
+ * روی سروری که `ADMIN_USERNAME` نداشت، هر مالک دفتری با ساختن عضوی به نام `admin`
+ * مدیر سامانه می‌شد: رویدادهای امنیتی، صندوق خطا، پلن همهٔ دفترها و حذف حساب دیگران.
+ */
+export function systemAdminUsername(environment = process.env) {
+  return String(environment.ADMIN_USERNAME || 'owner').trim().toLowerCase();
+}
+
 export function csrfTokenFor(sessionToken) {
   if (!sessionToken) return '';
   return createHmac('sha256', runtimeCsrfSecret).update(String(sessionToken)).digest('base64url');

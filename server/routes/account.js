@@ -4,11 +4,17 @@
 // احراز هویت، CSRF و مرز نقش و تجربه پیش از این‌ها در index.js اعمال می‌شود.
 
 import {
-  addWorkspaceMember, changePassword, createWorkspace, deleteSession, listUserSessions, listUserWorkspaces, listWorkspaceMembers, setExperiencePreference, archiveWorkspace, listArchivedWorkspaces, renameWorkspace, restoreArchivedWorkspace, removeWorkspaceMember, revokeOtherUserSessions, revokeUserSession, updateWorkspaceMember,
+  acceptWorkspaceInvitation, addWorkspaceMember, changePassword, clearLoginFailures, declineWorkspaceInvitation, listUserInvitations, listWorkspaceInvitations, loginThrottle, recordLoginFailure, createWorkspace, deleteSession, listUserSessions, listUserWorkspaces, listWorkspaceMembers, setExperiencePreference, archiveWorkspace, listArchivedWorkspaces, renameWorkspace, restoreArchivedWorkspace, removeWorkspaceMember, revokeOtherUserSessions, revokeUserSession, updateWorkspaceMember,
 } from '../db.js';
 import { EXPERIENCES, canChooseExperience } from '../../shared/experience.js';
 import { automaticBackupConfigured, writeServerBackup } from '../backup.js';
 import { sessionCookie, accessPayload, requireRank } from './http.js';
+import { accountLoginFingerprint } from '../security.js';
+
+// رمز فعلیِ غلط در «تغییر رمز»: ۵ بار در ۱۵ دقیقه. بی این، کسی که یک نشست باز را به دست
+// آورده (مرورگر رهاشده، کوکی دزدیده) با سقف ۱۲۰ نوشتن در دقیقه رمز را حدس می‌زد تا
+// دسترسی موقتش را دائمی کند. کلید جدا از قفل ورود است تا ورود خود کاربر را نبندد.
+const passwordChangeKey = (userId) => accountLoginFingerprint(`password-change:${userId}`);
 
 export function registerAccountRoutes(app) {
   app.post('/api/auth/logout', (request, response) => {
@@ -17,7 +23,15 @@ export function registerAccountRoutes(app) {
     return response.status(204).end();
   });
   app.post('/api/auth/password', (request, response) => {
+    const throttleKey = passwordChangeKey(request.user.id);
+    const throttle = loginThrottle(throttleKey);
+    if (throttle.blocked) {
+      response.setHeader('Retry-After', String(throttle.retryAfterSeconds));
+      return response.status(429).json({ code: 'PASSWORD_CHANGE_RATE_LIMIT', message: 'رمز فعلی چند بار نادرست وارد شد؛ کمی بعد دوباره امتحان کن.', retryAfterSeconds: throttle.retryAfterSeconds });
+    }
     const result = changePassword(request.user.id, request.body?.currentPassword, request.body?.newPassword);
+    if (result.changed) clearLoginFailures(throttleKey);
+    else if (result.code === 'CURRENT_PASSWORD_INVALID') recordLoginFailure(throttleKey, new Date(), { limit: 5, lockMinutes: 15 });
     if (!result.changed) {
       const status = result.code === 'CURRENT_PASSWORD_INVALID' ? 401 : 400;
       return response.status(status).json({ code: result.code, message: result.message || 'رمز فعلی درست نیست.' });
@@ -71,11 +85,24 @@ export function registerAccountRoutes(app) {
   });
   app.get('/api/workspace/members', (request, response) => {
     if (!requireRank(request, response, 'manager')) return undefined;
-    return response.json({ items: listWorkspaceMembers(request.workspace.id) });
+    return response.json({ items: listWorkspaceMembers(request.workspace.id), invitations: listWorkspaceInvitations(request.workspace.id) });
   });
   app.post('/api/workspace/members', (request, response, next) => {
-    try { return response.status(201).json({ item: addWorkspaceMember(request.workspace.id, request.body || {}) }); }
+    try { return response.status(201).json({ item: addWorkspaceMember(request.workspace.id, request.body || {}, { invitedBy: request.user.id }) }); }
     catch (error) { error.status ||= 400; return next(error); }
+  });
+  // دعوت‌های خود کاربر: هیچ شناسهٔ کاربری از نشانی یا بدنه خوانده نمی‌شود و نقش دفتر فعال
+  // در آن نقشی ندارد (`access.js`: `/account/`).
+  app.get('/api/account/invitations', (request, response) => response.json({ items: listUserInvitations(request.user.id) }));
+  app.post('/api/account/invitations/:workspaceId/accept', (request, response, next) => {
+    try {
+      acceptWorkspaceInvitation(request.user.id, request.params.workspaceId);
+      return response.json(accessPayload(request.user, request.workspace.id));
+    } catch (error) { return next(error); }
+  });
+  app.post('/api/account/invitations/:workspaceId/decline', (request, response) => {
+    if (!declineWorkspaceInvitation(request.user.id, request.params.workspaceId)) return response.status(404).json({ code: 'INVITATION_NOT_FOUND', message: 'دعوتی برای این دفتر پیدا نشد.' });
+    return response.json(accessPayload(request.user, request.workspace.id));
   });
   // انتخاب محیط ساده یا حرفه‌ای.
   //

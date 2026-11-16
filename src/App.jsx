@@ -130,6 +130,7 @@ function accessFromPayload(result = {}) {
     workspace: result.workspace || null,
     experience: result.experience || result.workspace?.experience || 'simple',
     screens: Array.isArray(result.screens) ? result.screens : [],
+    invitations: Array.isArray(result.invitations) ? result.invitations : [],
   };
 }
 
@@ -240,6 +241,9 @@ export default function App() {
   }, []);
 
   useEffect(() => { if (authenticated && !access.user?.mustChangePassword) load(); }, [authenticated, access.user?.mustChangePassword, load]);
+  // دعوت به دفتر تا پذیرش خود کاربر عضویت نمی‌سازد؛ یک بار خبر می‌دهیم کجا تصمیم بگیرد.
+  const invitationCount = access.invitations?.length || 0;
+  useEffect(() => { if (authenticated && invitationCount > 0) notify('به یک دفتر دعوت شده‌ای؛ در «تنظیمات › دفترها و دسترسی تیم» بپذیر یا رد کن.'); }, [authenticated, invitationCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // زمان فعال برای گزارش پایلوت دفتر؛ فقط پروندهٔ کسب‌وکار.
   useActivityHeartbeat({ enabled: Boolean(authenticated && online && data.settings.profileType === 'business') });

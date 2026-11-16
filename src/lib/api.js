@@ -286,6 +286,9 @@ export const api = {
   // انتخاب محیط ساده یا حرفه‌ای؛ پاسخ، دسترسی کامل تازه است.
   setExperience: (experience) => request('/api/workspace/experience', { method: 'PUT', body: JSON.stringify({ experience }) }),
   removeMember: (userId) => request(`/api/workspace/members/${userId}`, { method: 'DELETE' }),
+  acceptInvitation: (workspaceId) => request(`/api/account/invitations/${encodeURIComponent(workspaceId)}/accept`, { method: 'POST', body: '{}' }),
+  declineInvitation: (workspaceId) => request(`/api/account/invitations/${encodeURIComponent(workspaceId)}/decline`, { method: 'POST', body: '{}' }),
+  setWorkspaceCreation: (userId, allowed) => request(`/api/security/users/${encodeURIComponent(userId)}/workspace-creation`, { method: 'PUT', body: JSON.stringify({ allowed }) }),
   bootstrap: () => request('/api/bootstrap'),
   // تحلیل‌های سنگین دفتر، جدا از `bootstrap` تا نمایش اولیه پشتشان نماند.
   insights: () => request('/api/insights'),

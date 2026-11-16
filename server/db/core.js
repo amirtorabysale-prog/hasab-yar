@@ -240,6 +240,10 @@ ensureColumn('users', "display_name TEXT NOT NULL DEFAULT ''");
 
 ensureColumn('users', 'must_change_password INTEGER NOT NULL DEFAULT 0');
 
+// اجازهٔ ساخت دفتر تازه. کاربران پیش از ۲۶ آبان ۱۴۰۵ همان رفتار قبلی را نگه می‌دارند (۱)؛
+// حسابی که مالک یک دفتر برای عضوش می‌سازد بی‌اجازه ساخته می‌شود (`db/workspaces.js`).
+ensureColumn('users', 'can_create_workspaces INTEGER NOT NULL DEFAULT 1');
+
 ensureTransactionReviewSchema(controlDb);
 
 ensureVoiceMetricSchema(controlDb);
@@ -355,7 +359,7 @@ export function repairAccountBanks(database, key = null) {
 }
 
 // جدول‌های سامانه که فقط در پایگاه کنترل معنا دارند و در فایل دفترها کپی نمی‌شوند.
-export const SYSTEM_ONLY_TABLES = new Set(['security_events', 'server_errors', 'idempotency_keys', 'account_deletion_requests', 'legal_acceptances']);
+export const SYSTEM_ONLY_TABLES = new Set(['security_events', 'server_errors', 'idempotency_keys', 'account_deletion_requests', 'legal_acceptances', 'workspace_invitations']);
 
 export function workspaceDatabase(workspaceId) {
   if (workspaceId === 'primary') { repairWorkspaceProfileType('primary', controlDb); repairAccountBanks(controlDb, 'primary'); return controlDb; }

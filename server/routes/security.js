@@ -6,6 +6,7 @@
 import { controlDb } from '../db/core.js';
 import { SECURITY_EVENT_TYPES, listSecurityEvents, listServerErrors, resolveServerError } from '../securityEvents.js';
 import { requireSystemAdmin } from './http.js';
+import { setWorkspaceCreation } from '../db.js';
 import { activeWorkspaces, workspaceDatabase } from '../db.js';
 import { verifyAuditChain } from '../auditLog.js';
 import { verifyFinancialEventAuditChain } from '../financialEvents/base.js';
@@ -41,6 +42,14 @@ export function registerSecurityRoutes(app) {
       const financialEvents = verifyFinancialEventAuditChain(database);
       return { workspaceId: workspace.id, name: workspace.name, ...auditLog, ok: auditLog.ok && financialEvents.ok, auditLog, financialEvents };
     }) });
+  });
+  // اجازهٔ ساخت دفتر برای یک کاربر (`db/workspaces.js`: `mayCreateWorkspace`).
+  app.put('/api/security/users/:userId/workspace-creation', (request, response) => {
+    if (!requireSystemAdmin(request, response)) return undefined;
+    if (typeof request.body?.allowed !== 'boolean') return response.status(400).json({ code: 'INPUT_INVALID', message: 'مقدار اجازه معتبر نیست.' });
+    return setWorkspaceCreation(request.params.userId, request.body.allowed)
+      ? response.json({ userId: request.params.userId, canCreateWorkspaces: request.body.allowed })
+      : response.status(404).json({ code: 'USER_NOT_FOUND', message: 'کاربر پیدا نشد.' });
   });
   app.post('/api/security/server-errors/:fingerprint/resolve', (request, response) => {
     if (!requireSystemAdmin(request, response)) return undefined;

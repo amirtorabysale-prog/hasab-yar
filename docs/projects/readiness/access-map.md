@@ -20,6 +20,7 @@
 | جدول | کلید دفتر | چه کسی می‌خواند |
 |---|---|---|
 | `workspace_members` | `workspace_id` | دروازهٔ دفتر، فهرست اعضای همان دفتر |
+| `workspace_invitations` | `workspace_id`، `user_id` | فهرست دعوت‌های همان دفتر (مالک و مدیر)؛ دعوت‌های خود کاربر با `user_id` نشست. هیچ پرس‌وجوی دسترسی این جدول را نمی‌خواند |
 | `workspace_plans` | `workspace_id` | وضعیت تجاری همان دفتر؛ تغییر فقط مدیر سامانه |
 | `firm_client_cache` | `workspace_id` | میز کار، فقط برای عضویت‌های کاربر |
 | `problem_reports` | `workspace_id`، `user_id` | گزارش‌دهنده و مدیر سامانه |
@@ -65,6 +66,10 @@
 | PUT | `/api/workspace/experience` | accountant |  |  |
 | PUT | `/api/workspace/members/:userId` | owner |  | userId |
 | DELETE | `/api/workspace/members/:userId` | owner |  | userId |
+| GET | `/api/account/invitations` | viewer |  |  |
+| POST | `/api/account/invitations/:workspaceId/accept` | viewer |  | workspaceId (فقط دعوت خود کاربر) |
+| POST | `/api/account/invitations/:workspaceId/decline` | viewer |  | workspaceId (فقط دعوت خود کاربر) |
+| PUT | `/api/security/users/:userId/workspace-creation` | viewer |  | userId (فقط مدیر سامانه) |
 | GET | `/api/financial-dna` | viewer | بله |  |
 | GET | `/api/firm/portfolio` | viewer |  |  |
 | GET | `/api/bootstrap` | viewer |  |  |

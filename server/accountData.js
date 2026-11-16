@@ -130,6 +130,7 @@ export function eraseAccount(database, userId, { systemAdminUsername = '' } = {}
   try {
     database.prepare('DELETE FROM sessions WHERE user_id=?').run(userId);
     database.prepare('DELETE FROM workspace_members WHERE user_id=?').run(userId);
+    if (tableExists(database, 'workspace_invitations')) database.prepare('DELETE FROM workspace_invitations WHERE user_id=? OR invited_by=?').run(userId, userId);
     if (tableExists(database, 'problem_reports')) database.prepare('DELETE FROM problem_reports WHERE user_id=?').run(userId);
     if (tableExists(database, 'idempotency_keys')) database.prepare('DELETE FROM idempotency_keys WHERE user_id=?').run(userId);
     // رمز غیرقابل‌ورود: هیچ ورودی‌ای این هش را نمی‌سازد.

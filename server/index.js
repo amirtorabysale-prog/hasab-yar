@@ -306,6 +306,9 @@ const AUDITED_ROUTES = [
   ['POST', /^\/workspace\/members$/, 'member-added'],
   ['PUT', /^\/workspace\/members\/[^/]+$/, 'member-updated'],
   ['DELETE', /^\/workspace\/members\/[^/]+$/, 'member-removed'],
+  ['POST', /^\/account\/invitations\/[^/]+\/accept$/, 'invitation-accepted'],
+  ['POST', /^\/account\/invitations\/[^/]+\/decline$/, 'invitation-declined'],
+  ['PUT', /^\/security\/users\/[^/]+\/workspace-creation$/, 'workspace-creation-changed'],
   ['POST', /^\/workspaces$/, 'workspace-created'],
   ['POST', /^\/workspaces\/[^/]+\/archive$/, 'workspace-archived'],
   ['POST', /^\/workspaces\/[^/]+\/restore$/, 'workspace-restored'],
@@ -325,9 +328,13 @@ app.use('/api', (request, response, next) => {
     // `/workspace/members/<شناسهٔ کاربر>` و `/workspaces/<شناسهٔ دفتر>/archive`
     const memberTarget = path.match(/^\/workspace\/members\/([^/]+)$/)?.[1] || null;
     const workspaceTarget = path.match(/^\/workspaces\/([^/]+)\//)?.[1] || null;
+    const invitationTarget = path.match(/^\/account\/invitations\/([^/]+)\//)?.[1] || null;
+    const creationTarget = path.match(/^\/security\/users\/([^/]+)\/workspace-creation$/)?.[1] || null;
     securityEvent(request, type, { detail: {
       ...(type.startsWith('member-') ? { targetUserId: memberTarget, role: request.body?.role || null, username: request.body?.username || null } : {}),
       ...(type === 'workspace-archived' || type === 'workspace-restored' ? { targetWorkspaceId: workspaceTarget } : {}),
+      ...(type.startsWith('invitation-') ? { targetWorkspaceId: invitationTarget } : {}),
+      ...(type === 'workspace-creation-changed' ? { targetUserId: creationTarget, allowed: Boolean(request.body?.allowed) } : {}),
     } });
   });
   return next();

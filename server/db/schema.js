@@ -213,6 +213,16 @@ export const CONTROL_SCHEMA_SQL = `
     PRIMARY KEY (workspace_id,user_id)
   );
   CREATE INDEX IF NOT EXISTS idx_workspace_members_user ON workspace_members(user_id,workspace_id);
+  -- دعوت کاربرِ موجود به یک دفتر؛ تا خودش نپذیرد عضویتی ساخته نمی‌شود.
+  CREATE TABLE IF NOT EXISTS workspace_invitations (
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role TEXT NOT NULL CHECK(role IN ('owner','manager','accountant','viewer')),
+    invited_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (workspace_id,user_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_workspace_invitations_user ON workspace_invitations(user_id);
 `;
 
 export function ensureColumnOn(database, table, definition) {

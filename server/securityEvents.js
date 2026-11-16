@@ -24,7 +24,7 @@ export const SECURITY_EVENT_TYPES = Object.freeze([
   'login-success', 'login-failure', 'login-blocked', 'logout', 'password-changed', 'password-change-failed', 'password-rehashed',
   'session-revoked', 'sessions-revoked-others', 'workspace-forbidden', 'role-forbidden',
   'csrf-rejected', 'origin-rejected', 'rate-limited', 'ai-budget-exceeded', 'input-rejected',
-  'member-added', 'member-updated', 'member-removed', 'workspace-created', 'workspace-archived', 'workspace-restored',
+  'member-added', 'member-updated', 'member-removed', 'invitation-accepted', 'invitation-declined', 'workspace-creation-changed', 'workspace-created', 'workspace-archived', 'workspace-restored',
   'backup-exported', 'backup-restored',
   'terms-accepted', 'data-exported', 'account-deletion-requested', 'account-deletion-cancelled', 'account-deletion-rejected', 'account-deleted',
 ]);

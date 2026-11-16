@@ -9,8 +9,9 @@ import {
 } from '../accountData.js';
 import { recordSecurityEvent } from '../securityEvents.js';
 import { requireSystemAdmin } from './http.js';
+import { systemAdminUsername } from '../security.js';
 
-const adminUsername = () => String(process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase();
+const adminUsername = () => systemAdminUsername();
 const event = (request, type, values = {}) => recordSecurityEvent(controlDb, { type, userId: request.user.id, workspaceId: request.workspace?.id || null, ...values });
 
 export function registerAccountDataRoutes(app) {

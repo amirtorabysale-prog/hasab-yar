@@ -1,12 +1,12 @@
 // کمک‌های مشترکِ server/index.js و فایل‌های مسیر: کوکی نشست، دسترسی، نقش و محدودیت بارگذاری.
 
 import multer from 'multer';
-import { listUserWorkspaces, automationPolicy, disabledSiteSections, scheduleShadowUnderstanding, workspaceForUser } from '../db.js';
+import { listUserWorkspaces, listUserInvitations, mayCreateWorkspace, automationPolicy, disabledSiteSections, scheduleShadowUnderstanding, workspaceForUser } from '../db.js';
 import { applySiteSections } from '../siteSections.js';
 import { roleAllows } from '../access.js';
 import { controlDb } from '../db/core.js';
 import { recordSecurityEvent } from '../securityEvents.js';
-import { networkOnlyFingerprint } from '../security.js';
+import { networkOnlyFingerprint, systemAdminUsername } from '../security.js';
 import { EXPERIENCES, experienceForRole, screensFor } from '../../shared/experience.js';
 
 export const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024, files: 1 } });
@@ -46,7 +46,9 @@ export function accessPayload(user, requestedWorkspaceId = '') {
   const workspace = workspaceForUser(user.id, requestedWorkspaceId) || workspaces[0] || null;
   const experience = workspace ? experienceForRole(workspace.role, workspace.experiencePreference) : EXPERIENCES.SIMPLE;
   return {
-    user: { id: user.id, username: user.username, displayName: user.displayName || user.username, mustChangePassword: Boolean(user.mustChangePassword), isSystemAdmin: isSystemAdmin(user) },
+    user: { id: user.id, username: user.username, displayName: user.displayName || user.username, mustChangePassword: Boolean(user.mustChangePassword), isSystemAdmin: isSystemAdmin(user), canCreateWorkspaces: mayCreateWorkspace(user.id).allowed },
+    // دعوت‌هایی که منتظر پذیرش خود کاربرند (`db/workspaces.js`).
+    invitations: listUserInvitations(user.id),
     workspaces: workspaces.map((item) => ({ ...item, experience: experienceForRole(item.role, item.experiencePreference) })),
     workspace: workspace ? { ...workspace, experience } : null,
     experience,
@@ -59,7 +61,7 @@ export function accessPayload(user, requestedWorkspaceId = '') {
 
 /** مدیر سامانه همان کاربر ADMIN_USERNAME است؛ نقش دفتر در این تصمیم نقشی ندارد. */
 export function isSystemAdmin(user) {
-  return Boolean(user?.username) && user.username === String(process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase();
+  return Boolean(user?.username) && user.username === systemAdminUsername();
 }
 
 export function requireSystemAdmin(request, response) {
