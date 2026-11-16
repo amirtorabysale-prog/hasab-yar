@@ -71,7 +71,7 @@ export { normalizePersian };
 
 // «جمع + اجزا» یک رویداد است، نه چند جابه‌جایی پول. تا وقتی مبلغ قابل ثبت و
 // تفکیک سند جداگانه تأیید نشده، حتی ردیف نقدی هم نباید ساخته شود.
-export const COMPOSITE_AMOUNT_MESSAGE = 'چند مبلغ برای یک رویداد گفته شد (جمع و اجزا)؛ هیچ ثبتی انجام نشد. مبلغ پرداخت یا دریافت و تفکیک اصل، سود، مالیات یا کسورات را با سند اصلی در بخش بررسی حسابداری مشخص کن.';
+export const COMPOSITE_AMOUNT_MESSAGE = 'چند مبلغ برای یک رویداد گفته شد (جمع و اجزا، یا مبلغ قطعی نیست)؛ هیچ ثبتی انجام نشد. مبلغ پرداخت یا دریافت و تفکیک اصل، سود، مالیات یا کسورات را با سند اصلی در بخش بررسی حسابداری مشخص کن.';
 // واژهٔ نرخ پیش از مبلغ: «ماهی/ماهیانه/هر ماه(ه)/در ماه»، «سالی/سالانه/هر سال»،
 // «هفته‌ای/هفتگی»، «روزی/روزانه»؛ با «ای»ِ محاوره‌ای («ماهی‌ای»، «سالی‌ای»).
 // «اجاره یکساله ۱۲۰ میلیون، سالی ۱۲۰ میلیون دادیم» دو خروج ۱۲۰ میلیونی می‌ساخت.
@@ -286,8 +286,41 @@ export function withUnitPriceTotals(text, spans) {
   });
 }
 
+// مبلغی که گوینده خودش نمی‌داند: «۲ میلیون یا ۳ میلیون»، «دو یا سه میلیون»، «بین ۲ تا ۳
+// میلیون»، «دو سه میلیون». پیش از ۲۵ آبان ۱۴۰۵ «دو سه میلیون» و «ده بیست میلیون» جمع زده
+// می‌شدند (۵ و ۳۰ میلیون)، «دو یا سه» با اطمینان ۳ می‌شد و «۲ … یا شاید ۳» دو ردیف نقدی
+// می‌ساخت. قاعدهٔ پروژه: مبلغی که از متن قطعی درنمی‌آید حدس زده نمی‌شود؛ یک پرونده، بی
+// ردیف نقدی، برای حسابدار (همان مسیر hasCompositeAmounts). آزمون: test/stress-scenarios-new20.test.js.
+const SPOKEN_STEP = Object.freeze([
+  // «یه دو میلیونی» یعنی «حدود دو میلیون» (یه = تقریب، مثل «یه ۲ میلیونی»)، نه بازهٔ یک تا دو.
+  ['دو', 'سه', 'چهار', 'پنج', 'شش', 'هفت', 'هشت', 'نه', 'ده'],
+  ['ده', 'بیست', 'سی', 'چهل', 'پنجاه', 'شصت', 'هفتاد', 'هشتاد', 'نود'],
+  ['صد', 'دویست', 'سیصد', 'چهارصد', 'پانصد|پونصد', 'ششصد', 'هفتصد', 'هشتصد', 'نهصد'],
+]);
+const AMOUNT_SCALE = '(?:هزار|تومن|تومان|میلیون|ملیون|میلیارد|ریال)';
+const AMOUNT_TOKEN = `(?:\\d[\\d,٬.]*|یک|یه|${SPOKEN_STEP.flat().join('|')})`;
+// دو عدد پشت‌سرهم از یک رده، دومی گام بعدی اولی، و بی «و»: «دو سه»، «ده بیست»، «صد دویست».
+// «سیصد پنجاه هزار» (۳۵۰ هزار بی «و») دو ردهٔ جداست و بازه نیست.
+const ADJACENT_RANGE = new RegExp(SPOKEN_STEP.flatMap((row) => row.slice(0, -1).map((word, index) => (
+  `(?<![آ-ی])(?:${word})\\s+(?:${row[index + 1]})(?![آ-ی])\\s*(?:تا\\s*)?${AMOUNT_SCALE}`))).join('|'));
+const UNCERTAIN_AMOUNT = new RegExp([
+  // «۲ میلیون یا ۳ میلیون»، «دو یا سه میلیون»، «۲ میلیون دادیم یا شاید ۳ میلیون»
+  `(?<![آ-ی\\d])${AMOUNT_TOKEN}\\s*${AMOUNT_SCALE}?[^.؟!،\\n]{0,25}?\\s+یا\\s+(?:شاید\\s+|هم\\s+|حتی\\s+|حدود\\s+)?${AMOUNT_TOKEN}(?![آ-ی])\\s*${AMOUNT_SCALE}?`,
+  // «بین ۲ تا ۳ میلیون»، «از ۲ تا ۳ میلیون»، «بین ۲ و ۳ میلیون»
+  `(?:بین|از)\\s+${AMOUNT_TOKEN}\\s*${AMOUNT_SCALE}?\\s+(?:تا|و)\\s+${AMOUNT_TOKEN}(?![آ-ی])\\s*${AMOUNT_SCALE}`,
+  // «۲ میلیون تا ۳ میلیون»: هر دو سو واحد دارند؛ «دو تا ۵ میلیونی» (شمار کالا) نه.
+  `${AMOUNT_TOKEN}\\s*${AMOUNT_SCALE}\\s+تا\\s+${AMOUNT_TOKEN}\\s*${AMOUNT_SCALE}`,
+].join('|'));
+
+/** گوینده مبلغ را قطعی نگفته: دو مبلغ با «یا»، بازه، یا «دو سه میلیون». */
+export function hasUncertainAmount(input) {
+  const normalized = normalizePersian(input);
+  return ADJACENT_RANGE.test(normalized) || UNCERTAIN_AMOUNT.test(normalized);
+}
+
 export function hasCompositeAmounts(input) {
   const normalized = normalizePersian(input);
+  if (hasUncertainAmount(normalized)) return true;
   const spans = extractAmounts(normalized).spans;
   if (spans.length < 2) return false;
   return /سرمایه.*(?:افزایش|کاهش)|بدهکار.*(?:ببخش|می بخشم|می‌بخشم)/.test(normalized)
@@ -347,8 +380,13 @@ const SCALE_SUFFIX_PATTERN = /(?<![آ-ی])(هزار|میلیون|میلیارد)
 // میلیونه» ده و دو تومان خوانده می‌شدند. فقط پس از عدد، تا «هزاره» مبلغ نشود.
 const SCALE_COPULA_PATTERN = new RegExp(`(?<=(?:\\d|(?<![آ-ی])(?:${JOINABLE_VALUES.join('|')}))\\s*)(هزار|میلیون|میلیارد)(?:ی)?ه(?![آ-ی])`, 'g');
 
+// مقیاسِ چسبیده به واحد پول: «۳۵۰هزارتومن» ۳۵۰ تومان خوانده می‌شد و مقیاسش پرسیده می‌شد
+// (۲۵ آبان ۱۴۰۵، سناریوی N18). «هزار تومن» جدا از قبل درست بود.
+const SCALE_CURRENCY_PATTERN = /(?<![آ-ی])(هزار|میلیون|ملیون|میلیارد)(تومن|تومان|ریال)(?=ی?(?![آ-ی]))/g;
+
 export function repairNumberSpeech(text) {
   return String(text || '')
+    .replace(SCALE_CURRENCY_PATTERN, '$1 $2')
     .replace(SCALE_SUFFIX_PATTERN, '$1')
     .replace(SCALE_COPULA_PATTERN, '$1')
     .replace(JOINED_SCALE_PATTERN, '$1 $2')

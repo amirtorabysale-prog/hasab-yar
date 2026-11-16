@@ -111,10 +111,16 @@ const NOT_NAME_NEIGHBOR = new RegExp('^(?:از|به|با|برای|تو|توی|د
   + '|دادیم|دادم|داد|دادن|دادند|ریختیم|ریختم|ریخت|ریختن|زدیم|زدم|زد|زدن|واریز|پرداخت|برداشت|انتقال|منتقل|کردیم|کردم|کرد|کردن|شد|شده|کم|کسر|رفت|اومد|آمد|گرفتیم|گرفتم|گرفت|خریدیم|خریدم|فروختیم)$');
 const NAME_WORD = (word) => Boolean(word) && /^[آ-ی‌]{2,}$/.test(word) && !NOT_NAME_NEIGHBOR.test(word);
 const SANDWICHED = new RegExp(`(?<=(?:^|\\s)(\\S+)\\s+)(?:${STRONG_ALIASES.join('|')})(?=\\s+(\\S+))`, 'g');
+// نامی که با واژهٔ بانکی **آغاز** می‌شود، در آغاز جمله یا بند: «صادرات گستر ۵۰ میلیون واریز کرد»،
+// «ملت پلاستیک ۱۲ میلیون داد» (۲۵ آبان ۱۴۰۵، سناریوهای N04 و N05). همسایهٔ چپ ندارد، پس
+// SANDWICHED آن را نمی‌دید و پول به حساب بانک صادرات یا ملت نشانده می‌شد. همسایهٔ راست همان
+// قاعدهٔ NAME_WORD را دارد: «ملت ۵ میلیون دادیم» و «ملت قسط دادیم» بانک می‌مانند.
+const LEADING = new RegExp(`(?<=(?:^|[،,.؛:!؟?])\\s*)(?:${STRONG_ALIASES.join('|')})(?=\\s+(\\S+))`, 'g');
 
 export function maskNonBankNames(normalized) {
   return String(normalized || '').replace(NON_BANK_NAME, (match) => ' '.repeat(match.length))
-    .replace(SANDWICHED, (match, left, right) => (NAME_WORD(left) && NAME_WORD(right) ? ' '.repeat(match.length) : match));
+    .replace(SANDWICHED, (match, left, right) => (NAME_WORD(left) && NAME_WORD(right) ? ' '.repeat(match.length) : match))
+    .replace(LEADING, (match, right) => (NAME_WORD(right) ? ' '.repeat(match.length) : match));
 }
 
 /**

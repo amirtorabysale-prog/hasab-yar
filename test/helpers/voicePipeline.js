@@ -1,5 +1,6 @@
 import { extractAmounts, hasCompositeAmounts, parseFinancialText } from '../../shared/parser.js';
 import { chequeActionDraft } from '../../shared/chequeActionDraft.js';
+import { detectCaptureTransfer } from '../../shared/bankSpeech.js';
 import { detectVoiceIntent, intentToFinancialEvent } from '../../shared/voiceIntent.js';
 import { detectSettleIntent } from '../../shared/settleSpeech.js';
 import { asFundedSpend, detectPartnerFundedSpend, detectPartnerPaidDebt } from '../../shared/partnerPaidSpeech.js';
@@ -31,6 +32,8 @@ import { natureNeedsAccountant, readEventNature, readNonCashInstrument, readExpl
 export function runVoice(text, {
   today = '2026-09-23T00:00:00.000Z', vat = { ratesBps: [1000], rateBps: 1000, outputTax: 0 },
   openDocuments = undefined, counterpartyBalance = null,
+  // حساب‌های دفتر برای کارت انتقال؛ پیش‌فرض: صندوق و سه بانک رایج.
+  accounts = [{ id: 'cash', kind: 'cash' }, { id: 'bank-mellat', kind: 'bank', bankId: 'mellat' }, { id: 'bank-tejarat', kind: 'bank', bankId: 'tejarat' }, { id: 'bank-melli', kind: 'bank', bankId: 'melli' }],
 } = {}) {
   const now = new Date(today);
   // routeIntent در برنامه پیش از تسویه و نیت‌های ساختاری همین کنترل را اجرا
@@ -43,6 +46,13 @@ export function runVoice(text, {
   const partnerPaid = detectPartnerPaidDebt(text, { now });
   if (partnerPaid) {
     return { path: 'partner-settle', items: [{ outcome: 'ask', fact: 'settlement-target', amount: partnerPaid.amount, noCashRow: true, paidBy: partnerPaid.paidBy, contactName: partnerPaid.contactName }] };
+  }
+  // انتقال میان صندوق و بانک‌های خود دفتر: کارت انتقال (همان `routeIntent`، پیش از چک و تسویه).
+  // تا ۲۵ آبان ۱۴۰۵ این گام در این ابزار نبود و «۲۰ میلیون از صندوق ریختم به حساب ملت» این‌جا
+  // هزینه با پرسش «بابت چه؟» دیده می‌شد، در حالی که برنامه کارت انتقال باز می‌کرد.
+  const transfer = detectCaptureTransfer(text, { accounts, now });
+  if (transfer) {
+    return { path: 'transfer', items: [{ outcome: 'transfer', amount: transfer.amount, fee: transfer.fee || 0, fromAccountId: transfer.fromAccountId, toAccountId: transfer.toAccountId }] };
   }
   // وصول، پاس، سپردن، برگشت و واگذاریِ چکی که در دفتر هست: کارت چکِ دفتر (همان `routeIntent`).
   const chequeAction = chequeActionDraft(text, { now });
