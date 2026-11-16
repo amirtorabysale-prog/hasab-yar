@@ -47,6 +47,12 @@ const TYPE_LONG = 0x04;
 const TYPE_DOUBLE = 0x07;
 const TYPE_TEXT = 0x0a;
 
+// Jet در هر جدول حداکثر ۲۵۵ ستون و ۳۲ ایندکس دارد. بی این سقف، فایل دست‌ساز با شمار
+// ستون ۶۵۵۳۵ در هر صفحه، خواندن الگو را صدها میلیون گام می‌کرد.
+const MAX_COLUMNS = 255;
+const MAX_REAL_INDEXES = 32;
+const MAX_ROWS_PER_PAGE = Math.floor((PAGE_SIZE - DATA_ROW_OFFSETS) / 2);
+
 const DATE_SHAPE = /^\d{4}\/\d{2}\/\d{2}$/;
 
 function transferError(message, code = 'PARSIAN_TRANSFER_INVALID', status = 400) {
@@ -65,8 +71,10 @@ function readColumns(buffer, tdefPage) {
   const base = pageOffset(tdefPage);
   const numCols = buffer.readUInt16LE(base + TDEF_NUM_COLS);
   const numRealIdx = buffer.readInt32LE(base + TDEF_NUM_REAL_IDX);
+  if (numCols > MAX_COLUMNS || numRealIdx < 0 || numRealIdx > MAX_REAL_INDEXES) return [];
   let cursor = base + TDEF_INDEX_BLOCK + TDEF_INDEX_ENTRY * numRealIdx;
   const columns = [];
+  if (cursor + numCols * TDEF_COLUMN_ENTRY > buffer.length) return [];
   for (let i = 0; i < numCols; i++) {
     const def = buffer.subarray(cursor, cursor + TDEF_COLUMN_ENTRY);
     columns.push({
@@ -79,6 +87,7 @@ function readColumns(buffer, tdefPage) {
     cursor += TDEF_COLUMN_ENTRY;
   }
   for (const column of columns) {
+    if (cursor + 2 > buffer.length) return [];
     const length = buffer.readUInt16LE(cursor); cursor += 2;
     column.name = buffer.subarray(cursor, cursor + length).toString('utf16le');
     cursor += length;
@@ -439,6 +448,7 @@ export function readParsianDocuments(buffer) {
   for (const page of template.dataPages) {
     const base = pageOffset(page);
     const count = buffer.readUInt16LE(base + DATA_ROW_COUNT);
+    if (count > MAX_ROWS_PER_PAGE) throw transferError('ساختار صفحهٔ دادهٔ فایل انتقال سالم نیست.', 'PARSIAN_TRANSFER_CORRUPT');
     const offsets = [];
     for (let i = 0; i < count; i++) offsets.push(buffer.readUInt16LE(base + DATA_ROW_OFFSETS + i * 2));
     offsets.forEach((offset, index) => {

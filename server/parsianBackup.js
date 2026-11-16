@@ -28,6 +28,10 @@ const PAGE_TYPES = new Set([1, 2, 3, 8, 9, 10, 11, 13, 16, 17]);
 const DATA_PAGE = 1;
 const SYSOBJECTS = 1;
 const SYSCOLUMNS = 3;
+// بکاپ ۶۴ مگابایتی واقعی به این شمار ردیف نمی‌رسد (هر ردیف سند با slot خودش ده‌ها بایت
+// جا می‌گیرد). فایل دست‌ساز می‌توانست با هزاران slot که همه به یک ردیف اشاره می‌کنند ده‌ها
+// میلیون ردیف بسازد و حافظهٔ سرور را برای همهٔ دفترها تمام کند.
+export const PARSIAN_BACKUP_MAX_RECORDS = 750_000;
 const JALALI_DATE = /^(\d{4})\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])$/;
 
 // ستون‌هایی که از هر جدول پارسیان لازم است. نام ستون از syscolumns پیدا می‌شود؛
@@ -213,15 +217,24 @@ function liveRecords(page, stats) {
   const header = pageHeader(page);
   const records = [];
   const limit = PAGE_SIZE - 2 * header.slotCount;
+  const seen = new Set();
   for (let slot = 0; slot < header.slotCount; slot += 1) {
     const offset = page.readUInt16LE(PAGE_SIZE - 2 - 2 * slot);
     if (offset === 0) continue; // ردیف حذف‌شده
+    // دو slot هرگز به یک ردیف اشاره نمی‌کنند؛ تکرارش یعنی صفحه دست‌ساز یا خراب است.
+    if (seen.has(offset)) { stats.brokenRecords += 1; continue; }
+    seen.add(offset);
     const record = readRecord(page, offset, limit);
     if (!record) { stats.brokenRecords += 1; continue; }
     // ۰ ردیف اصلی، ۱ ردیف جابه‌جاشده (forwarded). ۲ نشانی ردیف جابه‌جاشده است
     // و دادهٔ خودش را ندارد؛ بقیه ردیف ایندکس یا شبح (ghost) هستند.
     if (record.kind === 0 || record.kind === 1) records.push(record);
     else stats.skippedRecords += 1;
+  }
+  const budget = stats.budget || stats;
+  budget.records = (budget.records || 0) + records.length;
+  if (budget.records > PARSIAN_BACKUP_MAX_RECORDS) {
+    throw parseError(`شمار ردیف‌های این فایل از سقف ${PARSIAN_BACKUP_MAX_RECORDS} گذشت؛ بکاپ واقعی پارسیان به این اندازه نمی‌رسد.`, 'PARSIAN_BACKUP_TOO_MANY_ROWS', 413);
   }
   return records;
 }
@@ -492,7 +505,7 @@ function unreadTables(context) {
     let rows = 0;
     for (const page of context.pagesByObject.get(objectId) || []) {
       if (!context.allocated(pageHeader(page).pageId)) continue;
-      rows += liveRecords(page, { brokenRecords: 0, skippedRecords: 0 }).length;
+      rows += liveRecords(page, { brokenRecords: 0, skippedRecords: 0, budget: context.stats }).length;
     }
     if (rows) result.push({ name, rows });
   }

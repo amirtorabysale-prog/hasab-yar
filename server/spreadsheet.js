@@ -197,9 +197,61 @@ function escapeXml(value) {
 function unescapeXml(value) {
   return String(value ?? '')
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_match, code) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([0-9a-fA-F]+);/g, (_match, code) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/&#(\d+);/g, (_match, code) => codePoint(Number(code)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_match, code) => codePoint(parseInt(code, 16)))
     .replace(/&amp;/g, '&');
+}
+
+// ارجاع عددی بیرون از بازهٔ یونیکد (مثل &#99999999999;) نباید خواندن را با خطای سرور بیندازد.
+function codePoint(code) {
+  return Number.isInteger(code) && code >= 0 && code <= 0x10FFFF ? String.fromCodePoint(code) : '';
+}
+
+/**
+ * عنصرهای `<tag ...>...</tag>` و `<tag .../>` یک متن XML، در زمان خطی.
+ *
+ * الگوی قبلی (`<row[^>]*>([\s\S]*?)</row>`) روی فایل دست‌ساز درجهٔ دو بود: هر `<row`
+ * بی‌پایان تا ته فایل را می‌گشت و فایل ۲۰۰ کیلوبایتی سرور را ۷ ثانیه قفل می‌کرد. این‌جا
+ * نبودن `>` یا تگ پایانی یعنی دیگر هیچ عنصر کاملی در ادامه نیست و گشتن تمام می‌شود.
+ */
+function* elements(xml, tag) {
+  const open = `<${tag}`;
+  const close = `</${tag}>`;
+  let position = 0;
+  while (position < xml.length) {
+    const start = xml.indexOf(open, position);
+    if (start < 0) return;
+    const after = xml.charCodeAt(start + open.length);
+    // «<c» نباید «<col» را بگیرد: پس از نام فقط فاصله، «>» یا «/» می‌آید.
+    if (!(after === 62 || after === 47 || after === 32 || after === 9 || after === 10 || after === 13)) { position = start + open.length; continue; }
+    const tagEnd = xml.indexOf('>', start + open.length);
+    if (tagEnd < 0) return;
+    if (xml.charCodeAt(tagEnd - 1) === 47) {
+      yield { attributes: xml.slice(start + open.length, tagEnd - 1), body: '' };
+      position = tagEnd + 1;
+      continue;
+    }
+    const bodyEnd = xml.indexOf(close, tagEnd + 1);
+    if (bodyEnd < 0) return;
+    yield { attributes: xml.slice(start + open.length, tagEnd), body: xml.slice(tagEnd + 1, bodyEnd) };
+    position = bodyEnd + close.length;
+  }
+}
+
+function attribute(attributes, name) {
+  const match = attributes.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`));
+  return match ? match[1] : null;
+}
+
+function innerText(body, tag) {
+  let text = '';
+  for (const part of elements(body, tag)) text += unescapeXml(part.body);
+  return text;
+}
+
+function firstValue(body) {
+  for (const part of elements(body, 'v')) return unescapeXml(part.body);
+  return '';
 }
 
 export function columnName(index) {
@@ -288,30 +340,29 @@ export function buildWorkbook(sheets = []) {
 
 function parseSharedStrings(xml) {
   if (!xml) return [];
-  return [...xml.matchAll(/<si>([\s\S]*?)<\/si>/g)].map((match) => (
-    // یک si می‌تواند چند بخش <t> داشته باشد (متن با قالب‌بندی جزئی).
-    [...match[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((part) => unescapeXml(part[1])).join('')
-  ));
+  // یک si می‌تواند چند بخش <t> داشته باشد (متن با قالب‌بندی جزئی).
+  return [...elements(xml, 'si')].map((item) => innerText(item.body, 't'));
 }
 
 function parseSheet(xml, sharedStrings, budget) {
   const rows = [];
-  for (const rowMatch of xml.matchAll(/<row[^>]*r="(\d+)"[^>]*>([\s\S]*?)<\/row>/g)) {
-    const rowNumber = Number(rowMatch[1]);
+  let previousRow = 0;
+  for (const rowElement of elements(xml, 'row')) {
+    // r در استاندارد اختیاری است؛ ردیف بی‌شماره، ردیف بعد از قبلی است.
+    const declared = attribute(rowElement.attributes, 'r');
+    const rowNumber = declared == null ? previousRow + 1 : (/^\d+$/.test(declared) ? Number(declared) : NaN);
+    previousRow = rowNumber;
     if (!Number.isSafeInteger(rowNumber) || rowNumber < 1 || rowNumber > SPREADSHEET_LIMITS.maxRows) {
       throw spreadsheetError(`شمارهٔ ردیف اکسل بیش از سقف ${SPREADSHEET_LIMITS.maxRows} است.`, 'SPREADSHEET_TOO_MANY_ROWS', 413);
     }
     const cells = [];
-    for (const cellMatch of rowMatch[2].matchAll(/<c([^>]*)\/>|<c([^>]*)>([\s\S]*?)<\/c>/g)) {
-      const attributes = cellMatch[1] ?? cellMatch[2] ?? '';
-      const body = cellMatch[3] ?? '';
-      const reference = attributes.match(/r="([A-Z]+\d+)"/)?.[1];
-      const type = attributes.match(/t="([^"]+)"/)?.[1] || 'n';
+    for (const { attributes, body } of elements(rowElement.body, 'c')) {
+      const reference = attributes.match(/(?:^|\s)r="([A-Z]+\d+)"/)?.[1];
+      const type = attribute(attributes, 't') || 'n';
       let value = '';
-      if (type === 'inlineStr') value = [...body.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((part) => unescapeXml(part[1])).join('');
-      else if (type === 's') value = sharedStrings[Number(unescapeXml(body.match(/<v>([\s\S]*?)<\/v>/)?.[1] || '-1'))] ?? '';
-      else if (type === 'str' || type === 'e') value = unescapeXml(body.match(/<v>([\s\S]*?)<\/v>/)?.[1] || '');
-      else value = unescapeXml(body.match(/<v>([\s\S]*?)<\/v>/)?.[1] || '');
+      if (type === 'inlineStr') value = innerText(body, 't');
+      else if (type === 's') value = sharedStrings[Number(firstValue(body) || '-1')] ?? '';
+      else value = firstValue(body);
       const target = reference ? columnIndex(reference) : cells.length;
       if (target < 0 || target >= SPREADSHEET_LIMITS.maxColumns) {
         throw spreadsheetError(`تعداد ستون‌های اکسل بیش از سقف ${SPREADSHEET_LIMITS.maxColumns} است.`, 'SPREADSHEET_TOO_MANY_COLUMNS', 413);
@@ -340,22 +391,28 @@ export function readWorkbook(buffer) {
   if (!workbook) throw spreadsheetError('این فایل شیت اکسل ندارد.', 'SPREADSHEET_NOT_XLSX');
   const sharedStrings = parseSharedStrings(files.get('xl/sharedStrings.xml')?.toString('utf8'));
 
-  const relationships = new Map([...(files.get('xl/_rels/workbook.xml.rels')?.toString('utf8') || '')
-    .matchAll(/<Relationship\s[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/g)]
-    .map((match) => [match[1], match[2].replace(/^\/?xl\//, '').replace(/^\//, '')]));
+  const relationships = new Map();
+  for (const { attributes } of elements(files.get('xl/_rels/workbook.xml.rels')?.toString('utf8') || '', 'Relationship')) {
+    const id = attribute(attributes, 'Id');
+    const target = attribute(attributes, 'Target');
+    if (id && target) relationships.set(id, target.replace(/^\/?xl\//, '').replace(/^\//, ''));
+  }
 
   const sheets = [];
   const budget = { cells: 0 };
   let fallbackIndex = 0;
-  for (const match of workbook.matchAll(/<sheet\s[^>]*?name="([^"]*)"[^>]*?(?:r:id="([^"]+)")?[^>]*\/>/g)) {
+  for (const { attributes } of elements(workbook, 'sheet')) {
+    const sheetName = attribute(attributes, 'name');
+    if (sheetName == null) continue;
+    const relationId = attribute(attributes, 'r:id');
     fallbackIndex += 1;
     if (fallbackIndex > SPREADSHEET_LIMITS.maxSheets) {
       throw spreadsheetError(`تعداد شیت‌های اکسل بیش از سقف ${SPREADSHEET_LIMITS.maxSheets} است.`, 'SPREADSHEET_TOO_MANY_SHEETS', 413);
     }
-    const target = (match[2] && relationships.get(match[2])) || `worksheets/sheet${fallbackIndex}.xml`;
+    const target = (relationId && relationships.get(relationId)) || `worksheets/sheet${fallbackIndex}.xml`;
     const xml = files.get(`xl/${target}`)?.toString('utf8');
     if (!xml) continue;
-    sheets.push({ name: unescapeXml(match[1]), rows: parseSheet(xml, sharedStrings, budget) });
+    sheets.push({ name: unescapeXml(sheetName), rows: parseSheet(xml, sharedStrings, budget) });
   }
   if (!sheets.length) throw spreadsheetError('هیچ شیت قابل خواندنی در فایل پیدا نشد.', 'SPREADSHEET_NO_SHEET');
   return sheets;
