@@ -146,12 +146,16 @@ export function createJournalBatch(database, documents = [], { createdBy = null,
   if (list.length > 200) throw accountingError('در هر بار حداکثر ۲۰۰ سند قابل ثبت است.', 'JOURNAL_BATCH_TOO_LARGE');
 
   const errors = [];
+  // هر دوره یک بار سنجیده می‌شود، نه یک بار برای هر سند: سنجش دوره هر بار کل schema را
+  // دوباره اجرا می‌کند و ۲۰۰ سند یک ماه ۲۰۰ بار همان کار را می‌کرد.
+  const openPeriods = new Set();
   const prepared = list.map((document, index) => {
     const position = index + 1;
     const occurredAt = document?.occurredAt || new Date().toISOString();
     if (Number.isNaN(new Date(occurredAt).getTime())) { errors.push({ position, message: 'تاریخ سند معتبر نیست.' }); return null; }
     try {
-      assertAccountingPeriodOpen(database, periodForDate(occurredAt, timeZone));
+      const period = periodForDate(occurredAt, timeZone);
+      if (!openPeriods.has(period)) { assertAccountingPeriodOpen(database, period); openPeriods.add(period); }
       // پیش از شروع تراکنش، هر سند جداگانه سنجیده می‌شود تا خطا با شمارهٔ سند برگردد.
       validateLines(database, document?.lines);
     } catch (error) { errors.push({ position, message: error.message, code: error.code }); return null; }

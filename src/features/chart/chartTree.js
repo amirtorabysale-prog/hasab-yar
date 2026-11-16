@@ -1,5 +1,5 @@
 // منطق خالصِ درخت کدینگ — جدا از کامپوننت تا آزمون‌پذیر باشد.
-import { matchesQuery, searchText } from '../../lib/listSearch.js';
+import { queryMatcher, searchText } from '../../lib/listSearch.js';
 import { normalizePersian } from '../../../shared/normalize.js';
 
 const digits = (value) => normalizePersian(String(value ?? '')).replace(/\D/g, '');
@@ -23,13 +23,14 @@ export function buildChartTree(accounts = []) {
  */
 export function filterChartTree(roots, { query = '', type = '', showInactive = true } = {}) {
   const searching = Boolean(query.trim());
+  const matches = queryMatcher(query);
   // زیرشاخهٔ کاملِ گره‌ای که خودش پیدا شده: بسته می‌ماند ولی باز کردنش فرزندها را نشان می‌دهد.
   const plain = (node) => (!showInactive && !node.active ? null
     : { ...node, children: node.children.map(plain).filter(Boolean), matched: false, openForSearch: false });
   const walk = (node) => {
     if (!showInactive && !node.active) return null;
     const hits = node.children.map(walk).filter(Boolean);
-    const self = (!type || node.type === type) && (!searching || matchesQuery(searchText(node.code, node.name), query));
+    const self = (!type || node.type === type) && (!searching || matches(searchText(node.code, node.name)));
     if (!self && !hits.length) return null;
     const children = hits.length || !searching ? hits : node.children.map(plain).filter(Boolean);
     return { ...node, children, matched: searching && self, openForSearch: searching && hits.length > 0 };

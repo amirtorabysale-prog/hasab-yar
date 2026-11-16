@@ -191,7 +191,8 @@ export function counterpartyCard(contactId, { from = '', to = '' } = {}) {
    * ولی چیزی که از کارت حساب انتظار می‌رود، گردش حسابداری نیست: همهٔ داد و
    * ستد با آن شخص است. پس ثبت‌های وصل‌شده هم می‌آیند. ثبت‌هایی که تسویهٔ سند
    * هستند (`allocated`) کنار گذاشته می‌شوند، چون ردشان از قبل در دفتر کل هست
-   * و دو بار شمرده می‌شدند.
+   * و دو بار شمرده می‌شدند. ثبت حذف‌شده هم بیرون است: پیش از ۲۵ آبان ۱۴۰۵ پرداختی که حذف
+   * می‌شد در کارت و فهرست اشخاص می‌ماند و مانده را غلط نشان می‌داد.
    */
   // ثبتی که سندش به حساب خودِ همین شخص خورده، از ردیف‌های دفتر بالا آمده و
   // شمردن دوباره‌اش مانده را دو برابر می‌کند. این از وقتی ممکن شد که پرداخت
@@ -204,7 +205,7 @@ export function counterpartyCard(contactId, { from = '', to = '' } = {}) {
     : new Set();
   const direct = db.prepare(`SELECT transactions.id,transactions.occurred_at AS occurredAt,
       transactions.raw_text AS memo,transactions.category,transactions.type,transactions.amount
-    FROM transactions WHERE contact_id=? AND status!='allocated' AND capital_flow='' AND accounting_role=''`).all(contact.id)
+    FROM transactions WHERE contact_id=? AND status NOT IN ('allocated','deleted') AND capital_flow='' AND accounting_role=''`).all(contact.id)
     .filter((row) => !postedToOwnAccount.has(row.id))
     .map((row) => ({
       id: row.id,
@@ -332,4 +333,88 @@ export function openDocumentsFor(contactId) {
 export function contactLedgerAccounts(contactId) {
   const contact = db.prepare('SELECT id,name FROM contacts WHERE id=?').get(String(contactId || ''));
   return contact ? counterpartyAccounts(contact) : [];
+}
+
+/**
+ * مانده و «بی‌سند» همهٔ اشخاص با چند پرس‌وجو، برای فهرست اشخاص و نمای کلی.
+ *
+ * `listContacts` برای هر شخص کل کارتش را می‌ساخت (`counterpartyBalance`) و جدا
+ * `ledgerSideBalances` را می‌خواند. با ۵۲۹ شخص بکاپ پارسیان این بیش از هزار پرس‌وجو بود و
+ * `/api/contacts` و `/api/bootstrap` (هر بار باز شدن برنامه) و نمای کلی هر کدام ۴۰۰ تا ۵۰۰
+ * میلی‌ثانیه سرور را نگه می‌داشتند (docs/projects/readiness/performance.md).
+ *
+ * قاعدهٔ «یک عدد» سر جایش است: این تابع همان قاعده‌های `counterpartyCard` (بی بازه) و
+ * `ledgerSideBalances` را گروهی اجرا می‌کند، و `test/contact-balances-batch.test.js` برای هر
+ * شخص در دفتری با همهٔ منبع‌ها می‌سنجد که عددش با خود کارت یکی است.
+ */
+export function counterpartyBalancesForAll() {
+  const contacts = db.prepare('SELECT id,name FROM contacts').all();
+  const keyOf = (value) => String(value || '').trim().slice(0, 120);
+  const cardHoles = CARD_KINDS.map(() => '?').join(',');
+  // حساب‌های به نام اشخاص و جمع گردش هر کدام.
+  const accounts = db.prepare(`SELECT ledger_accounts.id,ledger_accounts.source_kind AS sourceKind,ledger_accounts.source_key AS sourceKey,
+      COALESCE((SELECT SUM(debit)-SUM(credit) FROM journal_lines WHERE journal_lines.account_id=ledger_accounts.id),0) AS net
+    FROM ledger_accounts WHERE source_kind IN (${cardHoles})`).all(...CARD_KINDS);
+  const accountsByKey = new Map();
+  for (const account of accounts) {
+    if (!accountsByKey.has(account.sourceKey)) accountsByKey.set(account.sourceKey, []);
+    accountsByKey.get(account.sourceKey).push(account);
+  }
+  const accountsOf = (contact, kinds) => {
+    const keys = [...new Set([keyOf(contact.id), keyOf(contact.name)].filter(Boolean))];
+    return keys.flatMap((key) => accountsByKey.get(key) || []).filter((account) => kinds.includes(account.sourceKind));
+  };
+  // ثبت‌هایی که سندشان به حساب‌های به‌نامِ شخص خورده: شناسهٔ تراکنش ← حساب‌های لمس‌شده.
+  const touched = new Map();
+  for (const row of db.prepare(`SELECT DISTINCT journal_entries.source_id AS transactionId,journal_lines.account_id AS accountId
+      FROM journal_entries JOIN journal_lines ON journal_lines.entry_id=journal_entries.id
+      JOIN ledger_accounts ON ledger_accounts.id=journal_lines.account_id
+      WHERE journal_entries.source_type='transaction' AND ledger_accounts.source_kind IN (${cardHoles})`).all(...CARD_KINDS)) {
+    if (!touched.has(row.transactionId)) touched.set(row.transactionId, new Set());
+    touched.get(row.transactionId).add(row.accountId);
+  }
+  const directByContact = new Map();
+  for (const row of db.prepare(`SELECT id,contact_id AS contactId,type,amount FROM transactions
+      WHERE contact_id IS NOT NULL AND status NOT IN ('allocated','deleted') AND capital_flow='' AND accounting_role=''`).all()) {
+    if (!directByContact.has(row.contactId)) directByContact.set(row.contactId, []);
+    directByContact.get(row.contactId).push(row);
+  }
+  // سندهای باز طلب و بدهی (تعهد و فاکتور)، با همان شرط‌های `openDocumentsFor`.
+  const covered = new Map();
+  const cover = (contactId, direction, remaining) => {
+    if (!covered.has(contactId)) covered.set(contactId, { payable: 0, receivable: 0 });
+    covered.get(contactId)[direction] += Number(remaining || 0);
+  };
+  for (const row of db.prepare(`SELECT contact_id AS contactId,direction,amount-COALESCE(paid_amount,0) AS remaining
+      FROM obligations WHERE contact_id IS NOT NULL AND status='open' AND amount-COALESCE(paid_amount,0) > 0`).all()) {
+    if (row.direction === 'payable' || row.direction === 'receivable') cover(row.contactId, row.direction, row.remaining);
+  }
+  for (const row of db.prepare(`SELECT contact_id AS contactId,document_type AS documentType,
+      total-COALESCE((SELECT SUM(amount) FROM invoice_payments WHERE invoice_id=invoices.id),0) AS remaining
+      FROM invoices WHERE contact_id IS NOT NULL AND status='sent'`).all()) {
+    if (Number(row.remaining) > 0) cover(row.contactId, row.documentType === 'purchase' ? 'payable' : 'receivable', row.remaining);
+  }
+
+  const result = new Map();
+  for (const contact of contacts) {
+    const card = accountsOf(contact, CARD_KINDS);
+    const ownIds = new Set(card.map((account) => account.id));
+    let balance = card.reduce((sum, account) => sum + Number(account.net || 0), 0);
+    for (const row of directByContact.get(contact.id) || []) {
+      const hitOwn = [...(touched.get(row.id) || [])].some((accountId) => ownIds.has(accountId));
+      if (hitOwn) continue;
+      balance += row.type === 'expense' ? Number(row.amount || 0) : row.type === 'income' ? -Number(row.amount || 0) : 0;
+    }
+    const trade = accountsOf(contact, COUNTERPARTY_KINDS);
+    const sumKind = (kind) => trade.filter((account) => account.sourceKind === kind).reduce((sum, account) => sum + Number(account.net || 0), 0);
+    const payable = -sumKind('vendor-payable');
+    const receivable = sumKind('customer-receivable');
+    const open = covered.get(contact.id) || { payable: 0, receivable: 0 };
+    result.set(contact.id, {
+      balance,
+      uncoveredPayable: Math.max(0, payable - open.payable),
+      uncoveredReceivable: Math.max(0, receivable - open.receivable),
+    });
+  }
+  return result;
 }

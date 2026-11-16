@@ -267,9 +267,16 @@ export function inputTaxLedgerAccount(database) {
   return linkedLedgerAccount(database, 'system', 'input-tax', 'اعتبار مالیات و عوارض خرید', 'asset');
 }
 
+// ساختن Intl.DateTimeFormat گران است و این تابع برای هر سند صدا زده می‌شود؛ یکی برای هر منطقهٔ زمانی.
+const periodFormatters = new Map();
+function periodFormatter(timeZone) {
+  if (!periodFormatters.has(timeZone)) periodFormatters.set(timeZone, new Intl.DateTimeFormat('en-CA-u-ca-persian', { timeZone, year: 'numeric', month: '2-digit' }));
+  return periodFormatters.get(timeZone);
+}
+
 export function periodForDate(occurredAt, timeZone = 'Asia/Tehran') {
   const date = new Date(occurredAt);
   if (Number.isNaN(date.getTime())) throw accountingError('تاریخ سند معتبر نیست.');
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA-u-ca-persian', { timeZone, year: 'numeric', month: '2-digit' }).formatToParts(date).filter((part) => part.type !== 'literal').map((part) => [part.type, part.value]));
+  const parts = Object.fromEntries(periodFormatter(timeZone).formatToParts(date).filter((part) => part.type !== 'literal').map((part) => [part.type, part.value]));
   return `${parts.year}-${parts.month}`;
 }

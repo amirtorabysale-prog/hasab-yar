@@ -323,6 +323,10 @@ export function applySuggestedChartMappings(database, { refine = false } = {}) {
   const chartAccounts = listChartAccounts(database);
   let applied = 0;
   let refined = 0;
+  // یک تراکنش برای همهٔ نگاشت‌ها: بیرون از تراکنش هر نگاشت یک fsync جدا بود و دفتر واردشده
+  // صدها حساب دارد. خطای نوع نامتناسب پیش از نوشتن رخ می‌دهد و فقط همان یکی را رد می‌کند.
+  database.exec('BEGIN IMMEDIATE');
+  try {
   for (const item of overview.items) {
     if (!item.mapped) {
       if (!item.suggestion) continue;
@@ -342,5 +346,7 @@ export function applySuggestedChartMappings(database, { refine = false } = {}) {
     mapLedgerAccountToChart(database, item.id, specific.id);
     refined += 1;
   }
+    database.exec('COMMIT');
+  } catch (error) { database.exec('ROLLBACK'); throw error; }
   return { applied, refined, ...chartMappingOverview(database) };
 }

@@ -7,7 +7,7 @@
 
 import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { matchesQuery, searchText } from '../lib/listSearch.js';
+import { matchesQuery, queryMatcher, searchText } from '../lib/listSearch.js';
 import { toPersianDigits } from '../lib/format.js';
 import { useStickyState } from '../lib/stickyState.js';
 
@@ -21,9 +21,10 @@ export { matchesQuery, searchText };
 export function useListView(items, { query = '', keys, filter = null, step = LIST_STEP, persist = '' } = {}) {
   const deferred = useDeferredValue(query);
   const indexed = useMemo(() => (items || []).map((item) => [item, searchText(...keys(item))]), [items, keys]);
-  const matched = useMemo(() => indexed
-    .filter(([item, text]) => (!filter || filter(item)) && (!deferred.trim() || matchesQuery(text, deferred)))
-    .map(([item]) => item), [indexed, filter, deferred]);
+  const matched = useMemo(() => {
+    const matches = deferred.trim() ? queryMatcher(deferred) : null;
+    return indexed.filter(([item, text]) => (!filter || filter(item)) && (!matches || matches(text))).map(([item]) => item);
+  }, [indexed, filter, deferred]);
   // با `persist` شمار ردیف‌های بازشده هم با برگشت از کارت می‌ماند؛ وگرنه کسی که تا ردیف ۱۵۰ رفته بود
   // دوباره ۵۰ ردیف می‌دید و جای اسکرولش در فهرست نبود (src/lib/stickyState.js).
   const [stickyLimit, setStickyLimit] = useStickyState(`${persist || 'unused'}.limit`, step);
@@ -169,16 +170,19 @@ export function SearchPicker({ value, onChange, options, placeholder = 'جست�
   // نمایهٔ جست‌وجو فقط وقتی فهرست باز است: جدولِ نگاشتِ کدینگ صدها انتخاب‌گر دارد.
   const indexed = useMemo(() => (open ? options.map((option) => [option, searchText(option.label, option.hint)]) : []), [open, options]);
   const selected = options.find((option) => String(option.value) === String(value ?? '')) || null;
-  const results = useMemo(() => {
-    if (!open) return [];
+  // همهٔ یافته‌ها یک بار فیلتر می‌شوند؛ «۳۰ نتیجهٔ اول» و «چند مورد دیگر» هر دو از همین می‌خوانند.
+  const { results, matchedCount } = useMemo(() => {
+    if (!open) return { results: [], matchedCount: 0 };
     const needle = searchText(query.trim());
-    const hits = needle ? indexed.filter(([, text]) => matchesQuery(text, query)) : null;
+    if (!needle) return { results: options.slice(0, PICKER_LIMIT), matchedCount: options.length };
+    const matches = queryMatcher(query);
+    const hits = indexed.filter(([, text]) => matches(text));
     // کدی که با رقم‌های تایپ‌شده شروع می‌شود جلوتر از کدی است که آن رقم‌ها را فقط در میانه دارد («۱۱» → ۱۱۰۰ پیش از ۶۱۱۰).
-    const found = hits ? [...hits.filter(([, text]) => text.startsWith(needle)), ...hits.filter(([, text]) => !text.startsWith(needle))].map(([option]) => option) : options;
-    return found.slice(0, PICKER_LIMIT);
+    const found = [...hits.filter(([, text]) => text.startsWith(needle)), ...hits.filter(([, text]) => !text.startsWith(needle))].map(([option]) => option);
+    return { results: found.slice(0, PICKER_LIMIT), matchedCount: hits.length };
   }, [open, indexed, options, query]);
   const rows = emptyLabel != null && !query.trim() ? [{ value: '', label: emptyLabel, empty: true }, ...results] : results;
-  const hidden = query.trim() ? indexed.filter(([, text]) => matchesQuery(text, query)).length - results.length : options.length - results.length;
+  const hidden = matchedCount - results.length;
 
   useEffect(() => {
     if (!open) return undefined;

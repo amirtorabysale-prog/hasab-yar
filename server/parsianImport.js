@@ -523,6 +523,13 @@ function undoImport(database, entryIds) {
 }
 
 /** ثبت طرح در دفتر خام. همان دادهٔ پیش‌نمایش، همان نگاشت، دوباره سنجیده می‌شود. */
+/** یک تراکنش برای نوشتن‌های پشت‌سرهم ورود؛ خطا همه را برمی‌گرداند و به بالا می‌رود. */
+function inImportTransaction(database, work) {
+  database.exec('BEGIN IMMEDIATE');
+  try { const result = work(); database.exec('COMMIT'); return result; }
+  catch (error) { try { database.exec('ROLLBACK'); } catch { /* تراکنش پیش‌تر بسته شده */ } throw error; }
+}
+
 export function commitParsianBackup(database, buffer, fileName, { createdBy = null, timeZone = 'Asia/Tehran', amountUnit, kolTypes } = {}) {
   const unit = parsianAmountUnit(amountUnit);
   const raw = rawLedgerStatus(database);
@@ -546,8 +553,12 @@ export function commitParsianBackup(database, buffer, fileName, { createdBy = nu
     throw parsianImportError('هیچ سند قابل ورودی پیدا نشد؛ فهرست هشدارهای پیش‌نمایش را ببین.', 'PARSIAN_IMPORT_NO_VALID_VOUCHERS', 422);
   }
   // دورهٔ بسته پیش از هر نوشتنی سنجیده می‌شود تا ورود در میانه نشکند.
+  const checkedPeriods = new Set();
   for (const voucher of importable) {
-    try { assertAccountingPeriodOpen(database, periodForDate(voucher.dateISO, timeZone)); }
+    const period = periodForDate(voucher.dateISO, timeZone);
+    if (checkedPeriods.has(period)) continue;
+    checkedPeriods.add(period);
+    try { assertAccountingPeriodOpen(database, period); }
     catch (error) { throw parsianImportError(`سند ${voucher.sanad} پارسیان (${voucher.date}) در دوره‌ای است که بسته شده؛ هیچ چیزی وارد نشد.`, error.code || 'ACCOUNTING_PERIOD_LOCKED', 409); }
   }
 
@@ -577,17 +588,23 @@ export function commitParsianBackup(database, buffer, fileName, { createdBy = nu
     chartResult = importChartOfAccounts(database, plan.chartRows, { source: 'import', codingStyle: 'segmented' });
 
     // ۲) تفصیلی‌ها و حساب‌های دفتر کلِ متصل به معین‌ها.
-    for (const spec of plan.analyticSpecs) {
-      const saved = saveAnalyticAccount(database, {
-        name: spec.name, kind: spec.kind, sourceKind: 'parsian-tafsili', sourceKey: spec.sourceKey,
-        ...(spec.externalCode ? { externalCode: spec.externalCode } : {}),
-      });
-      analyticIdByKey.set(spec.sourceKey, saved.id);
-    }
+    // همه در یک تراکنش: بیرون از تراکنش هر INSERT یک fsync جدا بود و ۶۶۲ تفصیلی بکاپ ۱۴۰۳
+    // ۲٫۷ ثانیه کل سرور را قفل می‌کرد (docs/projects/readiness/performance.md).
+    inImportTransaction(database, () => {
+      for (const spec of plan.analyticSpecs) {
+        const saved = saveAnalyticAccount(database, {
+          name: spec.name, kind: spec.kind, sourceKind: 'parsian-tafsili', sourceKey: spec.sourceKey,
+          ...(spec.externalCode ? { externalCode: spec.externalCode } : {}),
+        });
+        analyticIdByKey.set(spec.sourceKey, saved.id);
+      }
+    });
     const chartAccounts = listChartAccounts(database);
-    for (const chart of chartAccounts.filter((item) => item.active && item.postable)) {
-      ledgerIdByComposite.set(chart.code, ledgerAccountForChart(database, chart, (type) => nextLedgerCode(database, type)));
-    }
+    inImportTransaction(database, () => {
+      for (const chart of chartAccounts.filter((item) => item.active && item.postable)) {
+        ledgerIdByComposite.set(chart.code, ledgerAccountForChart(database, chart, (type) => nextLedgerCode(database, type)));
+      }
+    });
     // حساب‌های عملیاتیِ از پیش موجود (صندوق، فروش و ...) با نقش‌های پارسیان،
     // فقط با نگاشت مطمئن؛ بقیه برای حسابدار در فهرست «بدون نگاشت» می‌مانند.
     for (const ledger of database.prepare(`SELECT id,code,name,type,source_kind AS sourceKind,source_key AS sourceKey
@@ -615,8 +632,10 @@ export function commitParsianBackup(database, buffer, fileName, { createdBy = nu
       created.documentNumbers.push(...result.documentNumbers);
       created.total += result.total;
       created.entryIds.push(...result.entryIds);
-      // ترتیب شناسه‌ها همان ترتیب سندهای فرستاده‌شده است.
-      result.entryIds.forEach((entryId, index) => markSource.run(entryId, importable[offset + index].sanad, parsed.meta.sha256));
+      // ترتیب شناسه‌ها همان ترتیب سندهای فرستاده‌شده است. در یک تراکنش، به همان دلیل تفصیلی‌ها.
+      inImportTransaction(database, () => {
+        result.entryIds.forEach((entryId, index) => markSource.run(entryId, importable[offset + index].sanad, parsed.meta.sha256));
+      });
     }
   } catch (error) {
     let undone = true;
