@@ -30,7 +30,7 @@ const call = async (method, path, body) => {
 };
 const find = async (text) => (await call('GET', `/api/transactions?query=${encodeURIComponent(text)}`)).data.items[0];
 
-test('فقط PUT تراکنش در فهرست است', () => {
+test('PUT تراکنش در فهرست است؛ زیرمسیرها و روش‌های دیگر نه', () => {
   assert.deepEqual(staleEditTarget('PUT', '/transactions/abc'), { table: 'transactions', id: 'abc' });
   assert.equal(staleEditTarget('POST', '/transactions/abc'), null);
   assert.equal(staleEditTarget('PUT', '/transactions/abc/correct'), null);
@@ -63,4 +63,34 @@ test('دو نفر یک تراکنش را باز کرده‌اند: دومی ۴۰
   const { updatedAt, ...withoutVersion } = await find('فروش نسخه‌دار');
   assert.ok(updatedAt);
   assert.equal((await call('PUT', `/api/transactions/${latest.id}`, { ...withoutVersion, amount: 970_000 })).status, 200, 'بی نسخه رفتار قبلی');
+});
+
+// حساب (صندوق و بانک): فرم ویرایش کل حساب را با ماندهٔ اول دوره پس می‌فرستد (AccountEditor).
+// شخص، کالا و تعهد در رابط فرم ویرایش کامل ندارند و در فهرست نیستند.
+test('فهرست: حساب هست؛ شخص، کالا و تعهد نه', () => {
+  assert.deepEqual(staleEditTarget('PUT', '/accounts/bank-1'), { table: 'accounts', id: 'bank-1' });
+  assert.equal(staleEditTarget('POST', '/accounts'), null);
+  for (const path of ['/contacts/a', '/products/a', '/obligations/a']) assert.equal(staleEditTarget('PUT', path), null, path);
+});
+
+test('حساب: دو نفر یک حساب را باز کرده‌اند؛ دومی ۴۰۹ می‌گیرد، حتی در همان ثانیه', async () => {
+  const created = await call('POST', '/api/accounts', { name: 'جاری ملت آزمون نسخه', kind: 'bank', bankId: 'mellat', openingBalance: 0 });
+  assert.equal(created.status, 201, JSON.stringify(created.data));
+  const account = async () => (await call('GET', '/api/accounts')).data.items.find((item) => item.name.includes('آزمون نسخه'));
+  const opened = await account();
+  assert.ok(opened.updatedAt, 'فهرست حساب‌ها نسخه را برمی‌گرداند');
+  // A و B هم‌زمان فرم را باز کرده‌اند؛ دو ذخیره پشت‌سرهم و بی‌فاصله (همان ثانیه).
+  const saveA = await call('PUT', `/api/accounts/${opened.id}`, { ...opened, name: 'جاری ملت آزمون نسخه الف' });
+  assert.equal(saveA.status, 200, JSON.stringify(saveA.data));
+  const saveB = await call('PUT', `/api/accounts/${opened.id}`, { ...opened, name: 'جاری ملت آزمون نسخه ب', openingBalance: 5_000_000 });
+  assert.equal(saveB.status, 409, JSON.stringify(saveB.data));
+  assert.equal(saveB.data.code, 'STALE_EDIT');
+  const after = await account();
+  assert.equal(after.name, 'جاری ملت آزمون نسخه الف', 'کار اولی سر جایش');
+  assert.equal(after.openingBalance, 0, 'مانده اول دورهٔ دومی نوشته نشد');
+  // با نسخهٔ تازه می‌گذرد؛ بی نسخه (اسکریپت) رفتار قبلی.
+  assert.equal((await call('PUT', `/api/accounts/${after.id}`, { ...after, name: 'جاری ملت آزمون نسخه پ' })).status, 200);
+  const { updatedAt, ...withoutVersion } = await account();
+  assert.ok(updatedAt);
+  assert.equal((await call('PUT', `/api/accounts/${after.id}`, { ...withoutVersion, name: 'جاری ملت آزمون نسخه ت' })).status, 200);
 });

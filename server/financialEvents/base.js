@@ -4,7 +4,7 @@
 // پوشهٔ financialEvents همه از همان financialEventStore.js می‌خوانند.
 
 import { ensureReviewIntakeSchema } from '../reviewIntakeSchema.js';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { ensureAccountingSchema, reverseJournalEntry } from '../accounting.js';
 
 export function storeError(message, code = 'EVENT_STORE_INVALID', status = 400) {
@@ -118,6 +118,10 @@ export function ensureFinancialEventSchema(database) {
   try { database.exec('ALTER TABLE recognition_schedule_items ADD COLUMN account_id TEXT'); }
   catch (error) { if (!/duplicate column name/i.test(error.message)) throw error; }
 
+  // زنجیرهٔ hash دفتر رویداد (`writeAudit` پایین). همین‌جا، با بقیهٔ ساختار هر دفتر، نه با
+  // حافظه روی شیء اتصال: `db` مشترک به دفتر فعال اشاره می‌کند و یک شیء برای چند دفتر است.
+  ensureFinancialEventAuditChain(database);
+
   // ترمیم یک‌باره برای هر اتصال: دفترهایی که پیش از بازنشستگی برنامه در لحظهٔ
   // برگشت ساخته شده‌اند، اقلام زندهٔ رویدادِ پس‌گرفته را هنوز دارند.
   if (!REPAIRED_DATABASES.has(database)) {
@@ -228,9 +232,59 @@ export function repairCancelledSchedules(database) {
   }
 }
 
+/**
+ * تنها راه نوشتن در `financial_event_audit` (دفتر رویداد صف حسابدار: ثبت، تأیید، رد، اصلاح)،
+ * در زنجیرهٔ hash مثل `audit_log` (server/auditLog.js): هر ردیف `chain_hash` = SHA-256 ردیف
+ * قبلی و همهٔ فیلدهای خودش؛ دست‌کاری یا حذف یک ردیف در `verifyFinancialEventAuditChain` دیده
+ * می‌شود و سر زنجیره روزانه در لاگ Railway می‌آید. همان مرز صادقانه: کسی که فایل دیتابیس را
+ * می‌نویسد می‌تواند زنجیره را از نو بسازد؛ سر ثبت‌شده در لاگ با آن نمی‌خواند.
+ * بازیابی پشتیبان کل جدول را با ردیف‌ها و hash خود پشتیبان جایگزین می‌کند، پس زنجیره سالم
+ * می‌ماند؛ ردیف‌های پیش از این ستون «پیشین»اند. آزمون: test/financial-event-audit-chain.test.js.
+ */
+function ensureFinancialEventAuditChain(database) {
+  try { database.exec('ALTER TABLE financial_event_audit ADD COLUMN chain_hash TEXT'); } catch (error) {
+    if (!/duplicate column name/i.test(error.message)) throw error;
+  }
+}
+
+function financialAuditHash(previous, row) {
+  return createHash('sha256').update(JSON.stringify([
+    previous || '', row.id, row.eventId, row.stage, row.actor || '', row.detail, row.createdAt,
+  ])).digest('hex');
+}
+
 export function writeAudit(database, eventId, stage, detail, actor) {
-  database.prepare('INSERT INTO financial_event_audit (id,event_id,stage,actor,detail) VALUES (?,?,?,?,?)')
-    .run(randomUUID(), eventId, stage, actor || null, JSON.stringify(detail ?? {}));
+  const row = {
+    id: randomUUID(), eventId, stage, actor: actor || null, detail: JSON.stringify(detail ?? {}),
+    // همان قالب CURRENT_TIMESTAMP، ولی صریح تا بخشی از hash باشد.
+    createdAt: new Date().toISOString().replace('T', ' ').slice(0, 19),
+  };
+  const previous = database.prepare('SELECT chain_hash AS hash FROM financial_event_audit WHERE chain_hash IS NOT NULL ORDER BY rowid DESC LIMIT 1').get()?.hash || '';
+  database.prepare('INSERT INTO financial_event_audit (id,event_id,stage,actor,detail,created_at,chain_hash) VALUES (?,?,?,?,?,?,?)')
+    .run(row.id, row.eventId, row.stage, row.actor, row.detail, row.createdAt, financialAuditHash(previous, row));
+}
+
+/** زنجیرهٔ دفتر رویداد صف حسابدار را از اول می‌سنجد؛ همان شکل خروجی `verifyAuditChain`. */
+export function verifyFinancialEventAuditChain(database) {
+  const exists = database.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='financial_event_audit'").get();
+  if (!exists) return { ok: true, checked: 0, legacy: 0, brokenAt: null, head: '' };
+  ensureFinancialEventAuditChain(database);
+  const rows = database.prepare(`SELECT id,event_id AS eventId,stage,actor,detail,created_at AS createdAt,chain_hash AS hash
+    FROM financial_event_audit ORDER BY rowid`).all();
+  let previous = '';
+  let checked = 0;
+  let legacy = 0;
+  for (const row of rows) {
+    if (!row.hash) {
+      if (checked) return { ok: false, checked, legacy, brokenAt: row.id, reason: 'unchained-row', head: previous };
+      legacy += 1;
+      continue;
+    }
+    if (financialAuditHash(previous, row) !== row.hash) return { ok: false, checked, legacy, brokenAt: row.id, reason: 'hash-mismatch', head: previous };
+    previous = row.hash;
+    checked += 1;
+  }
+  return { ok: true, checked, legacy, brokenAt: null, head: previous };
 }
 
 // ---------------------------------------------------------------------------

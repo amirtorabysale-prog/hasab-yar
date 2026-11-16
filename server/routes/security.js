@@ -8,6 +8,7 @@ import { SECURITY_EVENT_TYPES, listSecurityEvents, listServerErrors, resolveServ
 import { requireSystemAdmin } from './http.js';
 import { activeWorkspaces, workspaceDatabase } from '../db.js';
 import { verifyAuditChain } from '../auditLog.js';
+import { verifyFinancialEventAuditChain } from '../financialEvents/base.js';
 
 const OWN_EVENT_TYPES = new Set(['login-success', 'login-failure', 'login-blocked', 'logout', 'password-changed', 'password-change-failed', 'session-revoked', 'sessions-revoked-others']);
 
@@ -30,10 +31,16 @@ export function registerSecurityRoutes(app) {
     if (!requireSystemAdmin(request, response)) return undefined;
     return response.json({ items: listServerErrors(controlDb, { includeResolved: request.query.all === '1' }) });
   });
-  // سنجش زنجیرهٔ دفتر کار همهٔ دفترهای فعال، همین حالا.
+  // سنجش زنجیرهٔ دفتر کار و دفتر رویداد صف حسابدار همهٔ دفترهای فعال، همین حالا.
+  // `ok` بالایی فقط وقتی درست است که هر دو زنجیره سالم باشند.
   app.get('/api/security/audit-chain', (request, response) => {
     if (!requireSystemAdmin(request, response)) return undefined;
-    return response.json({ items: activeWorkspaces().map((workspace) => ({ workspaceId: workspace.id, name: workspace.name, ...verifyAuditChain(workspaceDatabase(workspace.id)) })) });
+    return response.json({ items: activeWorkspaces().map((workspace) => {
+      const database = workspaceDatabase(workspace.id);
+      const auditLog = verifyAuditChain(database);
+      const financialEvents = verifyFinancialEventAuditChain(database);
+      return { workspaceId: workspace.id, name: workspace.name, ...auditLog, ok: auditLog.ok && financialEvents.ok, auditLog, financialEvents };
+    }) });
   });
   app.post('/api/security/server-errors/:fingerprint/resolve', (request, response) => {
     if (!requireSystemAdmin(request, response)) return undefined;

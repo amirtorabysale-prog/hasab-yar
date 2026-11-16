@@ -34,6 +34,7 @@ import { acceptanceStatus, currentLegal, openBeforeAcceptance } from './legal.js
 import { enforceRetention } from './accountData.js';
 import { staleEditConflict, staleEditTarget } from './staleEdit.js';
 import { verifyAuditChain } from './auditLog.js';
+import { verifyFinancialEventAuditChain } from './financialEvents/base.js';
 import { activeWorkspaceDatabase } from './db/core.js';
 import { registerAccountRoutes } from './routes/account.js';
 import { registerHomeRoutes } from './routes/home.js';
@@ -530,11 +531,17 @@ async function runBackupJob() {
 function logAuditChainHeads() {
   for (const workspace of activeWorkspaces()) {
     try {
-      const result = verifyAuditChain(workspaceDatabase(workspace.id));
-      if (result.ok) log.info('audit-chain-head', { workspaceId: workspace.id, head: result.head, rows: result.checked, legacyRows: result.legacy });
-      else {
-        log.error('audit-chain-broken', { workspaceId: workspace.id, brokenAt: result.brokenAt, reason: result.reason });
-        recordServerError(controlDb, { error: Object.assign(new Error(`زنجیرهٔ دفتر کار در ردیف ${result.brokenAt} شکسته است (${result.reason}).`), { code: 'AUDIT_CHAIN_BROKEN' }), method: 'JOB', path: `/job/audit-chain/${workspace.id}` });
+      const database = workspaceDatabase(workspace.id);
+      // دو زنجیره: دفتر کار (`audit_log`) و دفتر رویداد صف حسابدار (`financial_event_audit`).
+      for (const [chain, label, result] of [
+        ['audit-log', 'دفتر کار', verifyAuditChain(database)],
+        ['financial-events', 'دفتر رویداد صف حسابدار', verifyFinancialEventAuditChain(database)],
+      ]) {
+        if (result.ok) log.info('audit-chain-head', { workspaceId: workspace.id, chain, head: result.head, rows: result.checked, legacyRows: result.legacy });
+        else {
+          log.error('audit-chain-broken', { workspaceId: workspace.id, chain, brokenAt: result.brokenAt, reason: result.reason });
+          recordServerError(controlDb, { error: Object.assign(new Error(`زنجیرهٔ ${label} در ردیف ${result.brokenAt} شکسته است (${result.reason}).`), { code: 'AUDIT_CHAIN_BROKEN' }), method: 'JOB', path: `/job/audit-chain/${chain}/${workspace.id}` });
+        }
       }
     } catch (error) { jobFailed('audit-chain', workspace.id, error); }
   }

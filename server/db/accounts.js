@@ -10,7 +10,7 @@ export function listAccounts() {
   // دیده می‌شود تا برگهٔ تأیید و صفحهٔ تنخواه آن را از صندوق و بانک جدا کنند.
   return db.prepare(`SELECT accounts.id,accounts.name,CASE WHEN petty.account_id IS NULL THEN accounts.kind ELSE 'petty' END AS kind,
     accounts.opening_balance AS openingBalance,accounts.active,petty.holder_name AS holderName,petty.ceiling AS pettyCeiling,
-    accounts.created_at AS createdAt,accounts.bank_id AS bankId,COALESCE(accounts.allow_negative,0) AS allowNegative,
+    accounts.created_at AS createdAt,accounts.updated_at AS updatedAt,accounts.bank_id AS bankId,COALESCE(accounts.allow_negative,0) AS allowNegative,
     accounts.opening_balance + COALESCE(SUM(CASE WHEN transactions.status!='deleted' AND COALESCE(transactions.journal_deferred,0)=0 THEN
       CASE WHEN transactions.type='income' THEN transactions.amount ELSE -transactions.amount END ELSE 0 END),0)
       + COALESCE((SELECT SUM(l.debit-l.credit) FROM journal_lines l
@@ -53,7 +53,8 @@ export function saveAccount(values = {}) {
   try {
     db.prepare(`INSERT INTO accounts (id,name,kind,opening_balance,active,bank_id,allow_negative) VALUES (?,?,?,?,?,?,?)
       ON CONFLICT(id) DO UPDATE SET name=excluded.name,kind=excluded.kind,opening_balance=excluded.opening_balance,
-        active=excluded.active,bank_id=excluded.bank_id,allow_negative=excluded.allow_negative,updated_at=CURRENT_TIMESTAMP`)
+        active=excluded.active,bank_id=excluded.bank_id,allow_negative=excluded.allow_negative,
+        updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')`)
       .run(id, name, kind, openingBalance, values.active === false ? 0 : 1, bankId, allowNegative);
     if (id === 'cash') insertSetting.run('openingBalance', String(openingBalance));
     if (!current || Number(current.openingBalance) !== openingBalance) syncOpeningBalanceJournal(db, id, { createdBy: currentWorkspace()?.userId });

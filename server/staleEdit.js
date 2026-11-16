@@ -14,6 +14,10 @@
  */
 export const STALE_EDIT_ROUTES = Object.freeze([
   Object.freeze({ method: 'PUT', pattern: /^\/transactions\/([^/]+)$/, table: 'transactions' }),
+  // فرم ویرایش حساب (AccountEditor) کل حساب را با ماندهٔ اول دوره پس می‌فرستد. شخص، کالا و
+  // تعهد در رابط فرم ویرایش کامل ندارند (شخص فقط فیلد عوض‌شده را می‌فرستد، کالا و تعهد فقط
+  // ساخته می‌شوند)، پس «آخری برنده» برایشان رخ نمی‌دهد. هر وقت فرم کاملشان ساخته شد، این‌جا بیایند.
+  Object.freeze({ method: 'PUT', pattern: /^\/accounts\/([^/]+)$/, table: 'accounts' }),
 ]);
 
 export function staleEditTarget(method, path) {
