@@ -77,6 +77,8 @@ function guardedExec(active, sql) {
     const before = openTransactions.get(active);
     openTransactions.delete(active);
     const history = takeImportedHistoryAcknowledgement(active);
+    // بازیابی پشتیبان: کل دفتر جایگزین شده، نه یک عملیات پولی (`acknowledgeWholesaleRestore`).
+    if (history?.wholesale) return exec(sql);
     const violations = negativeViolations(active, before);
     if (violations.length) {
       const approval = currentApproval(active) || history;

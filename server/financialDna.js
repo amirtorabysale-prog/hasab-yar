@@ -31,8 +31,18 @@ function parseMoment(value) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+// ساختن `Intl.DateTimeFormat` گران است (حدود ۰٫۱ میلی‌ثانیه) و این دو تابع برای هر ردیف
+// صدا زده می‌شوند: DNA روی ۵۰۸ ردیف ۱۲۰ میلی‌ثانیه فقط قالب‌ساز می‌ساخت (۲۵ آبان ۱۴۰۵).
+// برای هر منطقهٔ زمانی یکی ساخته و نگه داشته می‌شود، مثل `periodForDate`.
+const formatters = new Map();
+function formatterFor(locale, timeZone, options) {
+  const key = `${locale}|${timeZone || ''}`;
+  if (!formatters.has(key)) formatters.set(key, new Intl.DateTimeFormat(locale, { timeZone, ...options }));
+  return formatters.get(key);
+}
+
 function tehranParts(date, timeZone) {
-  const format = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });
+  const format = formatterFor('en-CA', timeZone, { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });
   const parts = Object.fromEntries(format.formatToParts(date).filter((part) => part.type !== 'literal').map((part) => [part.type, part.value]));
   return {
     day: `${parts.year}-${parts.month}-${parts.day}`,
@@ -49,7 +59,7 @@ function tehranParts(date, timeZone) {
  * میلادی وسط ماه شمسی می‌افتد و اجارهٔ اول ماه را به دو ماه مختلف می‌برد.
  */
 function persianParts(date, timeZone) {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA-u-ca-persian', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+  const parts = Object.fromEntries(formatterFor('en-CA-u-ca-persian', timeZone, { year: 'numeric', month: '2-digit', day: '2-digit' })
     .formatToParts(date).filter((part) => part.type !== 'literal').map((part) => [part.type, part.value]));
   return { month: `${parts.year}-${parts.month}`, day: Number(parts.day) };
 }

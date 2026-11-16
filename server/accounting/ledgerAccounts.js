@@ -43,6 +43,9 @@ export function ensureAccountingSchema(database) {
     );
     CREATE INDEX IF NOT EXISTS idx_journal_entries_occurred ON journal_entries(occurred_at,id);
     CREATE INDEX IF NOT EXISTS idx_journal_entries_source ON journal_entries(source_type,source_id,revision);
+    -- «این سند برگشت خورده؟» در بیست پرس‌وجو پرسیده می‌شود (NOT EXISTS ... reverses_entry_id=j.id).
+    -- بی این نمایه هر بار کل دفتر اسناد خوانده می‌شد: DNA روی ۹۰۵ سند ۵۰۰ میلی‌ثانیه بود، حالا ۲۰.
+    CREATE INDEX IF NOT EXISTS idx_journal_entries_reverses ON journal_entries(reverses_entry_id) WHERE reverses_entry_id IS NOT NULL;
     CREATE TABLE IF NOT EXISTS journal_lines (
       id TEXT PRIMARY KEY,
       entry_id TEXT NOT NULL REFERENCES journal_entries(id) ON DELETE RESTRICT,

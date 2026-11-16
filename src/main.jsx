@@ -5,9 +5,13 @@ import ErrorBoundary from './ErrorBoundary.jsx';
 import './styles.css';
 import { applyTheme, watchSystemTheme } from './lib/theme.js';
 import { installErrorCapture } from './lib/diagnostics.js';
+import { installActiveTabReveal } from './lib/revealActiveTab.js';
 
 // آخرین خطاهای اسکریپت برای پیوست «گزارش مشکل» (src/lib/diagnostics.js).
 installErrorCapture();
+
+// زبانهٔ فعال هر نوار زبانه در دید می‌ماند (src/lib/revealActiveTab.js).
+installActiveTabReveal();
 
 // تم پیش از اولین رنگ‌آمیزی React اعمال می‌شود تا صفحه یک لحظه روشن و بعد تاریک نشود.
 applyTheme();

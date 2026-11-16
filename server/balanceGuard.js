@@ -144,6 +144,17 @@ const importedHistory = new WeakMap();
 export function acknowledgeImportedHistory(connection, approval) {
   importedHistory.set(connection, { ...approval });
 }
+/**
+ * بازیابی پشتیبان کل دفتر را با محتوای پشتیبان جایگزین می‌کند؛ عملیات پولی نیست. ماندهٔ
+ * منفی‌ای که در پشتیبان هست (اضافه‌برداشت تأییدشده، بانک منفی بکاپ پارسیان) همراه
+ * تأییدهای خودش (`overdraft_approvals`) برمی‌گردد. نگهبان برای COMMIT همین تراکنش کنار
+ * می‌رود و ردیف تأیید تازه هم نمی‌نویسد، تا دفتر بازیابی‌شده همان پشتیبان باشد. بی این،
+ * بازیابی دفتری با یک بانک منفی در دفتر تازه ۴۰۹ می‌گرفت (تمرین بازیابی، ۲۵ آبان ۱۴۰۵) و
+ * در دفتر دو‌تأییدی اصلاً راهی نداشت. خود بازیابی در `audit_log` ثبت می‌شود.
+ */
+export function acknowledgeWholesaleRestore(connection) {
+  importedHistory.set(connection, { wholesale: true });
+}
 export function takeImportedHistoryAcknowledgement(connection) {
   const approval = importedHistory.get(connection) || null;
   importedHistory.delete(connection);

@@ -7,7 +7,8 @@ import { OPTIONAL_BACKUP_TABLES, PRESERVED_WHEN_ABSENT_TABLES } from '../backup.
 import { ensureAccountingSchema } from '../accounting.js';
 import { ensurePayrollSchema } from '../payroll.js';
 import { ensureDepreciationSchema } from '../depreciationLedger.js';
-import { currentTimeZone, currentWorkspace, db, invalidInput } from './core.js';
+import { activeWorkspaceDatabase, currentTimeZone, currentWorkspace, db, invalidInput } from './core.js';
+import { acknowledgeWholesaleRestore } from '../balanceGuard.js';
 import { ensureTaxSchema } from '../tax.js';
 import { insertTransactions } from './transactions.js';
 import { migrateAccountingLedger } from '../accounting.js';
@@ -67,7 +68,32 @@ export const EXTENDED_BACKUP_TABLES = [
   'topic_promotions', 'chart_mapping_repairs', 'bank_sms_config', 'bank_sms_account_hints', 'bank_sms_messages',
   'parsian_import_log', 'parsian_imported_entries', 'parsian_money_units', 'parsian_contact_cards',
   'parsian_guarantee_cheques', 'parsian_invoice_archive', 'parsian_moadian_records', 'parsian_production_formulas',
+  // نشان ترمیم‌های یک‌بارهٔ اشخاص. وضعیت خود داده است: پشتیبانِ پیش از ترمیم باید پس از
+  // بازیابی دوباره ترمیم شود. تا ۲۵ آبان ۱۴۰۵ بیرون بود و نشان دفتر مقصد می‌ماند، پس
+  // اشخاص پشتیبان قدیمی هرگز ترمیم نمی‌شدند. ترمیم ویرایش دستی را دست نمی‌زند.
+  'contact_repairs',
 ];
+
+/**
+ * جدول‌هایی که **عمداً** در پشتیبان دفتر نیستند، هر کدام با دلیل. هر جدول تازه باید یا در
+ * یکی از دو فهرست بالا بیاید یا این‌جا؛ `test/backup-table-coverage.test.js` جدول بی‌تصمیم
+ * را رد می‌کند. (تمرین بازیابی ۲۵ آبان ۱۴۰۵ نشان داد `contact_repairs` بی‌تصمیم مانده بود.)
+ */
+export const BACKUP_EXCLUDED_TABLES = Object.freeze({
+  // پایگاه کنترل: حساب‌ها، عضویت و نشست‌ها مال سامانه‌اند، نه مال یک دفتر.
+  users: 'پایگاه کنترل', sessions: 'پایگاه کنترل', workspaces: 'پایگاه کنترل', workspace_members: 'پایگاه کنترل',
+  workspace_plans: 'پایگاه کنترل', auth_attempts: 'پایگاه کنترل', security_events: 'پایگاه کنترل', server_errors: 'پایگاه کنترل',
+  idempotency_keys: 'پایگاه کنترل', account_deletion_requests: 'پایگاه کنترل', legal_acceptances: 'پایگاه کنترل',
+  problem_reports: 'پایگاه کنترل', site_sections: 'پایگاه کنترل',
+  firm_client_cache: 'کش؛ از دفتر دوباره ساخته می‌شود',
+  understanding_extractions: 'کش پاسخ AI؛ نبودنش فقط یک فراخوانی دوباره است',
+  approval_requests: 'درخواست HTTP معلق؛ برگرداندنش یعنی اجرای دوبارهٔ کاری که دیگر معنا ندارد',
+  shadow_runs: 'مقایسهٔ تشخیصی مسیر سایه؛ در دفتر اثری ندارد',
+  // اندازه‌گیری پایلوت (زمان فعال و زمان‌سنج پارسیان) وضعیت دفتر نیست: بازیابی روی همان
+  // دفتر نباید اندازه‌گیری روزهای پس از پشتیبان را پاک کند. بهایش: با از دست رفتن کامل
+  // فایل دفتر، این اندازه‌گیری‌ها هم می‌روند (پرسش باز در docs/projects/readiness).
+  pilot_activity: 'اندازه‌گیری پایلوت، نه وضعیت دفتر', pilot_baselines: 'اندازه‌گیری پایلوت، نه وضعیت دفتر',
+});
 
 const tableSchema = (database, table) => database.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name=?").get(table)?.sql || null;
 
@@ -163,6 +189,8 @@ export function restoreFinancialSnapshot(snapshot) {
     migrateAccountingLedger(db, { createdBy: currentWorkspace()?.userId });
     migrateInventory(db, { createdBy: currentWorkspace()?.userId, timeZone: currentTimeZone() });
     writeAudit(db, { action: 'restore', entityType: 'workspace', entityId: currentWorkspace()?.id || 'primary', payload: { restoredAt: new Date().toISOString() } });
+    // ماندهٔ منفی خود پشتیبان عملیات تازه نیست؛ نگهبان موجودی جلوی بازیابی را نگیرد.
+    acknowledgeWholesaleRestore(activeWorkspaceDatabase());
     db.exec('COMMIT');
   } catch (error) { db.exec('ROLLBACK'); throw error; }
   return financialBackupSnapshot();

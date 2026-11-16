@@ -15,6 +15,7 @@
     "release:check": "node scripts/release-check.mjs",
     "perf:report": "node scripts/perf-report.mjs",
     "load:test": "node scripts/load-run.mjs",
+    "backup:drill": "node scripts/backup-drill.mjs",
     "verify:parsian": "node scripts/verify-parsian-roundtrip.mjs",
     "link:counterparties": "node scripts/link-counterparties.mjs",
     "seed": "node server/seed.js"

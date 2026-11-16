@@ -3,6 +3,7 @@ import {
   assertAccountingPeriodOpen, periodForDate, postInventoryMovementJournal, reverseInventoryMovementJournal,
 } from './accounting.js';
 import { approvalRequiredError, currentApproval, recordOverdraftApproval } from './balanceGuard.js';
+import { writeAudit } from './auditLog.js';
 
 function inventoryError(message, code = 'INVENTORY_INVALID', status = 400) {
   return Object.assign(new Error(message), { code, status });
@@ -147,12 +148,40 @@ export function reverseInvoiceInventory(database, invoice, { createdBy = null, t
   }
 }
 
+/**
+ * گردش «پیشین»: ردیفی که پیش از دفتر انبار ثبت شده و فقط مقدار داشت. ستون‌های نوع، منبع و
+ * ارزش بعداً با همین پیش‌فرض‌ها اضافه شدند (`ensureInventorySchema`).
+ */
+const LEGACY_MOVEMENT_SQL = "(movement_type='adjustment' AND source_type='manual' AND value_delta=0)";
+
+/**
+ * ماندهٔ افتتاحیهٔ مهاجرت برای کالایی که موجودی دارد ولی هیچ سابقه‌ای جز گردش پیشین ندارد.
+ *
+ * تا ۲۵ آبان ۱۴۰۵ «سابقه» با فهرست چهار نوع (افتتاحیه، خرید، فروش، برگشت) یا ارزش غیرصفر
+ * شناخته می‌شد. کالایی که تنها گردشش «اضافی انبار» بی‌ارزش بکاپ پارسیان بود (و هر نوع تازهٔ
+ * دیگر: کسری، برگشت از فروش و خرید، تولید، مصرف) بی‌سابقه دیده می‌شد و در راه‌اندازی بعدی
+ * سرور یا بازیابی پشتیبان یک ماندهٔ افتتاحیهٔ دوم به اندازهٔ کل موجودی می‌گرفت: کاردکس دو
+ * برابر موجودی ورودی نشان می‌داد (۲۰ کالا در یک بکاپ واقعی؛ تمرین بازیابی). حالا هر گردشی
+ * که پیشین نباشد سابقه است. ردیف‌های ساختگیِ بی‌ارزش قبلی هم برداشته می‌شوند: ماندهٔ
+ * مهاجرتی که **پس از** یک گردش غیرپیشین همان کالا نشسته هرگز درست نبوده. ردیف باارزش
+ * سند دارد و دست نمی‌خورد.
+ *
+ * مهاجرت برای هر دفتر **یک بار** است و نشانش (`inventoryMigrated` در تنظیمات) با پشتیبان
+ * سفر می‌کند: پشتیبانِ پیش از دفتر انبار نشان ندارد و پس از بازیابی مهاجرت می‌شود؛ دفتری که
+ * نشان دارد دیگر هرگز ماندهٔ مهاجرت نمی‌گیرد. بی این، تعدیل دستی بی‌ارزش امروز (کالای
+ * بی‌قیمت) از گردش پیشین قابل تشخیص نیست و در هر راه‌اندازی دوباره سنجیده می‌شد.
+ */
 export function migrateInventory(database, { createdBy = null, timeZone = 'Asia/Tehran' } = {}) {
   ensureInventorySchema(database);
+  const hasSettings = Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='settings'").get());
+  if (hasSettings && database.prepare("SELECT 1 FROM settings WHERE key='inventoryMigrated'").get()) return;
+  const removed = Number(database.prepare(`DELETE FROM stock_movements WHERE source_type='migration' AND movement_type='opening' AND value_delta=0
+    AND EXISTS (SELECT 1 FROM stock_movements earlier WHERE earlier.product_id=stock_movements.product_id
+      AND earlier.rowid<stock_movements.rowid AND NOT ${LEGACY_MOVEMENT_SQL.replaceAll('movement_type', 'earlier.movement_type').replaceAll('source_type', 'earlier.source_type').replaceAll('value_delta', 'earlier.value_delta')})`).run().changes || 0);
+  if (removed) writeAudit(database, { action: 'repair', entityType: 'inventory', entityId: 'migration-opening', payload: { removed, reason: 'ماندهٔ افتتاحیهٔ مهاجرت روی کالایی که سابقه داشت' } });
   const products = database.prepare('SELECT id,name,stock,buy_price,inventory_value FROM products WHERE track_inventory=1').all();
   for (const product of products) {
-    const exists = database.prepare(`SELECT id FROM stock_movements WHERE product_id=? AND
-      (source_type='migration' OR movement_type IN ('opening','purchase','sale','reversal') OR value_delta!=0) LIMIT 1`).get(product.id);
+    const exists = database.prepare(`SELECT id FROM stock_movements WHERE product_id=? AND NOT ${LEGACY_MOVEMENT_SQL} LIMIT 1`).get(product.id);
     if (exists || Number(product.stock) <= 0) continue;
     const value = Number(product.inventory_value) > 0 ? Number(product.inventory_value) : Math.round(Number(product.stock) * Number(product.buy_price || 0));
     const id = randomUUID();
@@ -166,6 +195,7 @@ export function migrateInventory(database, { createdBy = null, timeZone = 'Asia/
       .run(value, Math.round(value / Number(product.stock)), product.id);
     postInventoryMovementJournal(database, { id, quantity: Number(product.stock), valueDelta: value, movementType: 'opening', occurredAt }, product, { createdBy, timeZone });
   }
+  if (hasSettings) database.prepare("INSERT OR IGNORE INTO settings (key,value) VALUES ('inventoryMigrated','true')").run();
 }
 
 export function inventoryOverview(database) {
