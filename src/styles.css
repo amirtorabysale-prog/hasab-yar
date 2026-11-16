@@ -519,9 +519,12 @@ main table tbody tr:hover { background: rgb(var(--c-subtle)); }
 .queue-detail > td > * { max-width: 760px; }
 
 /* تیک حسابرسی (src/components/AuditTick.jsx): خالی، کم‌رنگ؛ با hover پررنگ؛ با تأیید کشیده می‌شود. */
-.audit-tick { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1px solid rgb(var(--c-line)); border-radius: 5px; background: rgb(var(--c-surface)); color: rgb(var(--c-muted) / .55); transition: color .12s, border-color .12s; }
+.audit-tick { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1px solid rgb(var(--c-line)); border-radius: 5px; background: rgb(var(--c-surface)); color: rgb(var(--c-muted)); transition: color .12s, border-color .12s; }
+/* رنگ آیکن تیک خالی muted کامل است: با ۰٫۵۵ کنتراستش روی زمینه ۲٫۴ بود و کادرش ۱٫۳، یعنی
+   خود دکمه زیر ۳:۱ معیار WCAG 1.4.11 دیده می‌شد (آمادگی انتشار، فاز ۶). */
 .audit-tick:hover:not(:disabled), .audit-tick:focus-visible { color: rgb(var(--c-accent)); border-color: rgb(var(--c-accent)); }
-.audit-tick:focus-visible { outline: 2px solid rgb(var(--c-accent) / .35); outline-offset: 1px; }
+/* حلقهٔ فوکوس رنگ کامل: با ۰٫۳۵ کنتراستش ۱٫۷ بود و زیر ۳:۱ معیار WCAG 1.4.11 (test/contrast-tokens). */
+.audit-tick:focus-visible { outline: 2px solid rgb(var(--c-accent)); outline-offset: 1px; }
 .audit-tick[data-done] { color: rgb(var(--c-accent)); border-color: rgb(var(--c-accent)); }
 .audit-tick:disabled:not([data-done]) { opacity: .4; }
 @keyframes audit-tick-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -602,7 +605,8 @@ main table tbody tr:hover { background: rgb(var(--c-subtle)); }
 .chart-tree .tree-children > li.tree-item:last-child::after { display: none; }
 .chart-tree > .tree-item + .tree-item { margin-top: 4px; }
 .chart-tree .tree-item:focus-visible { outline: none; }
-.chart-tree .tree-item:focus-visible > .tree-row { box-shadow: inset 0 0 0 2px rgb(var(--c-accent) / .55); }
+/* رنگ کامل: با ۰٫۵۵ کنتراست حلقه در حالت روشن ۲٫۴ بود، زیر ۳:۱ معیار WCAG 1.4.11. */
+.chart-tree .tree-item:focus-visible > .tree-row { box-shadow: inset 0 0 0 2px rgb(var(--c-accent)); }
 .chart-tree .tree-item[aria-selected="true"] > .tree-row { background: rgb(var(--c-accent) / .06); }
 /* کارهای هر ردیف فقط وقتی لازم‌اند دیده می‌شوند؛ روی لمسی همیشه. */
 .chart-tree .tree-actions { opacity: 0; transition: opacity .12s ease; }

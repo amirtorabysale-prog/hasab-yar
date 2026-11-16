@@ -177,7 +177,7 @@ function QuestionField({ question, accounts, value, onChange }) {
             className={`tap rounded-lg border px-3 py-2 text-xs font-bold ${chosen ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-muted'}`}>{option.label}</button>;
         })}
       </div>
-      {!byId && question.options.find((option) => option.value === value?.value)?.freeInput && <input value={value?.freeText || ''} onChange={(event) => onChange({ ...value, freeText: event.target.value })}
+      {!byId && question.options.find((option) => option.value === value?.value)?.freeInput && <input aria-label="پاسخ خودت" value={value?.freeText || ''} onChange={(event) => onChange({ ...value, freeText: event.target.value })}
         className="tap mt-2 w-full rounded-lg border border-line bg-surface px-3 text-sm" />}
     </div>;
   }

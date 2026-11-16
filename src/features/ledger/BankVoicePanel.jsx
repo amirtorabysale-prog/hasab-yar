@@ -97,7 +97,7 @@ export default function BankVoicePanel({ accounts = [], notify, refresh }) {
     </div>
 
     <div className="mt-3 flex flex-wrap gap-2">
-      <input value={typed} onChange={(event) => setTyped(event.target.value)}
+      <input aria-label="شرح جابه‌جایی پول" value={typed} onChange={(event) => setTyped(event.target.value)}
         onKeyDown={(event) => { if (event.key === 'Enter' && typed.trim()) understand(typed.trim()); }}
         placeholder="یا همین‌جا بنویس: دو میلیون از صندوق به بانک ملت واریز شد"
         className="tap min-w-0 flex-1 rounded-lg border border-line bg-paper px-3 text-[13px]" />

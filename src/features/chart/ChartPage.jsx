@@ -97,7 +97,7 @@ function BulkMappingBar({ mapping, chartAccounts, notify, onChanged }) {
   return <div className="mt-3 rounded-lg border border-accent/40 bg-warn-bg p-3">
     <p className="text-[13px] font-bold text-accent">نگاشت گروهی — {toPersianDigits(unmapped.length)} حساب بدون نگاشت</p>
     <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px]">
-      <select value={activeType} onChange={(event) => { setType(event.target.value); setChartAccountId(''); }} className="tap rounded-lg border border-line bg-paper px-2">
+      <select aria-label="نوع حساب برای نگاشت گروهی" value={activeType} onChange={(event) => { setType(event.target.value); setChartAccountId(''); }} className="tap rounded-lg border border-line bg-paper px-2">
         {types.map(([id, label]) => <option key={id} value={id}>{label} ({toPersianDigits(unmapped.filter((item) => item.type === id).length)})</option>)}
       </select>
       <SearchPicker className="min-w-[220px] flex-1" value={chartAccountId} onChange={setChartAccountId} options={ledgerAccountOptions(options)}
@@ -276,7 +276,7 @@ export function ChartPage({ access, notify, initialTab = '', onTabChange, refres
         یا کدینگ را به‌شکل متن CSV اینجا بچسبان. سرستون‌های «کد، نام، سطح، کد والد، نوع»؛ سطح یکی از گروه/کل/معین و نوع یکی از دارایی/بدهی/سرمایه/درآمد/هزینه است.
         کد فرزند باید با کد والد شروع شود. اگر حتی یک ردیف ایراد داشته باشد، هیچ ردیفی وارد نمی‌شود.
       </p>
-      <textarea
+      <textarea aria-label="متن CSV کدینگ"
         value={csv} onChange={(event) => setCsv(event.target.value)} rows={10} dir="ltr"
         placeholder={'کد,نام,سطح,کد والد,نوع\n1,دارایی‌های جاری,گروه,,دارایی\n11,موجودی نقد و بانک,کل,1,دارایی\n1101,صندوق,معین,11,دارایی'}
         className="numbers w-full rounded-lg border border-line bg-surface p-3 text-[13px] outline-none focus:border-accent"
@@ -313,7 +313,7 @@ function AnalyticTargetCode({ item, canManage, notify, onSaved }) {
       {item.externalCode ? toPersianDigits(item.externalCode) : 'بدون کد مقصد'}
     </span>;
   }
-  return <input
+  return <input aria-label="کد مقصد"
     dir="ltr" inputMode="numeric" disabled={saving} value={value} placeholder="کد مقصد"
     onChange={(event) => setValue(event.target.value)} onBlur={commit}
     onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}
@@ -348,8 +348,8 @@ function DimensionsPanel({ overview, canManage, notify, refresh, dimension, setD
       <section className="rounded-xl border border-line bg-surface p-3">
         <p className="font-bold">تفصیلی شناور</p>
         {canManage && <form onSubmit={(event) => { event.preventDefault(); add(async () => { await api.saveAnalytic({ name: analyticName, kind: analyticKind }); setAnalyticName(''); }); }} className="mt-2 flex flex-wrap gap-2">
-          <input required value={analyticName} onChange={(event) => setAnalyticName(event.target.value)} placeholder="مثلاً پروژهٔ برج آبان" className="tap min-w-40 flex-1 rounded-lg border border-line bg-paper px-3 text-[13px]" />
-          <select value={analyticKind} onChange={(event) => setAnalyticKind(event.target.value)} className="tap rounded-lg border border-line bg-paper px-2 text-[13px]"><option value="project">پروژه</option><option value="employee">پرسنل</option><option value="custom">سایر</option></select>
+          <input aria-label="نام تفصیلی" required value={analyticName} onChange={(event) => setAnalyticName(event.target.value)} placeholder="مثلاً پروژهٔ برج آبان" className="tap min-w-40 flex-1 rounded-lg border border-line bg-paper px-3 text-[13px]" />
+          <select aria-label="نوع تفصیلی" value={analyticKind} onChange={(event) => setAnalyticKind(event.target.value)} className="tap rounded-lg border border-line bg-paper px-2 text-[13px]"><option value="project">پروژه</option><option value="employee">پرسنل</option><option value="custom">سایر</option></select>
           <button className="tap rounded-lg bg-accent px-4 text-sm font-bold text-on-fill hover:bg-accent/90 active:bg-accent/80">افزودن</button>
         </form>}
         <ul className="mt-3 divide-y divide-line text-[13px]">
@@ -365,7 +365,7 @@ function DimensionsPanel({ overview, canManage, notify, refresh, dimension, setD
       <section className="rounded-xl border border-line bg-surface p-3">
         <p className="font-bold">مرکز هزینه</p>
         {canManage && <form onSubmit={(event) => { event.preventDefault(); add(async () => { await api.saveCostCenter({ name: centerName }); setCenterName(''); }); }} className="mt-2 flex flex-wrap gap-2">
-          <input required value={centerName} onChange={(event) => setCenterName(event.target.value)} placeholder="مثلاً شعبهٔ مرکزی" className="tap min-w-40 flex-1 rounded-lg border border-line bg-paper px-3 text-[13px]" />
+          <input aria-label="نام مرکز هزینه" required value={centerName} onChange={(event) => setCenterName(event.target.value)} placeholder="مثلاً شعبهٔ مرکزی" className="tap min-w-40 flex-1 rounded-lg border border-line bg-paper px-3 text-[13px]" />
           <button className="tap rounded-lg bg-accent px-4 text-sm font-bold text-on-fill hover:bg-accent/90 active:bg-accent/80">افزودن</button>
         </form>}
         <ul className="mt-3 divide-y divide-line text-[13px]">
@@ -378,7 +378,7 @@ function DimensionsPanel({ overview, canManage, notify, refresh, dimension, setD
     <section>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-bold">گردش هر بعد</p>
-        <select value={kind} onChange={(event) => setKind(event.target.value)} className="tap rounded-lg border border-line bg-surface px-2 text-[13px]"><option value="costCenter">مرکز هزینه</option><option value="analytic">تفصیلی شناور</option></select>
+        <select aria-label="بعد گزارش" value={kind} onChange={(event) => setKind(event.target.value)} className="tap rounded-lg border border-line bg-surface px-2 text-[13px]"><option value="costCenter">مرکز هزینه</option><option value="analytic">تفصیلی شناور</option></select>
       </div>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[520px] text-right text-[13px]">

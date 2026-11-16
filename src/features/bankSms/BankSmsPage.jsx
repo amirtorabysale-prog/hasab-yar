@@ -156,11 +156,11 @@ export function BankSmsPage({ categories = [], notify, refresh }) {
               </ul>
             </div>}
             <div className="grid gap-2 sm:grid-cols-[180px_minmax(0,1fr)_auto_auto]">
-              <select value={draft(item.id).category || ''} onChange={(event) => setDraft(item.id, { category: event.target.value })} className="tap rounded-lg border border-line bg-surface px-3 text-sm">
+              <select aria-label="دسته" value={draft(item.id).category || ''} onChange={(event) => setDraft(item.id, { category: event.target.value })} className="tap rounded-lg border border-line bg-surface px-3 text-sm">
                 <option value="">بابت چه بود؟ (دسته)</option>
                 {choices.map((category) => <option key={category.id}>{category.name}</option>)}
               </select>
-              <input value={draft(item.id).description || ''} onChange={(event) => setDraft(item.id, { description: event.target.value })} placeholder="شرح (اختیاری)، مثلاً قبض برق مهر" className="tap rounded-lg border border-line px-3 text-sm" />
+              <input aria-label="شرح" value={draft(item.id).description || ''} onChange={(event) => setDraft(item.id, { description: event.target.value })} placeholder="شرح (اختیاری)، مثلاً قبض برق مهر" className="tap rounded-lg border border-line px-3 text-sm" />
               <button disabled={busy || !draft(item.id).category || !item.accountId} onClick={() => run(api.recordBankSms(item.id, draft(item.id)), 'از روی پیامک در دفتر ثبت شد.')} className="tap rounded-lg bg-accent px-3 text-xs font-bold text-on-fill disabled:opacity-40">ثبت در دفتر</button>
               <button disabled={busy} onClick={async () => { const reason = await askText('چرا این پیامک ثبت نمی‌خواهد؟ (مثلاً انتقال بین حساب‌های خودمان)', '', { confirmLabel: 'کنار بگذار' }); if (reason !== null) run(api.ignoreBankSms(item.id, reason), 'کنار گذاشته شد.'); }} className="tap flex items-center gap-1 rounded-lg border border-line px-3 text-xs font-bold text-muted"><X size={14} /> کنار بگذار</button>
             </div>

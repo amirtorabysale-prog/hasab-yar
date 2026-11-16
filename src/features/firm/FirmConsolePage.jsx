@@ -74,7 +74,7 @@ function AddClientForm({ notify, onAdded }) {
     setBusy(false);
   };
   return <form onSubmit={submit} className="mt-3 flex flex-wrap gap-2">
-    <input required minLength={2} value={name} onChange={(event) => setName(event.target.value)} placeholder="نام شرکت مشتری" className="tap min-w-52 flex-1 rounded-lg border border-line bg-paper px-3 text-[13px]" />
+    <input aria-label="نام شرکت مشتری" required minLength={2} value={name} onChange={(event) => setName(event.target.value)} placeholder="نام شرکت مشتری" className="tap min-w-52 flex-1 rounded-lg border border-line bg-paper px-3 text-[13px]" />
     <button disabled={busy} className="tap rounded-lg bg-accent px-4 text-sm font-bold text-on-fill disabled:opacity-45 hover:bg-accent/90 active:bg-accent/80">{busy ? 'در حال ساخت…' : 'افزودن پروندهٔ مشتری'}</button>
   </form>;
 }

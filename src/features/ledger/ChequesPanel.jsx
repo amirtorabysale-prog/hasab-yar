@@ -110,22 +110,22 @@ export default function ChequesPanel({ contacts = [], notify, refresh }) {
     <form onSubmit={submit} className="mt-3 rounded-xl border border-line bg-surface p-3">
       <h3 className="font-bold">ثبت چک</h3>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
-        <select value={draft.direction} onChange={(event) => setDraft({ ...draft, direction: event.target.value })} className="tap rounded-lg border border-line bg-paper px-3 text-[13px]">
+        <select aria-label="چک دریافتی یا پرداختی" value={draft.direction} onChange={(event) => setDraft({ ...draft, direction: event.target.value })} className="tap rounded-lg border border-line bg-paper px-3 text-[13px]">
           <option value="receivable">چک دریافتی</option>
           <option value="payable">چک پرداختی</option>
         </select>
         <SearchPicker value={draft.contactId} onChange={(contactId, option) => setDraft({ ...draft, contactId, counterpartyName: option?.label || draft.counterpartyName })}
           options={contactOptions(contacts)} emptyLabel="شخص را انتخاب کن یا نامش را بنویس" placeholder="جست‌وجوی نام شخص" ariaLabel="شخص" />
-        <input value={draft.counterpartyName} onChange={(event) => setDraft({ ...draft, counterpartyName: event.target.value })}
+        <input aria-label="نام صاحب چک" value={draft.counterpartyName} onChange={(event) => setDraft({ ...draft, counterpartyName: event.target.value })}
           placeholder="نام صاحب چک" className="tap rounded-lg border border-line px-3 text-[13px]" />
-        <input inputMode="numeric" value={draft.amount} onChange={(event) => setDraft({ ...draft, amount: event.target.value.replace(/\D/g, '') })}
+        <input aria-label={`مبلغ ${unitLabel()}`} inputMode="numeric" value={draft.amount} onChange={(event) => setDraft({ ...draft, amount: event.target.value.replace(/\D/g, '') })}
           placeholder={`مبلغ ${unitLabel()}`} className="tap numbers rounded-lg border border-line px-3 text-[13px]" />
-        <input value={draft.serial} onChange={(event) => setDraft({ ...draft, serial: event.target.value })}
+        <input aria-label="شماره چک" value={draft.serial} onChange={(event) => setDraft({ ...draft, serial: event.target.value })}
           placeholder="شماره چک" className="tap numbers rounded-lg border border-line px-3 text-[13px]" />
-        <input value={draft.bankName} onChange={(event) => setDraft({ ...draft, bankName: event.target.value })}
+        <input aria-label="بانک" value={draft.bankName} onChange={(event) => setDraft({ ...draft, bankName: event.target.value })}
           placeholder="بانک" className="tap rounded-lg border border-line px-3 text-[13px]" />
         <label className="text-xs text-muted">سررسید<PersianDateInput aria-label="سررسید چک" value={draft.dueAt} onChange={(iso) => setDraft({ ...draft, dueAt: iso })} /></label>
-        <select value={draft.against} onChange={(event) => setDraft({ ...draft, against: event.target.value })} className="tap rounded-lg border border-line bg-paper px-3 text-[13px]">
+        <select aria-label="بابت" value={draft.against} onChange={(event) => setDraft({ ...draft, against: event.target.value })} className="tap rounded-lg border border-line bg-paper px-3 text-[13px]">
           <option value="income">بابت فروش یا خرید تازه</option>
           <option value="receivable">بابت طلب یا بدهی قبلی</option>
         </select>
@@ -253,17 +253,17 @@ function ChequeForm({ kind, cheque, accounts, contacts, history, busy, onSubmit 
       <SearchPicker value={values.contactId} onChange={(contactId, option) => {
         set({ contactId, counterpartyName: option?.label || values.counterpartyName });
       }} options={contactOptions(contacts)} emptyLabel="گیرنده را انتخاب کن" placeholder="جست‌وجوی نام گیرنده" ariaLabel="گیرنده" />
-      <input value={values.counterpartyName} onChange={(event) => set({ counterpartyName: event.target.value, contactId: '' })} placeholder="یا نام گیرنده" className={field} />
+      <input aria-label="یا نام گیرنده" value={values.counterpartyName} onChange={(event) => set({ counterpartyName: event.target.value, contactId: '' })} placeholder="یا نام گیرنده" className={field} />
     </>}
     {kind === 'resolve' && <>
       <select value={values.status} onChange={(event) => set({ status: event.target.value })} className={field} aria-label="وضعیت واقعی">
         {RESOLVE_OPTIONS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
       </select>
       {values.status !== 'open' && <>
-        <input inputMode="numeric" value={values.documentNumber} onChange={(event) => set({ documentNumber: event.target.value.replace(/\D/g, '') })} placeholder="شمارهٔ سندی که این رویداد را دارد" className={`${field} numbers`} />
-        <input inputMode="numeric" value={values.fiscalYear} onChange={(event) => set({ fiscalYear: event.target.value.replace(/\D/g, '') })} placeholder="سال مالی (اگر شماره تکراری است)" className={`${field} numbers`} />
+        <input aria-label="شمارهٔ سندی که این رویداد را دارد" inputMode="numeric" value={values.documentNumber} onChange={(event) => set({ documentNumber: event.target.value.replace(/\D/g, '') })} placeholder="شمارهٔ سندی که این رویداد را دارد" className={`${field} numbers`} />
+        <input aria-label="سال مالی (اگر شماره تکراری است)" inputMode="numeric" value={values.fiscalYear} onChange={(event) => set({ fiscalYear: event.target.value.replace(/\D/g, '') })} placeholder="سال مالی (اگر شماره تکراری است)" className={`${field} numbers`} />
       </>}
-      {values.status === 'transferred' && <input value={values.transferredTo} onChange={(event) => set({ transferredTo: event.target.value })} placeholder="واگذار به" className={field} />}
+      {values.status === 'transferred' && <input aria-label="واگذار به" value={values.transferredTo} onChange={(event) => set({ transferredTo: event.target.value })} placeholder="واگذار به" className={field} />}
       <p className="text-xs leading-5 text-muted sm:col-span-3">
         {values.status === 'open' ? 'چک باز می‌شود و وصول یا برگشتش از همین‌جا سند می‌خورد.' : 'سند تازه‌ای ساخته نمی‌شود؛ فقط چک به سندی وصل می‌شود که همین رویداد را در دفتر دارد.'}
       </p>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api.js';
+import { useSheetA11y } from '../../components/sheetA11y.js';
 
 // شرایط استفاده: متن (LegalDocument)، برگهٔ پذیرش پیش از کار (LegalGate) و نمای تنظیمات (LegalPanel).
 // تا متن منتشر نشده، سرور به کاربر عادی سندی نمی‌دهد و هیچ‌کدام از این‌ها چیزی نشان نمی‌دهند؛
@@ -29,6 +30,9 @@ export function LegalGate({ onLogout, notify }) {
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const heading = useRef(null);
+  // تلهٔ فوکوس بی Escape: پذیرش اجباری است و راه بیرونش دکمهٔ «نمی‌پذیرم، خروج» است. پیش از این
+  // Tab از برگه بیرون می‌رفت و به برنامهٔ پوشیده پشتش می‌رسید (WCAG 2.4.3، 2.4.11).
+  const sheetRef = useSheetA11y(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -46,7 +50,7 @@ export function LegalGate({ onLogout, notify }) {
     finally { setBusy(false); }
   };
 
-  return <div role="dialog" aria-modal="true" aria-labelledby="legal-gate-title" className="fixed inset-0 z-[95] grid place-items-center bg-black/40 p-4">
+  return <div ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby="legal-gate-title" className="fixed inset-0 z-[95] grid place-items-center bg-black/40 p-4">
     <div className="flex max-h-[90vh] w-full max-w-[640px] flex-col rounded-lg border border-line bg-surface">
       <h2 id="legal-gate-title" ref={heading} tabIndex={-1} className="border-b border-line px-5 py-4 text-lg font-extrabold outline-none">شرایط استفاده و حریم خصوصی</h2>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4"><LegalDocument document={state.document} /></div>

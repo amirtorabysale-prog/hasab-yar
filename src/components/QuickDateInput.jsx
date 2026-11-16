@@ -156,7 +156,7 @@ export function QuickDateInput({
               return <button key={cell.iso} id={`${baseId}-${cell.year}-${cell.month}-${cell.day}`} role="gridcell" type="button" tabIndex={-1}
                 disabled={!ok} aria-selected={isSelected} aria-label={jalaliText(cell)} onClick={() => commit(cell.iso)}
                 className={`numbers m-0.5 h-10 rounded-lg text-sm disabled:opacity-30
-                  ${isSelected ? 'bg-accent font-bold text-on-fill' : cell.outside ? 'text-muted/60 hover:bg-surface' : 'hover:bg-surface'}
+                  ${isSelected ? 'bg-accent font-bold text-on-fill' : cell.outside ? 'text-muted hover:bg-surface' : 'hover:bg-surface'}
                   ${isToday && !isSelected ? 'font-bold text-accent ring-1 ring-inset ring-accent/50' : ''}
                   ${isCursor && !isSelected ? 'bg-surface' : ''}`}>{fa(cell.day)}</button>;
             })}

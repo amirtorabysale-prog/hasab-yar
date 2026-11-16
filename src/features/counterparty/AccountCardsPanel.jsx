@@ -164,17 +164,17 @@ function ContactForm({ onSaved, onCancel, notify }) {
   return (
     <form onSubmit={save} className="mt-4 space-y-2 rounded-2xl border border-line bg-surface p-4">
       <p className="text-[13px] font-extrabold">تعریف شخص یا شرکت</p>
-      <input required minLength={2} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+      <input aria-label="نام شخص یا شرکت" required minLength={2} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         placeholder="مثلاً شرکت آفتاب یا آقای کریمی" className="tap w-full rounded-lg border border-line bg-paper px-3 text-[13px]" />
       <div className="grid grid-cols-2 gap-2">
-        <select value={draft.kind} onChange={(event) => setDraft({ ...draft, kind: event.target.value })} className="tap rounded-lg border border-line bg-paper px-2 text-[13px]">
+        <select aria-label="نوع" value={draft.kind} onChange={(event) => setDraft({ ...draft, kind: event.target.value })} className="tap rounded-lg border border-line bg-paper px-2 text-[13px]">
           <option value="person">شخص</option>
           <option value="customer">مشتری</option>
           <option value="vendor">تأمین‌کننده</option>
           <option value="employee">پرسنل</option>
           <option value="partner">شریک</option>
         </select>
-        <input inputMode="tel" value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })}
+        <input aria-label="تلفن (اختیاری)" inputMode="tel" value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })}
           placeholder="تلفن (اختیاری)" className="numbers tap rounded-lg border border-line bg-paper px-3 text-[13px]" />
       </div>
       <div className="flex gap-2">

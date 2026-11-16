@@ -76,7 +76,7 @@ export function IntentSheet({ draft, setDraft, accounts = [], close, confirm }) 
         <p className="text-xs font-bold text-muted">مبلغ</p>
         {draft.needsAmount && !isInvoice && !isEquityMove ? <>
           {/* جمله بیش از یک مبلغ داشت یا مبلغی نگفت؛ حدس نمی‌زنیم، می‌پرسیم. */}
-          <input dir="ltr" inputMode="numeric" value={draft.amount || ''} placeholder={`مبلغ به ${unitLabel()}`}
+          <input aria-label={`مبلغ به ${unitLabel()}`} dir="ltr" inputMode="numeric" value={draft.amount || ''} placeholder={`مبلغ به ${unitLabel()}`}
             onChange={(event) => setDraft({ ...draft, amount: Number(String(event.target.value).replace(/[^\d]/g, '')) || 0 })}
             className="tap mt-1 w-full rounded-lg border border-line bg-paper px-3 text-left text-lg numbers" />
           <p className="mt-1 text-xs leading-5 text-expense">
@@ -169,12 +169,12 @@ export function IntentSheet({ draft, setDraft, accounts = [], close, confirm }) 
           <div className="mt-2 space-y-2">
             {(draft.lines || []).map((line, index) => (
               <div key={index} className="grid grid-cols-[minmax(0,1fr)_58px_minmax(0,110px)] gap-2">
-                <input value={line.title} onChange={(event) => patchLine(index, { title: event.target.value })}
+                <input aria-label="نام کالا یا خدمت" value={line.title} onChange={(event) => patchLine(index, { title: event.target.value })}
                   placeholder="نام کالا یا خدمت" className="tap rounded-lg border border-line bg-surface px-2 text-xs text-ink" />
-                <input dir="ltr" inputMode="numeric" value={line.quantity}
+                <input aria-label="تعداد" dir="ltr" inputMode="numeric" value={line.quantity}
                   onChange={(event) => patchLine(index, { quantity: Number(event.target.value) || 0 })}
                   className="tap rounded-lg border border-line bg-surface px-2 text-center text-xs numbers" />
-                <input dir="ltr" inputMode="numeric" value={line.unitPrice}
+                <input aria-label="مبلغ واحد" dir="ltr" inputMode="numeric" value={line.unitPrice}
                   onChange={(event) => patchLine(index, { unitPrice: Number(event.target.value) || 0 })}
                   className="tap rounded-lg border border-line bg-surface px-2 text-left text-xs numbers" />
               </div>
