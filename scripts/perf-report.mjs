@@ -13,6 +13,7 @@
 // «دارایی» گذاشته می‌شود؛ این عدد گزارش است، نه دفتر درست.
 
 import { spawn } from 'node:child_process';
+import { client } from './lib/http-client.mjs';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -25,7 +26,8 @@ if (!file || !fs.existsSync(file)) { console.error('مسیر بکاپ پارسی
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'hesab-yar-perf-'));
-const password = randomBytes(18).toString('base64url');
+// همیشه حرف، رقم و نشانه دارد؛ رمز تصادفی خالی از رقم را قاعدهٔ قوت رمز رد می‌کرد و مدیر ساخته نمی‌شد.
+const password = `Hy7-${randomBytes(18).toString('hex')}`;
 const child = spawn(process.execPath, ['server/index.js'], {
   cwd: root,
   env: { ...process.env, PORT: '0', NODE_ENV: 'test', DATABASE_PATH: path.join(work, 'perf.db'), ADMIN_USERNAME: 'perf-owner', ADMIN_PASSWORD: password, SEED_DEMO: 'false' },
@@ -63,12 +65,15 @@ try {
     const body = await first.json();
     for (const choice of body.details?.pendingKolTypes || []) kolTypes[choice.code] = 'asset';
   } else if (!first.ok) throw new Error(`ورود نشد: ${first.status} ${await first.text()}`);
+  // اندازه‌گیری با http و keep-alive، نه fetch (scripts/lib/http-client.mjs).
+  const http = client(base);
+  const probeClient = client(base);
   let worstHealth = 0;
   let probing = first.ok ? false : true;
   const probe = (async () => {
     while (probing) {
       const start = performance.now();
-      await fetch(`${base}/api/health`).then((response) => response.arrayBuffer()).catch(() => null);
+      await probeClient.request('GET', '/api/health').catch(() => null);
       worstHealth = Math.max(worstHealth, performance.now() - start);
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
@@ -96,11 +101,10 @@ try {
     let bytes = 0;
     for (let run = 0; run < runs; run += 1) {
       const start = performance.now();
-      const response = await fetch(base + route, { headers });
-      const body = await response.arrayBuffer();
+      const response = await http.request('GET', route, { headers });
       times.push(performance.now() - start);
       status = response.status;
-      bytes = body.byteLength;
+      bytes = response.bytes;
     }
     times.sort((a, b) => a - b);
     rows.push({ route, status, median: times[Math.floor(times.length / 2)], worst: times.at(-1), bytes });
@@ -113,7 +117,9 @@ try {
   console.log(`- داده: بکاپ پارسیان ${Math.round(buffer.length / 1024 / 1024)} مگابایت؛ ${journal.entries ?? '?'} سند، ${imported.analytics ?? '?'} تفصیلی، ${imported.ledgerAccounts ?? '?'} حساب`);
   console.log(`- ورود بکاپ (درخواست کامل): ${Math.round(importMs)} ms؛ بیشترین انتظار /api/health در همین مدت: ${Math.round(worstHealth)} ms`);
   console.log(`- هر مسیر ${runs} بار؛ میانه و بدترین\n`);
-  console.log('| مسیر | وضعیت | میانه (ms) | بدترین (ms) | اندازه (KB) |');
+  console.log('| مسیر | وضعیت | میانه (ms) | بدترین (ms) | اندازهٔ فشرده (KB) |');
   console.log('|---|---|---|---|---|');
   for (const row of rows) console.log(`| \`${row.route}\` | ${row.status} | ${Math.round(row.median)} | ${Math.round(row.worst)} | ${(row.bytes / 1024).toFixed(1)} |`);
+  http.close();
+  probeClient.close();
 } finally { cleanup(); }

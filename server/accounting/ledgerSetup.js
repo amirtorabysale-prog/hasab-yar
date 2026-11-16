@@ -105,23 +105,27 @@ export function migrateAccountingLedger(database, { createdBy = null } = {}) {
   // پایین بدون آن می‌شکند.
   try { database.exec('ALTER TABLE transactions ADD COLUMN journal_deferred INTEGER NOT NULL DEFAULT 0'); }
   catch (error) { if (!/duplicate column name/i.test(error.message)) throw error; }
-  const accounts = database.prepare('SELECT id FROM accounts').all();
-  for (const account of accounts) {
-    const exists = database.prepare("SELECT 1 FROM journal_entries WHERE source_type='opening_balance' AND source_id=?").get(account.id);
-    if (!exists) syncOpeningBalanceJournal(database, account.id, { createdBy });
-  }
+  // این تابع پیش از هر گزارش و فهرست سند اجرا می‌شود، پس فقط «کار مانده» را می‌خواند:
+  // پیش از ۲۵ آبان ۱۴۰۵ برای هر حساب و هر تراکنش یک پرس‌وجوی جدا می‌زد و حساب‌های با ماندهٔ
+  // اول دورهٔ صفر را هر بار به syncOpeningBalanceJournal می‌فرستاد که برایشان هیچ کاری نمی‌کند
+  // (بی سند قبلی و بی مبلغ، null). روی بکاپ ۱۴۰۳ با ۳۰۰ تراکنش هر فراخوانی ۲۵ ms بود و تقریباً
+  // هر مسیر حسابداری را کند می‌کرد (docs/projects/readiness/performance.md). همان نتیجه، بی آن هزینه.
+  const accountCount = database.prepare('SELECT count(*) AS n FROM accounts').get().n;
+  const missingOpening = database.prepare(`SELECT id FROM accounts WHERE COALESCE(opening_balance,0)<>0
+    AND NOT EXISTS (SELECT 1 FROM journal_entries WHERE source_type='opening_balance' AND source_id=accounts.id)`).all();
+  for (const account of missingOpening) syncOpeningBalanceJournal(database, account.id, { createdBy });
   // تراکنشی که سندش عمداً منتظر تأیید مانده، «بی‌سند» نیست؛ نباید اینجا سند بخورد.
-  const transactions = database.prepare(`SELECT id,amount,type,category,raw_text AS rawText,account_id AS accountId,occurred_at AS occurredAt,topic_label AS topicLabel
-    FROM transactions WHERE status NOT IN ('deleted','allocated')
-      AND COALESCE(journal_deferred,0)=0 ORDER BY occurred_at,id`).all();
-  for (const transaction of transactions) {
-    const exists = database.prepare("SELECT 1 FROM journal_entries WHERE source_type='transaction' AND source_id=?").get(transaction.id);
-    if (!exists) syncTransactionJournal(database, transaction, { createdBy });
-  }
+  const eligible = "status NOT IN ('deleted','allocated') AND COALESCE(journal_deferred,0)=0";
+  const transactionCount = database.prepare(`SELECT count(*) AS n FROM transactions WHERE ${eligible}`).get().n;
+  const missingJournal = database.prepare(`SELECT id,amount,type,category,raw_text AS rawText,account_id AS accountId,occurred_at AS occurredAt,topic_label AS topicLabel
+    FROM transactions WHERE ${eligible}
+      AND NOT EXISTS (SELECT 1 FROM journal_entries WHERE source_type='transaction' AND source_id=transactions.id)
+    ORDER BY occurred_at,id`).all();
+  for (const transaction of missingJournal) syncTransactionJournal(database, transaction, { createdBy });
   // اسناد پیش از فاز ۳ شماره ندارند؛ به ترتیب تاریخ وقوع شماره می‌گیرند.
   const startMonth = fiscalStartMonth(database);
   const numbered = backfillDocumentNumbers(database, (occurredAt) => fiscalYearForDate(occurredAt, 'Asia/Tehran', startMonth));
-  return { accounts: accounts.length, transactions: transactions.length, numbered: numbered.numbered };
+  return { accounts: accountCount, transactions: transactionCount, numbered: numbered.numbered };
 }
 
 // حساب‌هایی که خودشان مالِ یک طرف حساب‌اند: نامشان همان شخص است.
