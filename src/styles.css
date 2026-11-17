@@ -102,6 +102,11 @@ main h1 { line-height: 1.5; }
 .stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1px solid rgb(var(--c-line)); border-radius: 6px; background: rgb(var(--c-surface)); overflow: hidden; }
 .stat-strip > * { margin: 0; padding: 10px 14px; border: 0; border-radius: 0; background: transparent; box-shadow: none; border-inline-start: 1px solid rgb(var(--c-line)); margin-inline-start: -1px; min-width: 0; }
 .stat-strip :is(b, strong, .text-2xl, .text-xl, .text-lg) { font-size: 17px; font-weight: 500; }
+/* خانهٔ نوار خلاصه وقتی خودش فیلتر فهرست است (اصل ۵: خلاصه یعنی فیلتر). */
+.stat-strip > button { text-align: start; cursor: pointer; }
+.stat-strip > button:hover { background: rgb(var(--c-subtle)); }
+.stat-strip > button[aria-pressed="true"] { background: rgb(var(--c-subtle)); box-shadow: inset 0 -2px 0 rgb(var(--c-ink) / .7); }
+.stat-strip > button:focus-visible { outline: 2px solid rgb(var(--c-accent)); outline-offset: -2px; }
 /* با ماوس، کنترل داخل سطر جدول ارتفاع لمسی ۴۴ پیکسل نمی‌خواهد؛ با لمس همان ۴۴ می‌ماند. */
 @media (pointer: fine) { #main-content table .tap { min-height: 30px; min-width: 0; } }
 main table th { white-space: nowrap; }
@@ -523,6 +528,10 @@ main table tbody tr:hover { background: rgb(var(--c-subtle)); }
 .worklist-send:hover:not(:disabled), .worklist-send:focus-visible { border-color: rgb(var(--c-accent)); }
 .worklist-send:focus-visible { outline: 2px solid rgb(var(--c-accent)); outline-offset: 1px; }
 .worklist-send:disabled { opacity: .45; }
+/* دکمهٔ آیکنی سطر جدول (اصلاح، حذف، بستن): خنثی تا وقتی نشانگر رویش برود. */
+.row-icon { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 5px; color: rgb(var(--c-muted)); transition: color .12s, background-color .12s; }
+.row-icon:hover { color: rgb(var(--c-ink)); background: rgb(var(--c-subtle)); }
+.row-icon:focus-visible { outline: 2px solid rgb(var(--c-accent)); outline-offset: 1px; color: rgb(var(--c-ink)); }
 
 /* تیک حسابرسی (src/components/AuditTick.jsx): خالی، کم‌رنگ؛ با hover پررنگ؛ با تأیید کشیده می‌شود. */
 .audit-tick { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1px solid rgb(var(--c-line)); border-radius: 5px; background: rgb(var(--c-surface)); color: rgb(var(--c-muted)); transition: color .12s, border-color .12s; }

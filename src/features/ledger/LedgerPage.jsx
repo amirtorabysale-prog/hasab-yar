@@ -52,7 +52,7 @@ export function LedgerPage({ profileType = 'business', categories, accounts = []
     <LedgerAreaTabs area={here.area} active={tab} profileType={profileType} onSelect={(id) => onTabChange?.(id)} />
     {tab === 'transactions' && <>
       {/* رسید یک ثبت می‌سازد، پس کنار ثبت‌هاست؛ بسته تا فهرست ثبت‌ها پایین نرود. */}
-      <details className="mt-5 rounded-xl border border-line bg-surface"><summary className="tap flex cursor-pointer items-center px-4 text-[13px] font-extrabold">ورود هوشمند رسید و صندوق رسیدها</summary><div className="px-4 pb-4"><ReceiptsPanel accounts={accounts} categories={categories} notify={notify} refresh={refresh} /></div></details>
+      <details className="mt-5 rounded-lg border border-line bg-surface"><summary className="tap flex cursor-pointer items-center px-4 text-[13px] font-semibold">ورود هوشمند رسید و صندوق رسیدها</summary><div className="px-4 pb-4"><ReceiptsPanel accounts={accounts} categories={categories} notify={notify} refresh={refresh} /></div></details>
       <TransactionsPanel categories={categories} accounts={accounts} contacts={initialContacts} notify={notify} refresh={refresh} />
     </>}
     {tab === 'cards-banks' && <>
