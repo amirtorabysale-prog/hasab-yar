@@ -1,8 +1,9 @@
 // برگهٔ «طلب و بدهی»: اشخاص، طلب یا بدهی تازه (دستی یا با صدا) و چک‌ها.
 //
-// از src/features/ledger/LedgerPage.jsx جدا شد؛ بدنهٔ کامپوننت‌ها دست نخورده است.
+// از src/features/ledger/LedgerPage.jsx جدا شد. در بازطراحی (۲۷ آبان ۱۴۰۵) فقط نما عوض شد: نوار خلاصه که
+// خودش فیلتر است، جدول به‌جای کارت، و فرم با برچسب دیدنی. مسیر صدا و ثبت دست نخورده است.
 
-import { HandCoins, Mic } from 'lucide-react';
+import { Mic } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { PersianDateInput } from '../../components/common.jsx';
@@ -13,9 +14,10 @@ import { draftInLedgerUnit } from '../../../shared/amountUnit.js';
 import { formatAmount, persianDate, toPersianDigits, unitLabel } from '../../lib/format.js';
 import { normalizePersian } from '../../../shared/normalize.js';
 import { withCounterpartyConfirmation } from '../../lib/counterpartyPrompt.js';
-import { FilterChips, ListCount, ListEmpty, SearchField, SearchPicker, ShowMore, contactOptions, useListView } from '../../components/LongList.jsx';
+import { ListCount, ListEmpty, SearchPicker, ShowMore, contactOptions, useListView } from '../../components/LongList.jsx';
+import { FacetSearch } from '../../components/FacetSearch.jsx';
 import { useStickyState } from '../../lib/stickyState.js';
-import { askText } from '../../components/AppDialog.jsx';
+import { askConfirm, askText } from '../../components/AppDialog.jsx';
 
 const obligationKeys = (item) => [item.title, item.contactName];
 const OBLIGATION_FILTERS = {
@@ -23,8 +25,29 @@ const OBLIGATION_FILTERS = {
   payable: (item) => item.direction === 'payable',
   overdue: (item) => Boolean(item.dueAt) && Date.parse(item.dueAt) < Date.now(),
 };
-// نوارِ اشخاص فقط مانده‌دارها را نشان می‌دهد، بزرگ‌ترین مانده اول؛ با بکاپِ صدها شخص نوارِ همه بی‌مصرف بود.
-const STRIP_LIMIT = 12;
+const openAmount = (item) => Number(item.remaining ?? item.amount) || 0;
+// سال در سررسید می‌ماند: طلبِ سال بعد با «۲۱ آبان» خالی اشتباه خوانده می‌شود.
+const dueText = (iso) => new Intl.DateTimeFormat('fa-IR-u-ca-persian').format(new Date(iso));
+
+/** خلاصهٔ اسناد باز برای نوار بالای فهرست: جمع ماندهٔ طلب، جمع ماندهٔ بدهی و شمار سررسیدگذشته‌ها. */
+export function obligationSummary(items = []) {
+  const summary = { receivable: 0, payable: 0, receivableCount: 0, payableCount: 0, overdueCount: 0 };
+  for (const item of items) {
+    const side = item.direction === 'receivable' ? 'receivable' : 'payable';
+    summary[side] += openAmount(item);
+    summary[`${side}Count`] += 1;
+    if (OBLIGATION_FILTERS.overdue(item)) summary.overdueCount += 1;
+  }
+  return summary;
+}
+
+/** سندی که سند حسابداری قطعی ندارد تسویه نمی‌شود؛ دلیلش کنار عنوان گفته می‌شود. */
+export function obligationHold(item) {
+  if (item?.journalStatus === 'posted') return null;
+  return item?.journalStatus === 'legacy'
+    ? { label: 'بی‌سند اولیه', hint: 'سند اولیه ندارد؛ مانده با حسابدار تطبیق داده شود.' }
+    : { label: 'سند قطعی نشده', hint: 'سند اولیه هنوز قطعی نشده است؛ در صف بررسی پیگیری می‌شود.' };
+}
 
 export function ObligationsPanel({ contacts: initialContacts, notify, refresh, onDefineContact = null }) {
   const [contacts, setContacts] = useState(initialContacts || []);
@@ -33,8 +56,7 @@ export function ObligationsPanel({ contacts: initialContacts, notify, refresh, o
   const [listFilter, setListFilter] = useStickyState('obligations.filter', '');
   const view = useListView(items, { query, keys: obligationKeys, filter: OBLIGATION_FILTERS[listFilter] || null });
   const counts = useMemo(() => Object.fromEntries(Object.entries(OBLIGATION_FILTERS).map(([key, test]) => [key, items.filter(test).length])), [items]);
-  const withBalance = useMemo(() => contacts.filter((contact) => Number(contact.balance) !== 0)
-    .sort((a, b) => Math.abs(Number(b.balance)) - Math.abs(Number(a.balance))), [contacts]);
+  const summary = useMemo(() => obligationSummary(items), [items]);
   const [draft, setDraft] = useState({ title: '', amount: '', direction: 'receivable', contactId: '', dueAt: '', occurredAt: '' });
   const [dictating, setDictating] = useState(false);
   const [busyVoice, setBusyVoice] = useState(false);
@@ -61,7 +83,7 @@ export function ObligationsPanel({ contacts: initialContacts, notify, refresh, o
     } catch (error) { notify(error.message); return; }
     setDraft({ title: '', amount: '', direction: 'receivable', contactId: '', dueAt: '', occurredAt: '' });
     setHeard('');
-    notify('سررسید ذخیره شد.');
+    notify('طلب یا بدهی ثبت شد.');
     load();
     refresh();
   };
@@ -215,6 +237,7 @@ export function ObligationsPanel({ contacts: initialContacts, notify, refresh, o
       amount = Number(String(answer).replace(/[^\d]/g, ''));
       if (!amount) { notify('مبلغ تسویه خوانده نشد.'); return; }
     }
+    if (!partial && !await askConfirm(`«${item.title}» به مبلغ ${formatAmount(remaining)} ${unitLabel()} تسویه شود؟ تراکنش آن در دفتر ثبت می‌شود.`, { confirmLabel: 'تسویه' })) return;
     try {
       const result = await api.settleObligation(item.id, partial ? { amount } : {});
       const left = result?.item?.remaining ?? 0;
@@ -222,5 +245,97 @@ export function ObligationsPanel({ contacts: initialContacts, notify, refresh, o
       load(); refresh();
     } catch (error) { notify(error.message); }
   };
-  return <section className="mt-5 space-y-6"><div><h2 className="font-extrabold">اشخاص</h2>{/* تعریف شخص یک جا دارد: کارت حساب (با نوع، تلفن و پرسش نام مشابه). */}{onDefineContact && <button type="button" onClick={onDefineContact} className="tap mt-2 rounded-lg border border-line bg-surface px-3 text-[12px] font-bold hover:bg-paper hover:text-ink">تعریف شخص یا شرکت در کارت حساب</button>}<div className="scrollbar-none mt-2 flex gap-2 overflow-x-auto">{withBalance.slice(0, STRIP_LIMIT).map((contact) => <span key={contact.id} className="shrink-0 rounded-lg border border-line bg-surface px-3 py-2 text-xs"><b>{contact.name}</b>{Number(contact.balance) !== 0 && <span className={`numbers mr-2 ${contact.balance > 0 ? 'text-income' : 'text-expense'}`}>{formatAmount(Math.abs(contact.balance))}</span>}</span>)}</div>{contacts.length > 0 && <p className="mt-1.5 text-[11px] text-muted"><span className="numbers">{toPersianDigits(contacts.length)}</span> شخص در دفتر{withBalance.length > STRIP_LIMIT ? <> · <span className="numbers">{toPersianDigits(STRIP_LIMIT)}</span> مانده‌دارِ بزرگ‌تر این‌جاست؛ بقیه در «اشخاص»</> : ''}</p>}</div><form onSubmit={add} className="rounded-xl border border-line bg-surface p-3"><div className="flex items-start justify-between gap-3"><div><h2 className="font-extrabold">طلب یا بدهی تازه</h2><p className="mt-1 text-xs leading-5 text-muted">می‌توانی بگویی «حسن سه میلیون بدهکار شد». شخص تازه خودش ساخته می‌شود و ثبت با دکمهٔ خودت انجام می‌شود.</p></div><button type="button" disabled={busyVoice} onClick={dictating ? finishDictation : toggleDictation} className={`tap grid shrink-0 place-items-center rounded-lg border px-3 disabled:opacity-40 ${dictating ? 'border-expense bg-expense/10 text-expense' : 'border-line text-accent'}`} aria-label={dictating ? 'پایان گفتن' : 'گفتن طلب یا بدهی'}>{busyVoice ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-accent/30 border-t-accent" /> : <Mic size={19} />}</button></div>{dictating && <p className="mt-2 text-xs font-bold text-expense">در حال شنیدن… وقتی حرفت تمام شد دوباره روی میکروفن بزن.</p>}{busyVoice && <p className="mt-2 text-xs font-bold text-accent">صدا روی سرور بررسی می‌شود…</p>}{heard && <blockquote className="mt-2 rounded-lg border border-line bg-paper px-3 py-2 text-[12px] leading-6 text-muted">«{heard}»</blockquote>}{draft.spokenName && <p className="mt-2 text-xs leading-5 text-accent">شخص «{draft.spokenName}» در دفتر نیست و با ذخیره‌شدن این ثبت ساخته می‌شود.</p>}{(draft.occurredAt || draft.dueAt) && <p className="mt-1 text-xs leading-5 text-muted">{draft.occurredAt && <>تاریخ بدهکار/طلبکار شدن: <b className="text-ink">{persianDate(draft.occurredAt)}</b></>}{draft.occurredAt && draft.dueAt ? ' · ' : ''}{draft.dueAt && <>سررسید: <b className="text-ink">{persianDate(draft.dueAt)}</b></>}</p>}<div className="mt-3 grid gap-2 sm:grid-cols-2"><input aria-label="عنوان" required value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} placeholder="مثلاً طلب از حسن" className="tap rounded-lg border border-line px-3" /><input aria-label={`مبلغ ${unitLabel()}`} required inputMode="numeric" value={draft.amount} onChange={(event) => setDraft({ ...draft, amount: event.target.value.replace(/\D/g, '') })} placeholder={`مبلغ ${unitLabel()}`} className="tap numbers rounded-lg border border-line px-3" /><select aria-label="طلب یا بدهی" value={draft.direction} onChange={(event) => setDraft({ ...draft, direction: event.target.value })} className="tap rounded-lg border border-line px-3"><option value="receivable">طلب دارم</option><option value="payable">بدهکارم</option></select><SearchPicker value={draft.contactId} onChange={(contactId) => setDraft({ ...draft, contactId })} options={contactOptions(contacts)} emptyLabel="بدون شخص" placeholder="جست‌وجوی نام شخص" ariaLabel="شخص" /><label className="text-xs text-muted">تاریخ بدهکار/طلبکار شدن<PersianDateInput direction="past" aria-label="تاریخ ایجاد" value={draft.occurredAt} onChange={(iso) => setDraft({ ...draft, occurredAt: iso })} /></label><label className="text-xs text-muted">سررسید<PersianDateInput direction="future" aria-label="سررسید" value={draft.dueAt} onChange={(iso) => setDraft({ ...draft, dueAt: iso })} /></label><button className="tap rounded-lg bg-accent font-bold text-on-fill hover:bg-accent/90 active:bg-accent/80">ذخیره سررسید</button></div></form><div>{items.length > 0 && <div className="space-y-2"><SearchField value={query} onChange={setQuery} placeholder="جست‌وجوی عنوان یا نام شخص" /><FilterChips label="فیلتر طلب و بدهی" value={listFilter} onChange={setListFilter} options={[['', 'همه'], ['receivable', 'طلب', counts.receivable], ['payable', 'بدهی', counts.payable], ['overdue', 'سررسید گذشته', counts.overdue]]} /></div>}{items.length > 0 && <ListCount view={view} noun="سند باز" />}{view.shown.length ? <div className="mt-2 divide-y divide-line border-y border-line">{view.shown.map((item) => <article key={item.id} className="flex min-h-[76px] items-center gap-3 py-3"><HandCoins className={item.direction === 'receivable' ? 'text-income' : 'text-expense'} /><div className="min-w-0 flex-1"><p className="font-bold">{item.title}</p><p className="mt-1 text-xs text-muted">{item.contactName || 'بدون شخص'}{item.dueAt ? ` · سررسید ${new Intl.DateTimeFormat('fa-IR-u-ca-persian').format(new Date(item.dueAt))}` : ''}</p>{item.journalStatus !== 'posted' && <p className="mt-1 text-xs font-bold text-expense">{item.journalStatus === 'legacy' ? 'سند اولیه ندارد؛ مانده باید با حسابدار تطبیق داده شود' : 'سند اولیه هنوز قطعی نشده؛ در صف بررسی پیگیری کن'}</p>}</div><div className="shrink-0 text-left"><b className="numbers block text-sm">{formatAmount(item.remaining ?? item.amount)}</b>{item.paidAmount > 0 && <span className="numbers block text-xs text-muted">از {formatAmount(item.amount)}</span>}</div><div className="flex shrink-0 gap-1"><button disabled={item.journalStatus !== 'posted'} onClick={() => settle(item, true)} className="tap rounded-lg border border-line px-2 text-xs font-bold text-muted disabled:opacity-40 hover:bg-paper hover:text-ink">بخشی</button><button disabled={item.journalStatus !== 'posted'} onClick={() => settle(item)} className="tap rounded-lg border border-income px-3 text-xs font-bold text-income disabled:opacity-40">تسویه</button></div></article>)}</div> : <ListEmpty view={view} query={query} onClear={() => { setQuery(''); setListFilter(''); }} empty="طلب یا بدهی بازی نداری." />}<ShowMore view={view} /></div></section>;
+  const field = 'tap mt-1 w-full rounded-lg border border-line bg-surface px-3 text-[13px] text-ink';
+  const filterOptions = [['', 'همه'], ['receivable', 'طلب', counts.receivable], ['payable', 'بدهی', counts.payable], ['overdue', 'سررسید گذشته', counts.overdue]];
+  return <section className="mt-5 space-y-5">
+    {/* خلاصه یعنی فیلتر: هر خانه همان فیلتر فهرست پایین را می‌زند. */}
+    {items.length > 0 && <div className="stat-strip" role="group" aria-label="خلاصهٔ طلب و بدهی باز">
+      {[['receivable', 'طلب باز', summary.receivableCount, formatAmount(summary.receivable)],
+        ['payable', 'بدهی باز', summary.payableCount, formatAmount(summary.payable)],
+        ['overdue', 'سررسید گذشته', null, `${toPersianDigits(summary.overdueCount)} سند`]].map(([id, label, count, value]) =>
+        <button key={id} type="button" aria-pressed={listFilter === id} onClick={() => setListFilter(listFilter === id ? '' : id)}>
+          <span className="block text-[12px] text-muted">{label}{count != null && <span className="numbers"> {toPersianDigits(count)}</span>}</span>
+          <b className={`numbers block${id === 'overdue' && summary.overdueCount ? ' text-expense' : ''}`}>{value}</b>
+        </button>)}
+    </div>}
+
+    <form onSubmit={add} className="rounded-lg border border-line bg-surface p-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-[13px] font-semibold">طلب یا بدهی تازه</h2>
+        <div className="flex shrink-0 items-center gap-2">
+          {/* تعریف شخص یک جا دارد: کارت حساب (با نوع، تلفن و پرسش نام مشابه). */}
+          {onDefineContact && <button type="button" onClick={onDefineContact} className="tap rounded-lg border border-line bg-surface px-3 text-[12px] font-semibold hover:text-ink">تعریف شخص یا شرکت</button>}
+          <button type="button" disabled={busyVoice} onClick={dictating ? finishDictation : toggleDictation} title="مثلاً: «حسن سه میلیون بدهکار شد»"
+            className={`tap grid shrink-0 place-items-center rounded-lg border px-3 disabled:opacity-40 ${dictating ? 'border-expense bg-expense/10 text-expense' : 'border-line text-accent'}`} aria-label={dictating ? 'پایان گفتن' : 'گفتن طلب یا بدهی'}>
+            {busyVoice ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-accent/30 border-t-accent" /> : <Mic size={19} aria-hidden="true" />}
+          </button>
+        </div>
+      </div>
+      <div aria-live="polite">
+        {dictating && <p className="mt-2 text-[12px] font-semibold text-expense">در حال شنیدن… برای پایان، دوباره روی میکروفن بزنید.</p>}
+        {busyVoice && <p className="mt-2 text-[12px] text-muted">صدا روی سرور بررسی می‌شود…</p>}
+      </div>
+      {heard && <blockquote className="mt-2 rounded-lg border border-line bg-paper px-3 py-2 text-[12px] leading-6 text-muted">«{heard}»</blockquote>}
+      {draft.spokenName && <p className="mt-2 text-[12px] leading-5 text-muted">شخص «<span className="text-ink">{draft.spokenName}</span>» در دفتر نیست و با این ثبت ساخته می‌شود.</p>}
+      {(draft.occurredAt || draft.dueAt) && <p className="mt-1 text-[12px] leading-5 text-muted">{draft.occurredAt && <>تاریخ ایجاد: <span className="text-ink">{persianDate(draft.occurredAt)}</span></>}{draft.occurredAt && draft.dueAt ? '، ' : ''}{draft.dueAt && <>سررسید: <span className="text-ink">{dueText(draft.dueAt)}</span></>}</p>}
+      <div className="mt-3 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[1.4fr_.9fr_minmax(6.5rem,.6fr)_1.2fr_.9fr_.9fr_auto]">
+        <label className="block text-[12px] text-muted">عنوان
+          <input required value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} placeholder="مثلاً طلب از حسن" className={field} />
+        </label>
+        <label className="block text-[12px] text-muted">مبلغ ({unitLabel()})
+          <input required inputMode="numeric" value={draft.amount} onChange={(event) => setDraft({ ...draft, amount: event.target.value.replace(/\D/g, '') })} className={`numbers ${field}`} />
+        </label>
+        <label className="block text-[12px] text-muted">نوع
+          <select value={draft.direction} onChange={(event) => setDraft({ ...draft, direction: event.target.value })} className={field}><option value="receivable">طلب</option><option value="payable">بدهی</option></select>
+        </label>
+        <div className="text-[12px] text-muted">شخص
+          <SearchPicker className="mt-1" value={draft.contactId} onChange={(contactId) => setDraft({ ...draft, contactId })} options={contactOptions(contacts)} emptyLabel="بدون شخص" placeholder="جست‌وجوی نام شخص" ariaLabel="شخص" />
+        </div>
+        <label className="text-[12px] text-muted">تاریخ ایجاد<PersianDateInput direction="past" aria-label="تاریخ ایجاد" value={draft.occurredAt} onChange={(iso) => setDraft({ ...draft, occurredAt: iso })} /></label>
+        <label className="text-[12px] text-muted">سررسید<PersianDateInput direction="future" aria-label="سررسید" value={draft.dueAt} onChange={(iso) => setDraft({ ...draft, dueAt: iso })} /></label>
+        <button className="tap rounded-lg bg-accent px-4 text-[13px] font-semibold text-on-fill hover:bg-accent/90 active:brightness-90">ثبت طلب یا بدهی</button>
+      </div>
+    </form>
+
+    <div>
+      {items.length > 0 && <FacetSearch query={query} onQuery={setQuery} placeholder="جست‌وجوی عنوان یا نام شخص" label="جست‌وجوی طلب و بدهی"
+        groups={[{ id: 'show', label: 'نمایش', value: listFilter, options: filterOptions }]} onSelect={(_group, value) => setListFilter(value)} />}
+      {items.length > 0 && <ListCount view={view} noun="سند باز" />}
+      {view.shown.length ? <div className="mt-2 overflow-x-auto rounded-lg border border-line bg-surface">
+        <table className="product-table w-full text-right text-[13px]">
+          <caption className="sr-only">طلب و بدهی باز</caption>
+          <thead><tr>
+            <th className="w-[4.5rem] px-3">نوع</th>
+            <th className="px-3">عنوان</th>
+            <th className="hidden w-[11rem] px-3 md:table-cell">شخص</th>
+            <th className="hidden w-[7rem] px-3 sm:table-cell">سررسید</th>
+            <th className="w-[9rem] px-3 text-left">مانده ({unitLabel()})</th>
+            <th className="w-[8.5rem] px-2"><span className="sr-only">تسویه</span></th>
+          </tr></thead>
+          <tbody>{view.shown.map((item) => {
+            const hold = obligationHold(item);
+            const overdue = OBLIGATION_FILTERS.overdue(item);
+            return <tr key={item.id}>
+              <td className="px-3 text-muted">{item.direction === 'receivable' ? 'طلب' : 'بدهی'}</td>
+              <td className="max-w-0 px-3">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span dir="auto" className="truncate" title={item.title}>{item.title}</span>
+                  {hold && <span className="queue-stage tone-warn shrink-0" title={hold.hint}>{hold.label}<span className="sr-only">: {hold.hint}</span></span>}
+                </span>
+                <span className="mt-0.5 block truncate text-[12px] text-muted md:hidden">{[item.contactName, item.dueAt ? `سررسید ${dueText(item.dueAt)}` : ''].filter(Boolean).join('، ')}</span>
+              </td>
+              <td className="hidden truncate px-3 md:table-cell">{item.contactName || <span className="text-muted">—</span>}</td>
+              <td className={`numbers hidden whitespace-nowrap px-3 sm:table-cell ${overdue ? 'text-expense' : 'text-muted'}`}>{item.dueAt ? <>{dueText(item.dueAt)}{overdue && <span className="sr-only">، گذشته</span>}</> : '—'}</td>
+              <td className="whitespace-nowrap px-3 text-left"><span className="numbers">{formatAmount(openAmount(item))}</span>{item.paidAmount > 0 && <span className="block text-[12px] text-muted">از <span className="numbers">{formatAmount(item.amount)}</span></span>}</td>
+              <td className="whitespace-nowrap px-2 text-left">
+                <button type="button" disabled={Boolean(hold)} onClick={() => settle(item, true)} aria-label={`تسویهٔ بخشی از ${item.title}`} className="worklist-send">بخشی</button>{' '}
+                <button type="button" disabled={Boolean(hold)} onClick={() => settle(item)} aria-label={`تسویهٔ کامل ${item.title}`} className="worklist-send">تسویه</button>
+              </td>
+            </tr>;
+          })}</tbody>
+        </table>
+      </div> : <ListEmpty view={view} query={query} onClear={() => { setQuery(''); setListFilter(''); }} empty="طلب یا بدهی بازی نیست." />}
+      <ShowMore view={view} />
+    </div>
+  </section>;
 }
