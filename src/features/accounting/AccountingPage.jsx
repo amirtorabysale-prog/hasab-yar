@@ -2,13 +2,15 @@ import JournalExplorer from './JournalExplorer.jsx';
 import PayrollPanel from './PayrollPanel.jsx';
 import PersonnelPanel from './PersonnelPanel.jsx';
 import YearClosePanel from './YearClosePanel.jsx';
-import { RotateCcw, X } from 'lucide-react';
+import { ChevronLeft, RotateCcw, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { digitsOnly } from '../../components/common.jsx';
 import { formatAmount, persianDate, toPersianDigits, unitLabel } from '../../lib/format.js';
 import { SearchPicker, ledgerAccountOptions } from '../../components/LongList.jsx';
 import { askConfirm, askText } from '../../components/AppDialog.jsx';
+import { AuditTick, AuditTickMark } from '../../components/AuditTick.jsx';
+import { useStickyState } from '../../lib/stickyState.js';
 
 function currentPersianPeriod(date = new Date()) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA-u-ca-persian', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit' }).formatToParts(date).filter((part) => part.type !== 'literal').map((part) => [part.type, part.value]));
@@ -79,13 +81,6 @@ export function AccountingPage({ access, notify, initialSection = '', onSectionC
     <div hidden={section !== 'entry'}>{canWrite && <JournalGridPanel accounts={accounts} analytics={chart.analytics || []} costCenters={chart.costCenters || []} templates={templates} notify={notify} refresh={load} />}</div>
   </main>;
 }
-
-const APPROVAL_STYLE = {
-  draft: 'border-line bg-surface text-muted',
-  submitted: 'border-accent/40 bg-accent/10 text-accent',
-  returned: 'border-expense/40 bg-expense/10 text-expense',
-  approved: 'border-income/40 bg-income/10 text-income',
-};
 
 const EMPTY_GRID_ROW = { accountId: '', description: '', debit: '', credit: '', analyticId: '', costCenterId: '' };
 
@@ -284,55 +279,166 @@ function JournalGridPanel({ accounts, analytics, costCenters, templates, notify,
   </section>;
 }
 
-/** کارتابل سند: چه چیزی پیش‌نویس است، چه چیزی منتظر کنترل و چه چیزی برگشت خورده. */
+/**
+ * کارتابل سند: چه چیزی منتظر کنترل است، چه چیزی برگشت خورده و چه چیزی پیش‌نویس مانده.
+ *
+ * الگوی فهرست کار (docs/projects/design): مرحله‌ها با شمار، یک سطر جدول برای هر سند، و تأیید سندِ
+ * منتظر کنترل با «تیک حسابرسی» در خود سطر. سطرهای سند زیر همان ردیف باز می‌شوند تا کنترل‌کننده
+ * سند را ندیده تأیید نکند.
+ */
+const WORKLIST_STAGES = ['all', 'submitted', 'returned', 'draft'];
+const WORKLIST_TONE = { submitted: ' tone-accent', returned: ' tone-warn', draft: ' tone-idle' };
+
+/** شمار هر مرحله از خلاصهٔ کل دفتر می‌آید، نه از ردیف‌های بارشده؛ فهرست سقف دارد و خلاصه ندارد. */
+export function worklistStageCount(summary, stage) {
+  return Number(stage === 'all' ? summary?.pending : summary?.[stage]) || 0;
+}
+
+function WorklistDetail({ item, canApprove, busy, ticked, onMove }) {
+  const [entry, setEntry] = useState(null);
+  const [failed, setFailed] = useState('');
+  useEffect(() => {
+    let live = true;
+    api.journal({ entryId: item.id })
+      .then((result) => { if (live) setEntry(result.items?.[0] || { lines: [] }); })
+      .catch((error) => { if (live) setFailed(error.message); });
+    return () => { live = false; };
+  }, [item.id]);
+  const lines = entry?.lines || [];
+  const debit = lines.reduce((sum, line) => sum + (Number(line.debit) || 0), 0);
+  const credit = lines.reduce((sum, line) => sum + (Number(line.credit) || 0), 0);
+  const waiting = item.approvalState === 'submitted';
+
+  return <div className="py-2">
+    {item.returnReason && <p className="text-[13px] leading-6"><span className="text-muted">دلیل برگشت:</span> {item.returnReason}</p>}
+    {failed && <p role="alert" className="text-[13px] text-expense">{failed}</p>}
+    {!entry && !failed && <p className="text-[13px] text-muted">در حال خواندن سطرهای سند…</p>}
+    {entry && <table className="product-table mt-1 w-full text-right text-[13px]">
+      <caption className="sr-only">سطرهای سند {toPersianDigits(item.documentNumber || '')}</caption>
+      <thead><tr>
+        <th className="w-[5.5rem] px-3">کد</th>
+        <th className="px-3">حساب</th>
+        <th className="hidden px-3 md:table-cell">شرح</th>
+        <th className="w-[7.5rem] px-3 text-left">بدهکار</th>
+        <th className="w-[7.5rem] px-3 text-left">بستانکار</th>
+      </tr></thead>
+      <tbody>{lines.map((line, index) => <tr key={index}>
+        <td className="numbers px-3 text-muted">{toPersianDigits(line.chartCode || line.code || '')}</td>
+        <td className="px-3">{line.name}{line.analyticName ? <span className="text-muted">، {line.analyticName}</span> : null}</td>
+        <td className="hidden px-3 text-muted md:table-cell">{toPersianDigits(line.description || '')}</td>
+        <td className="numbers px-3 text-left">{line.debit ? formatAmount(line.debit) : ''}</td>
+        <td className="numbers px-3 text-left">{line.credit ? formatAmount(line.credit) : ''}</td>
+      </tr>)}</tbody>
+      <tfoot><tr>
+        <td className="px-3 text-muted">جمع</td><td /><td className="hidden md:table-cell" />
+        <td className="numbers px-3 text-left font-semibold">{formatAmount(debit)}</td>
+        <td className="numbers px-3 text-left font-semibold">{formatAmount(credit)}</td>
+      </tr></tfoot>
+    </table>}
+    {entry?.createdByName && <p className="mt-2 text-[12px] text-muted">ثبت‌کننده: {entry.createdByName}</p>}
+    <div className="mt-3 flex flex-wrap items-center gap-2">
+      {!waiting && <button type="button" disabled={busy} onClick={() => onMove(item.id, 'submitted')} className="tap rounded-lg border border-line bg-surface px-3 text-[13px] font-semibold hover:text-ink disabled:opacity-45">ارسال برای کنترل</button>}
+      {waiting && canApprove && <>
+        <button type="button" disabled={busy} onClick={() => onMove(item.id, 'approved')} className="tap inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 text-[13px] font-semibold text-on-fill hover:bg-accent/90 active:brightness-90 disabled:opacity-45"><AuditTickMark size={17} done={ticked} />تأیید سند</button>
+        <button type="button" disabled={busy} onClick={() => onMove(item.id, 'returned')} className="tap rounded-lg border border-line bg-surface px-3 text-[13px] font-semibold hover:text-ink disabled:opacity-45">برگشت با دلیل</button>
+      </>}
+      {waiting && !canApprove && <p className="text-[13px] text-muted">کنترل این سند با مدیر دفتر است.</p>}
+    </div>
+  </div>;
+}
+
 export function JournalWorklistPanel({ worklist, canApprove, notify, refresh }) {
   const [busy, setBusy] = useState('');
+  const [ticked, setTicked] = useState('');
+  const [openId, setOpenId] = useState('');
+  const [stage, setStage] = useStickyState('worklist.stage', 'all');
   const summary = worklist?.summary;
 
   const move = async (id, state) => {
     const reason = state === 'returned' ? await askText('دلیل برگشت سند (حداقل ۱۰ نویسه):', '', { minLength: 10, multiline: true, confirmLabel: 'برگشت سند' }) : '';
     if (state === 'returned' && !reason) return;
     setBusy(id);
-    try { await api.setJournalApproval(id, state, reason || ''); await refresh(); notify('وضعیت سند به‌روز شد.'); }
-    catch (error) { notify(error.message); }
+    if (state === 'approved') setTicked(id);
+    try {
+      const result = await api.setJournalApproval(id, state, reason || '');
+      await refresh();
+      // فقط سطر همان سند بسته می‌شود؛ سند دیگری که کنترل‌کننده دارد می‌خواند باز می‌ماند.
+      setOpenId((current) => (current === id ? '' : current));
+      // سرور همین‌جا می‌گوید سند تأییدشده پیش‌پرداخت یا پیش‌دریافتِ بی‌برنامه ساخته است؛ بی‌صدا رد نشود.
+      const unscheduled = result?.unscheduledTimingBalances?.length || 0;
+      notify(unscheduled
+        ? `سند تأیید شد. ${toPersianDigits(unscheduled)} ماندهٔ پیش‌پرداخت یا پیش‌دریافت برنامهٔ شناسایی ندارد؛ در «پیش‌پرداخت و پیش‌دریافت» زمان‌بندی شود.`
+        : state === 'approved' ? 'سند تأیید شد.' : state === 'returned' ? 'سند برگشت خورد.' : 'سند برای کنترل فرستاده شد.');
+    } catch (error) { notify(error.message); }
+    setTicked('');
     setBusy('');
   };
 
   if (!summary) return null;
-  return <section className="mt-5 rounded-xl border border-line bg-surface p-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="font-bold">کارتابل سند</p>
-      <div className="flex flex-wrap gap-1.5 text-[12px]">
-        {['draft', 'submitted', 'returned'].map((state) => <span key={state} className={`rounded border px-2 py-0.5 font-bold ${APPROVAL_STYLE[state]}`}>
-          {worklist.states.find((item) => item.id === state)?.label}: <span className="numbers">{toPersianDigits(summary[state])}</span>
-        </span>)}
-      </div>
-    </div>
+  const items = worklist.items || [];
+  const label = (state) => worklist.states?.find((item) => item.id === state)?.label || state;
+  // مرحلهٔ خالی‌شده به «همه» برمی‌گردد، وگرنه جدولی خالی با مرحلهٔ ناپیدا می‌ماند.
+  const activeStage = stage !== 'all' && !worklistStageCount(summary, stage) ? 'all' : stage;
+  const visible = activeStage === 'all' ? items : items.filter((item) => item.approvalState === activeStage);
+  const hidden = worklistStageCount(summary, activeStage) - visible.length;
 
-    {canApprove && worklist.checkers?.soloChecker && <p className="mt-3 rounded-lg border border-line bg-paper px-3 py-2 text-[12px] leading-6 text-muted">
-      این دفتر کنترل‌کنندهٔ دیگری ندارد، پس می‌توانی سند خودت را تأیید کنی؛ هر خودتأییدی در Audit Log ثبت می‌شود.
-      برای تفکیک واقعی ثبت‌کننده و کنترل‌کننده، یک عضو با نقش مدیر اضافه کن.
+  return <section className="mt-5">
+    {canApprove && worklist.checkers?.soloChecker && !summary.clear && <p className="text-[13px] leading-6 text-muted">
+      این دفتر کنترل‌کنندهٔ دیگری ندارد؛ تأیید سند به دست ثبت‌کننده مجاز است و در سابقهٔ تغییرات می‌ماند.
     </p>}
 
-    {summary.clear && <p className="mt-3 text-[13px] text-income">هیچ سندی در جریان نمانده است.</p>}
-
-    {!summary.clear && <div className="mt-3 divide-y divide-line">
-      {worklist.items.map((item) => <article key={item.id} className="flex flex-wrap items-center gap-3 py-3">
-        <span className={`rounded border px-2 py-0.5 text-xs font-bold ${APPROVAL_STYLE[item.approvalState]}`}>{item.approvalLabel}</span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-bold">سند <span className="numbers">{toPersianDigits(item.documentNumber || '—')}</span> · {toPersianDigits(item.memo || 'بدون شرح')}</p>
-          <p className="mt-0.5 text-xs text-muted">{persianDate(item.occurredAt)} · <span className="numbers">{formatAmount(item.total)}</span> {unitLabel()}</p>
-          {item.returnReason && <p className="mt-1 text-xs leading-5 text-expense">دلیل برگشت: {item.returnReason}</p>}
-        </div>
-        <div className="flex gap-1.5">
-          {['draft', 'returned'].includes(item.approvalState) && <button disabled={busy === item.id} onClick={() => move(item.id, 'submitted')} className="tap rounded-lg border border-line bg-paper px-3 text-[12px] font-bold hover:bg-paper hover:text-ink">ارسال برای کنترل</button>}
-          {item.approvalState === 'submitted' && canApprove && <>
-            <button disabled={busy === item.id} onClick={() => move(item.id, 'approved')} className="tap rounded-lg bg-accent px-3 text-[12px] font-bold text-on-fill hover:bg-accent/90 active:bg-accent/80">تأیید</button>
-            <button disabled={busy === item.id} onClick={() => move(item.id, 'returned')} className="tap rounded-lg border border-expense/50 px-3 text-[12px] font-bold text-expense">برگشت</button>
-          </>}
-          {item.approvalState === 'submitted' && !canApprove && <span className="text-xs text-muted">کنترل با نقش مدیر است</span>}
-        </div>
-      </article>)}
+    {!summary.clear && <div role="group" aria-label="وضعیت سند" className="queue-stages mt-3">
+      {WORKLIST_STAGES.filter((id) => id === 'all' || worklistStageCount(summary, id)).map((id) =>
+        <button key={id} type="button" aria-pressed={activeStage === id} onClick={() => { setStage(id); setOpenId(''); }}>
+          {id === 'all' ? 'همه' : label(id)}<span className="numbers">{toPersianDigits(worklistStageCount(summary, id))}</span>
+        </button>)}
     </div>}
+
+    <div className="mt-3 overflow-hidden rounded-lg border border-line bg-surface">
+      {summary.clear && <p className="px-4 py-6 text-sm text-muted">سندی در جریان نیست.</p>}
+      {!summary.clear && <table className="queue-table w-full table-fixed text-right text-[13px]">
+        <caption className="sr-only">سندهای در جریان</caption>
+        <thead><tr>
+          <th className="w-[4.5rem] px-3">سند</th>
+          <th className="px-3">شرح</th>
+          <th className="hidden w-[8rem] px-3 sm:table-cell">وضعیت</th>
+          <th className="hidden w-[6.5rem] px-3 sm:table-cell">تاریخ</th>
+          <th className="w-[8rem] px-3 text-left">مبلغ ({unitLabel()})</th>
+          <th className="w-[4.5rem] px-2"><span className="sr-only">اقدام</span></th>
+        </tr></thead>
+        <tbody>{visible.map((item) => {
+          const open = openId === item.id;
+          const detailId = `worklist-detail-${item.id}`;
+          const number = toPersianDigits(item.documentNumber || '—');
+          return [
+            <tr key={item.id} className={`queue-row${open ? ' is-open' : ''}`}
+              onClick={(event) => { if (!event.target.closest('button, a, input, textarea, select, label')) setOpenId(open ? '' : item.id); }}>
+              <td className="numbers text-muted">{number}</td>
+              <td>
+                <button type="button" aria-expanded={open} aria-controls={detailId} onClick={() => setOpenId(open ? '' : item.id)} className="queue-open">
+                  <ChevronLeft size={14} aria-hidden="true" className="queue-chevron" />
+                  <span dir="auto" className="truncate">{toPersianDigits(item.memo || 'بدون شرح')}</span>
+                </button>
+              </td>
+              <td className="hidden whitespace-nowrap sm:table-cell"><span className={`queue-stage${WORKLIST_TONE[item.approvalState] || ''}`}>{item.approvalLabel}</span></td>
+              <td className="numbers hidden whitespace-nowrap text-muted sm:table-cell">{persianDate(item.occurredAt)}</td>
+              <td className="numbers whitespace-nowrap text-left">{formatAmount(item.total)}</td>
+              <td className="queue-action">
+                {item.approvalState === 'submitted'
+                  ? canApprove && <AuditTick label={`تأیید سند ${number}`} done={ticked === item.id} disabled={busy === item.id} onClick={() => move(item.id, 'approved')} />
+                  : <button type="button" disabled={busy === item.id} onClick={() => move(item.id, 'submitted')} aria-label={`ارسال سند ${number} برای کنترل`} title="ارسال برای کنترل" className="worklist-send">ارسال</button>}
+              </td>
+            </tr>,
+            open && <tr key={`${item.id}-detail`} id={detailId} className="queue-detail"><td colSpan={6}>
+              <WorklistDetail item={item} canApprove={canApprove} busy={busy === item.id} ticked={ticked === item.id} onMove={move} />
+            </td></tr>,
+          ];
+        })}</tbody>
+      </table>}
+    </div>
+
+    {hidden > 0 && <p className="mt-2 text-[12px] leading-6 text-muted">
+      {toPersianDigits(visible.length)} سند از {toPersianDigits(worklistStageCount(summary, activeStage))} سند نشان داده شده است. بقیه در «دفتر اسناد» با فیلتر وضعیت دیده می‌شوند.
+    </p>}
   </section>;
 }

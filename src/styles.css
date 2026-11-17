@@ -510,6 +510,7 @@ main table tbody tr:hover { background: rgb(var(--c-subtle)); }
 .queue-reason { color: rgb(var(--c-muted)); }
 .queue-stage { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: rgb(var(--c-ink)); }
 .queue-stage::before { content: ''; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+.queue-stage.tone-idle::before { background: rgb(var(--c-muted)); }
 .queue-stage.tone-accent::before { background: rgb(var(--c-accent)); }
 .queue-stage.tone-warn::before { background: rgb(var(--c-warn)); }
 .queue-stage.tone-income::before { background: rgb(var(--c-income)); }
@@ -517,6 +518,11 @@ main table tbody tr:hover { background: rgb(var(--c-subtle)); }
 .queue-detail, .queue-detail:hover { background: rgb(var(--c-surface)) !important; cursor: auto; }
 .queue-detail > td { padding: 0 16px 8px !important; border-top: 1px dashed rgb(var(--c-line)); }
 .queue-detail > td > * { max-width: 760px; }
+/* اقدام متنی سطر فهرست کار، هم‌قد تیک حسابرسی: «ارسال» در کارتابل سند و «اجرا» در درخواست‌های تأیید. */
+.worklist-send { height: 30px; padding: 0 9px; border: 1px solid rgb(var(--c-line)); border-radius: 5px; background: rgb(var(--c-surface)); color: rgb(var(--c-ink)); font-size: 12px; font-weight: 500; transition: border-color .12s; }
+.worklist-send:hover:not(:disabled), .worklist-send:focus-visible { border-color: rgb(var(--c-accent)); }
+.worklist-send:focus-visible { outline: 2px solid rgb(var(--c-accent)); outline-offset: 1px; }
+.worklist-send:disabled { opacity: .45; }
 
 /* تیک حسابرسی (src/components/AuditTick.jsx): خالی، کم‌رنگ؛ با hover پررنگ؛ با تأیید کشیده می‌شود. */
 .audit-tick { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1px solid rgb(var(--c-line)); border-radius: 5px; background: rgb(var(--c-surface)); color: rgb(var(--c-muted)); transition: color .12s, border-color .12s; }

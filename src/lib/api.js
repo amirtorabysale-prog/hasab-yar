@@ -434,7 +434,7 @@ export const api = {
   commercialStatus: () => request('/api/commercial/status'),
   updateWorkspacePlan: (workspaceId, payload) => request(`/api/commercial/admin/workspaces/${encodeURIComponent(workspaceId)}`, { method: 'POST', body: JSON.stringify(payload) }),
   journalBatch: (documents, approvalState = 'draft') => request('/api/accounting/journal/batch', { method: 'POST', body: JSON.stringify({ documents, approvalState }) }),
-  journalWorklist: () => request('/api/accounting/journal/worklist'),
+  journalWorklist: (limit = 50) => request(`/api/accounting/journal/worklist?limit=${encodeURIComponent(limit)}`),
   setJournalApproval: (id, state, reason = '') => request(`/api/accounting/journal/${encodeURIComponent(id)}/approval`, { method: 'POST', body: JSON.stringify({ state, reason }) }),
   automationPolicy: () => request('/api/automation-policy'),
   setUnderstandingForAll: (all) => request('/api/automation-policy/understanding', { method: 'PUT', body: JSON.stringify({ all: Boolean(all) }) }),
